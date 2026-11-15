@@ -18,7 +18,42 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.resetAllMocks();
+  vi.restoreAllMocks();
   setLanguage("sq");
+});
+it("pauses unused catalog status checks and refreshes immediately when the user returns", async () => {
+  vi.useFakeTimers();
+  let visibility: DocumentVisibilityState = "visible";
+  vi.spyOn(document, "visibilityState", "get").mockImplementation(
+    () => visibility,
+  );
+  vi.mocked(apiFetch).mockImplementation(() => response({ status: "idle" }));
+  render(<CatalogRefreshControl onUpdated={vi.fn()} />);
+  await act(async () => {});
+  expect(apiFetch).toHaveBeenCalledTimes(1);
+  visibility = "hidden";
+  fireEvent(document, new Event("visibilitychange"));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(600_000);
+  });
+  expect(apiFetch).toHaveBeenCalledTimes(1);
+  visibility = "visible";
+  await act(async () => {
+    fireEvent(document, new Event("visibilitychange"));
+  });
+  expect(apiFetch).toHaveBeenCalledTimes(2);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(360_000);
+  });
+  const idleRequests = vi.mocked(apiFetch).mock.calls.length;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(600_000);
+  });
+  expect(apiFetch).toHaveBeenCalledTimes(idleRequests);
+  await act(async () => {
+    fireEvent.keyDown(window, { key: "a" });
+  });
+  expect(apiFetch).toHaveBeenCalledTimes(idleRequests + 1);
 });
 it("only reads status on mount and during idle polling, without reloading for unrelated image revisions", async () => {
   vi.useFakeTimers();

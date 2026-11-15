@@ -2,6 +2,10 @@ import { useEffect, useRef } from "react";
 import { ApiError, SESSION_EXPIRED_EVENT } from "../../api/client";
 import { setCampaignSaveOwner } from "../brochure/campaignDraftRecovery";
 import { getSession, userSchema, type User } from "./auth.api";
+import {
+  subscribeWorkspaceActivity,
+  workspaceIsActive,
+} from "../../shared/workspace-activity";
 
 const sessionKey = (user: User | null) =>
   user ? JSON.stringify(userSchema.parse(user)) : "null";
@@ -21,7 +25,7 @@ export function useLiveSession(
     const controller = new AbortController();
     let pending = false;
     async function refresh() {
-      if (pending || document.visibilityState === "hidden") return;
+      if (pending || !workspaceIsActive()) return;
       pending = true;
       try {
         const result = await getSession(controller.signal);
@@ -42,17 +46,19 @@ export function useLiveSession(
         pending = false;
       }
     }
+    const unsubscribeActivity = subscribeWorkspaceActivity((active) => {
+      if (active) void refresh();
+    });
     const timer = setInterval(() => void refresh(), 60_000);
     const expire = () => current.current.onChange(null);
     window.addEventListener(SESSION_EXPIRED_EVENT, expire);
     window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
     return () => {
       controller.abort();
       clearInterval(timer);
       window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
       window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
+      unsubscribeActivity();
     };
   }, [user?.id]);
 }

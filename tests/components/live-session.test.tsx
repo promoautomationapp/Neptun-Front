@@ -78,3 +78,24 @@ it("polls only visible pages and aborts an outstanding request on unmount", asyn
   view.unmount();
   expect(signal?.aborted).toBe(true);
 });
+it("stops session refreshes in a visible unattended tab and resumes without waiting for the interval", async () => {
+  vi.useFakeTimers();
+  const api = vi.fn(
+    async () => new Response(JSON.stringify({ configured: true, user })),
+  );
+  vi.stubGlobal("fetch", api);
+  renderHook(() => useLiveSession(user, vi.fn()));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(360_000);
+  });
+  const beforeIdle = api.mock.calls.length;
+  expect(beforeIdle).toBeGreaterThan(0);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(600_000);
+  });
+  expect(api).toHaveBeenCalledTimes(beforeIdle);
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+  });
+  expect(api).toHaveBeenCalledTimes(beforeIdle + 1);
+});

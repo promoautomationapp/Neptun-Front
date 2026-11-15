@@ -15,6 +15,57 @@ afterEach(() => {
   window.history.replaceState({}, "", "/");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+it("pauses campaign reads in hidden and unattended tabs and refreshes immediately on return", async () => {
+  vi.useFakeTimers();
+  const source = fixture(async () => new Response("{}"));
+  const view = render(<App />);
+  await act(async () => {});
+  expect(
+    view.getByRole("button", { name: "Open campaign: Saved brochure" }),
+  ).toBeTruthy();
+  let visibility: DocumentVisibilityState = "visible";
+  vi.spyOn(document, "visibilityState", "get").mockImplementation(
+    () => visibility,
+  );
+  const reads = () =>
+    source.api.mock.calls.filter(
+      ([input]) =>
+        new URL(String(input), "http://localhost").pathname ===
+        "/api/team/campaigns",
+    ).length;
+  const initialReads = reads();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(15_000);
+  });
+  expect(reads()).toBeGreaterThan(initialReads);
+  const activeReads = reads();
+  visibility = "hidden";
+  fireEvent(document, new Event("visibilitychange"));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(600_000);
+  });
+  expect(reads()).toBe(activeReads);
+  visibility = "visible";
+  await act(async () => {
+    fireEvent(document, new Event("visibilitychange"));
+    fireEvent.focus(window);
+  });
+  expect(reads()).toBe(activeReads + 1);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(360_000);
+  });
+  const idleReads = reads();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(600_000);
+  });
+  expect(reads()).toBe(idleReads);
+  await act(async () => {
+    fireEvent.keyDown(window, { key: "a" });
+  });
+  expect(reads()).toBe(idleReads + 1);
 });
 
 function fixture(confirm: () => Promise<Response>) {

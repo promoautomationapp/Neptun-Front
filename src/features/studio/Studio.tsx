@@ -35,6 +35,10 @@ import { NotificationBell } from "../notifications/NotificationBell";
 import { AppearanceToggle } from "../appearance/Appearance";
 import { useLiveSession } from "../auth/useLiveSession";
 import {
+  subscribeWorkspaceActivity,
+  workspaceIsActive,
+} from "../../shared/workspace-activity";
+import {
   catalogPathAllowed,
   effectiveWorkspaceAccess,
 } from "../auth/workspaceAccess";
@@ -4716,6 +4720,7 @@ export default function App({
       if (
         disposed ||
         refreshing ||
+        !workspaceIsActive() ||
         focused?.matches?.("input, textarea, [contenteditable=true]") ||
         hasPendingSaves()
       )
@@ -4785,12 +4790,16 @@ export default function App({
         refreshing = false;
       }
     };
+    const unsubscribeActivity = subscribeWorkspaceActivity((active) => {
+      if (active) void refresh();
+    });
     const timer = setInterval(refresh, 15_000);
     window.addEventListener("focus", refresh);
     return () => {
       disposed = true;
       controller.abort();
       clearInterval(timer);
+      unsubscribeActivity();
       window.removeEventListener("focus", refresh);
     };
   }, [user?.email, catalog, activeId, section]);

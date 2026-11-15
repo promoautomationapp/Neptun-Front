@@ -5,6 +5,10 @@ import { NavIcon } from "../studio/NavIcon";
 import { apiFetch } from "../../api/client";
 import { getLanguage, t } from "../brochure/i18n";
 import { formatCatalogTime } from "./catalogDate";
+import {
+  subscribeWorkspaceActivity,
+  workspaceIsActive,
+} from "../../shared/workspace-activity";
 import "../../styles/catalog-refresh.css";
 interface RefreshStatus {
   status: "idle" | "queued" | "running" | "completed" | "failed";
@@ -65,7 +69,7 @@ export function CatalogRefreshControl({
     let pending: AbortController | undefined;
     let stopped = false;
     const poll = async () => {
-      if (stopped) return;
+      if (stopped || !workspaceIsActive()) return;
       clearTimeout(timer);
       pending?.abort();
       const controller = new AbortController();
@@ -107,11 +111,19 @@ export function CatalogRefreshControl({
     pollNow.current = () => {
       void poll();
     };
+    const unsubscribeActivity = subscribeWorkspaceActivity((active) => {
+      if (active) void poll();
+      else {
+        clearTimeout(timer);
+        pending?.abort();
+      }
+    });
     void poll();
     return () => {
       stopped = true;
       pending?.abort();
       clearTimeout(timer);
+      unsubscribeActivity();
       pollNow.current = () => {};
     };
   }, []);

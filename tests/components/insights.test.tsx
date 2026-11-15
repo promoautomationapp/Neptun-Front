@@ -38,6 +38,7 @@ const ai = {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   setLanguage("sq");
 });
@@ -252,6 +253,10 @@ it("ignores late responses after a filter changes even when the API ignores abor
 
 it("shows registered media immediately and polls only R2 while inventory is pending", async () => {
   setLanguage("en");
+  let visibility: DocumentVisibilityState = "visible";
+  vi.spyOn(document, "visibilityState", "get").mockImplementation(
+    () => visibility,
+  );
   let inventoryReady = false;
   const media = {
     driver: "r2",
@@ -298,9 +303,21 @@ it("shows registered media immediately and polls only R2 while inventory is pend
   const aiRequests = fetch.mock.calls.filter(([url]) =>
     String(url).includes("/ai?"),
   ).length;
-  inventoryReady = true;
+  const initialMediaRequests = fetch.mock.calls.filter(([url]) =>
+    String(url).includes("/media"),
+  ).length;
+  visibility = "hidden";
+  fireEvent(document, new Event("visibilitychange"));
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(2100);
+    await vi.advanceTimersByTimeAsync(10_000);
+  });
+  expect(
+    fetch.mock.calls.filter(([url]) => String(url).includes("/media")).length,
+  ).toBe(initialMediaRequests);
+  inventoryReady = true;
+  visibility = "visible";
+  await act(async () => {
+    fireEvent(document, new Event("visibilitychange"));
   });
   expect(view.queryByText(/Checking R2 inventory/)).toBeNull();
   expect(

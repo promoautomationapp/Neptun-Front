@@ -5,6 +5,10 @@ import type { User } from "../auth/auth.api";
 import { getLanguage, t } from "../brochure/i18n";
 import { FilterSelect } from "../brochure/FilterControls";
 import { UsageCharts, insightText } from "./UsageCharts";
+import {
+  subscribeWorkspaceActivity,
+  workspaceIsActive,
+} from "../../shared/workspace-activity";
 import "../../styles/insights.css";
 
 const operationNames: Record<string, string> = {
@@ -90,6 +94,14 @@ function Metric({ label, value }: { label: string; value: React.ReactNode }) {
 export function InsightsPage({ user }: { user: Pick<User, "role"> }) {
   const [aiView, setAiView] = useState("overview");
   const [mediaPoll, setMediaPoll] = useState(0);
+  const [activityRevision, setActivityRevision] = useState(0);
+  useEffect(
+    () =>
+      subscribeWorkspaceActivity((active) => {
+        if (active) setActivityRevision((value) => value + 1);
+      }),
+    [],
+  );
   const [tab, setTab] = useState("ai"),
     [period, setPeriod] = useState("all"),
     [date, setDate] = useState(today),
@@ -129,7 +141,11 @@ export function InsightsPage({ user }: { user: Pick<User, "role"> }) {
         ? String(mediaPoll)
         : "database";
   useEffect(() => {
-    if (user.role !== "superadmin" || (tab === "ai" && invalid)) {
+    if (
+      user.role !== "superadmin" ||
+      (tab === "ai" && invalid) ||
+      !workspaceIsActive()
+    ) {
       setLoading(false);
       return;
     }
@@ -149,7 +165,9 @@ export function InsightsPage({ user }: { user: Pick<User, "role"> }) {
         if (abort.signal.aborted) return;
         setMedia(next);
         if (next.bucketPending)
-          poll = setTimeout(() => setMediaPoll((value) => value + 1), 2000);
+          poll = setTimeout(() => {
+            if (workspaceIsActive()) setMediaPoll((value) => value + 1);
+          }, 2000);
       } else {
         const next = await getDbUsage(abort.signal);
         if (!abort.signal.aborted) setDb(next);
@@ -170,7 +188,14 @@ export function InsightsPage({ user }: { user: Pick<User, "role"> }) {
       abort.abort();
       clearTimeout(poll);
     };
-  }, [user.role, tab, queryKey, revision, tab === "ai" && invalid]);
+  }, [
+    user.role,
+    tab,
+    queryKey,
+    revision,
+    activityRevision,
+    tab === "ai" && invalid,
+  ]);
   if (user.role !== "superadmin") return null;
   const pages = Math.max(1, Math.ceil((ai?.total ?? 0) / 25));
   return (

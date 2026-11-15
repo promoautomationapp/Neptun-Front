@@ -9,6 +9,10 @@ import { createPortal } from "react-dom";
 import { CloseIcon } from "../../components/CloseIcon";
 import { getLanguage } from "../brochure/i18n";
 import {
+  subscribeWorkspaceActivity,
+  workspaceIsActive,
+} from "../../shared/workspace-activity";
+import {
   getNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -62,11 +66,7 @@ export function NotificationBell({ onOpen, enabled = true }: BellProps) {
   }, []);
   const load = useCallback(
     async (force = false) => {
-      if (
-        !enabled ||
-        pending.current ||
-        (!force && document.visibilityState === "hidden")
-      )
+      if (!enabled || pending.current || (!force && !workspaceIsActive()))
         return;
       const id = ++sequence.current;
       const controller = new AbortController();
@@ -108,15 +108,18 @@ export function NotificationBell({ onOpen, enabled = true }: BellProps) {
       void load();
     }, 45000);
     const wake = () => {
-      if (document.visibilityState !== "hidden") void load();
+      if (workspaceIsActive()) void load();
     };
-    document.addEventListener("visibilitychange", wake);
+    const unsubscribeActivity = subscribeWorkspaceActivity((active) => {
+      if (active) wake();
+      else cancel();
+    });
     window.addEventListener("focus", wake);
     window.addEventListener("neptun:notifications-updated", wake);
     return () => {
       clearInterval(timer);
       cancel();
-      document.removeEventListener("visibilitychange", wake);
+      unsubscribeActivity();
       window.removeEventListener("focus", wake);
       window.removeEventListener("neptun:notifications-updated", wake);
     };

@@ -108,6 +108,24 @@ it("checks notifications without writes, skips hidden tabs, and deduplicates foc
     fetch.mock.calls.every(([, options]) => options?.credentials === "include"),
   ).toBe(true);
 });
+it("stops checking notifications after five unattended minutes and resumes on interaction", async () => {
+  vi.useFakeTimers();
+  const fetch = server();
+  vi.stubGlobal("fetch", fetch);
+  render(<NotificationBell onOpen={vi.fn()} />);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(360_000);
+  });
+  const idleRequests = fetch.mock.calls.length;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(600_000);
+  });
+  expect(fetch).toHaveBeenCalledTimes(idleRequests);
+  await act(async () => {
+    fireEvent.pointerDown(window);
+  });
+  expect(fetch).toHaveBeenCalledTimes(idleRequests + 1);
+});
 it("opens a notification with its exact campaign/page/thread and marks only that item read after the click", async () => {
   const fetch = server();
   vi.stubGlobal("fetch", fetch);

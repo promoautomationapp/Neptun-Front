@@ -7,6 +7,10 @@ import {
 } from "./campaignSaveStatus";
 import { t } from "./i18n";
 import { retryCampaignSave } from "./teamStorage";
+import {
+  subscribeWorkspaceActivity,
+  workspaceIsActive,
+} from "../../shared/workspace-activity";
 import "../../styles/campaign-activity-status.css";
 
 const presence = z.object({
@@ -61,7 +65,7 @@ export function CampaignActivityStatus({
     const controller = new AbortController();
     let busy = false;
     const heartbeat = async () => {
-      if (busy) return;
+      if (busy || !workspaceIsActive()) return;
       busy = true;
       try {
         const result = await request(
@@ -92,11 +96,15 @@ export function CampaignActivityStatus({
         busy = false;
       }
     };
+    const unsubscribeActivity = subscribeWorkspaceActivity((active) => {
+      if (active) void heartbeat();
+    });
     void heartbeat();
     const timer = setInterval(() => void heartbeat(), 10_000);
     return () => {
       controller.abort();
       clearInterval(timer);
+      unsubscribeActivity();
     };
   }, [campaignId, mode, pageLabel]);
   useEffect(() => {
