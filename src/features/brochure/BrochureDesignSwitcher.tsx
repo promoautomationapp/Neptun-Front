@@ -9,6 +9,7 @@ import {
   availableBrochurePresets,
   type BrochurePreset,
 } from "./brochurePresets";
+import { BLACK_FRIDAY_ID } from "./blackFridayDesign";
 import { t } from "./i18n";
 import { EditorIcon } from "./EditorIcon";
 import "../../styles/brochure-design-switcher.css";
@@ -39,9 +40,9 @@ export function BrochureDesignSwitcher({
     }
   }, [open]);
   const selected =
-    chosen ||
-    presets.find((preset) => preset.id === campaign.brochurePresetId) ||
-    presets[0];
+    chosen ??
+    presets.find((preset) => preset.id === campaign.brochurePresetId) ??
+    (campaign.brochurePresetId === BLACK_FRIDAY_ID ? undefined : presets[0]);
   const close = () => {
     if (!busy) {
       onOpenChange(false);

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BrochureDesignSwitcher } from "../../src/features/brochure/BrochureDesignSwitcher";
 import { availableBrochurePresets } from "../../src/features/brochure/brochurePresets";
+import { BLACK_FRIDAY_ID } from "../../src/features/brochure/blackFridayDesign";
 import { resolveSettings } from "../../src/features/settings/settings.schema";
 import { setLanguage } from "../../src/features/brochure/i18n";
 
@@ -13,7 +14,10 @@ afterEach(() => {
 });
 const settings = resolveSettings(null);
 const presets = availableBrochurePresets(settings);
-function setup(apply: React.ComponentProps<typeof BrochureDesignSwitcher>["onApply"]) {
+function setup(
+  apply: React.ComponentProps<typeof BrochureDesignSwitcher>["onApply"],
+  presetId = presets[0]!.id,
+) {
   function Editor() {
     const [open, setOpen] = useState(false);
     return (
@@ -22,7 +26,7 @@ function setup(apply: React.ComponentProps<typeof BrochureDesignSwitcher>["onApp
           id: "saved",
           name: "Saved",
           products: [],
-          brochurePresetId: presets[0]!.id,
+          brochurePresetId: presetId,
         }}
         settings={settings}
         onApply={apply}
@@ -106,4 +110,16 @@ it("does not carry a canceled choice into the next opening", () => {
       .getByRole("button", { name: presets[2]!.name })
       .getAttribute("aria-pressed"),
   ).toBe("false");
+});
+
+it("requires an explicit replacement when editing a saved November brochure", async () => {
+  const apply = vi.fn();
+  const view = setup(apply, BLACK_FRIDAY_ID);
+  fireEvent.click(view.getByRole("button", { name: "Change design" }));
+  const applyButton = view.getByRole("button", { name: "Apply design" });
+  expect(applyButton.matches(":disabled")).toBe(true);
+  fireEvent.click(view.getByRole("button", { name: "Black collection" }));
+  fireEvent.click(applyButton);
+  expect(apply).toHaveBeenCalledOnce();
+  await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
 });

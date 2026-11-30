@@ -18,6 +18,7 @@ import {
 import {
   applyBrochurePreset,
   availableBrochurePresets,
+  builtInBrochurePresets,
 } from "../../src/features/brochure/brochurePresets";
 import {
   layoutCapacity,
@@ -50,7 +51,9 @@ function sourceCampaign(): Campaign {
 describe("Black Friday source composition integrity", () => {
   it("keeps the renderer in custom design copies and releases source art when switching to a regular design", () => {
     const presets = availableBrochurePresets(resolveSettings(null));
-    const original = presets.find((preset) => preset.id === BLACK_FRIDAY_ID)!;
+    const original = builtInBrochurePresets.find(
+      (preset) => preset.id === BLACK_FRIDAY_ID,
+    )!;
     const custom = {
       ...structuredClone(original),
       id: "custom-bf",
@@ -170,7 +173,7 @@ describe("Black Friday source composition integrity", () => {
     const campaign: Campaign = { id: "bf", name: "New BF", products: [] };
     applyBrochurePreset(
       campaign,
-      availableBrochurePresets(resolveSettings(null)).find(
+      builtInBrochurePresets.find(
         (preset) => preset.id === BLACK_FRIDAY_ID,
       )!,
     );

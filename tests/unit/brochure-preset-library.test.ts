@@ -11,8 +11,10 @@ import {
   availableBrochurePresets,
   brochureDesignSnapshot,
   brochurePresetFromSettings,
+  builtInBrochurePresets,
   applyPresetToSettings,
 } from "../../src/features/brochure/brochurePresets";
+import { BLACK_FRIDAY_ID } from "../../src/features/brochure/blackFridayDesign";
 import { resolvedSavingsMode } from "../../src/features/settings/savingsPolicy";
 import { driloninDesign } from "../../src/features/brochure/driloninPresets";
 import {
@@ -24,15 +26,22 @@ import { layoutCapacity } from "../../src/features/brochure/brochureLayout";
 import { coverProductPlacement } from "../../src/features/brochure/coverElements";
 
 describe("independent brochure preset snapshots", () => {
-  it("adds the independent A3 Black Friday source design without changing the team default", () => {
+  it("retains the Black Friday source design for saved brochures and excludes it from new choices", () => {
     const settings = resolveSettings(null);
-    const preset = availableBrochurePresets(settings).find(
-      (item) => item.id === "neptun-black-friday",
+    const preset = builtInBrochurePresets.find(
+      (item) => item.id === BLACK_FRIDAY_ID,
     )!;
     expect(settings.defaultBrochurePresetId).toBe(DEFAULT_BROCHURE_PRESET_ID);
+    settings.brochurePresets = [
+      { id: BLACK_FRIDAY_ID, name: "Saved November design", design: {} },
+    ];
+    settings.defaultBrochurePresetId = BLACK_FRIDAY_ID;
+    const choices = availableBrochurePresets(settings);
+    expect(choices[0]?.id).toBe(DEFAULT_BROCHURE_PRESET_ID);
+    expect(choices.some(({ id }) => id === BLACK_FRIDAY_ID)).toBe(false);
     expect(preset.builtin).toBe(true);
     expect(preset.design).toMatchObject({
-      brochureFormat: "a3",
+      brochureFormat: "neptun1080x1350",
       autoProductLayout: false,
       offerStyle: "current",
       showCoverLogo: false,
@@ -54,7 +63,7 @@ describe("independent brochure preset snapshots", () => {
     };
     const products = campaign.products;
     applyBrochurePreset(campaign, preset);
-    expect(campaign.brochurePresetId).toBe("neptun-black-friday");
+    expect(campaign.brochurePresetId).toBe(BLACK_FRIDAY_ID);
     expect(campaign.products).toBe(products);
     expect(campaign.pageArtworks).toEqual(preset.design.pageArtworks);
   });
@@ -147,7 +156,6 @@ describe("independent brochure preset snapshots", () => {
       "neptun-gradient-all",
       "neptun-online",
       "neptun-october",
-      "neptun-black-friday",
       "neptun-black-collection",
     ]);
     expect(

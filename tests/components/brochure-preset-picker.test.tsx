@@ -287,6 +287,12 @@ it("puts the new layouts first with schematic previews and Monthly selected", ()
   const cards = [...gallery.querySelectorAll(".cs-preset-select")];
   expect(cards.slice(0, 3).map((card) => card.textContent)).toEqual(labels);
   expect(cards[0]?.getAttribute("aria-pressed")).toBe("true");
+  expect(
+    within(gallery).queryByRole("button", { name: /November Edition/ }),
+  ).toBeNull();
+  expect(
+    within(gallery).getByRole("button", { name: "Black collection" }),
+  ).toBeTruthy();
   for (const name of labels) {
     const thumbnail = within(gallery)
       .getByRole("button", { name: `Preview design ${name}` })

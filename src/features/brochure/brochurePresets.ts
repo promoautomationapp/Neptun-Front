@@ -342,6 +342,10 @@ export const builtInBrochurePresets: readonly BrochurePreset[] = [
   },
 ];
 
+const selectableBuiltInPresets = builtInBrochurePresets.filter(
+  ({ id }) => id !== BLACK_FRIDAY_ID,
+);
+
 /** Built-ins can be customized without losing their original reset point. */
 export function availableBrochurePresets(input: Settings): BrochurePreset[] {
   const settings = resolveSettings(input);
@@ -349,7 +353,7 @@ export function availableBrochurePresets(input: Settings): BrochurePreset[] {
   const overrides = new Map(
     settings.brochurePresets.map((preset) => [preset.id, preset]),
   );
-  const result = builtInBrochurePresets.map((preset) => {
+  const result = selectableBuiltInPresets.map((preset) => {
     const override = overrides.get(preset.id);
     const design: Partial<Campaign> = {
       ...defaults,

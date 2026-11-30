@@ -5,7 +5,8 @@ import {
   BrochurePresetPreview,
   PresetThumbnail,
 } from "../../src/features/brochure/BrochurePresetPicker";
-import { availableBrochurePresets } from "../../src/features/brochure/brochurePresets";
+import { builtInBrochurePresets } from "../../src/features/brochure/brochurePresets";
+import { BLACK_FRIDAY_ID } from "../../src/features/brochure/blackFridayDesign";
 import { resolveSettings } from "../../src/features/settings/settings.schema";
 
 afterEach(() => {
@@ -14,8 +15,8 @@ afterEach(() => {
 });
 
 it("uses a schematic Black Friday design choice without real products or prices", () => {
-  const preset = availableBrochurePresets(resolveSettings(null)).find(
-    (item) => item.id === "neptun-black-friday",
+  const preset = builtInBrochurePresets.find(
+    (item) => item.id === BLACK_FRIDAY_ID,
   )!;
   const view = render(<PresetThumbnail preset={preset} />);
   const image = view.container.querySelector("img")?.getAttribute("src") || "";
@@ -37,8 +38,8 @@ it("uses the same generic demo products as other designs in View details", () =>
     },
   );
   const settings = resolveSettings(null);
-  const preset = availableBrochurePresets(settings).find(
-    (item) => item.id === "neptun-black-friday",
+  const preset = builtInBrochurePresets.find(
+    (item) => item.id === BLACK_FRIDAY_ID,
   )!;
   const view = render(
     <BrochurePresetPreview
