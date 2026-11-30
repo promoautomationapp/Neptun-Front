@@ -230,7 +230,7 @@ import {
   brochureColorVariantProducts,
 } from "./campaignColorVariants";
 import { formatDates } from "./brochureDates";
-import { driloninDesign } from "./driloninPresets";
+import { driloninDesign, monthlyCoverArtwork } from "./driloninPresets";
 import "../../styles/drilonin-brochures.css";
 import { BrochureFormatFrame } from "./BrochureFormatFrame";
 
@@ -1068,6 +1068,7 @@ export interface ProductEditingProps {
   dropCode?: string | null;
 }
 interface ProductCardProps extends ProductEditingProps {
+  photoReplaced?: boolean;
   sourceFrame?: BlackFridayFrame;
   quickEdit?: ReturnType<typeof useProductQuickEdit>;
   campaign: Campaign;
@@ -1136,6 +1137,14 @@ interface CardGesture {
   next?: { width: number; height: number };
 }
 export function ProductCard(props: ProductCardProps) {
+  if (props.photoReplaced)
+    props = {
+      ...props,
+      onEditImage: undefined,
+      onEditScreen: undefined,
+      onDropImage: undefined,
+      onPlaceImage: undefined,
+    };
   const quickEdit = useProductQuickEdit({
     campaign: props.campaign,
     product: props.product,
@@ -1154,6 +1163,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
   const {
     campaign,
     product,
+    photoReplaced,
     quickEdit,
     light,
     priceLogo,
@@ -1232,6 +1242,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
       <LargeBundleOffer
         product={product}
         editable={Boolean(onEditImage || onProductChange)}
+        hidePhotos={photoReplaced}
         onEditMemberImage={
           onEditImage
             ? () => (onEditDetails || onEditImage)(product)
@@ -1243,7 +1254,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
           (light ? "#f1f2f4" : undefined)
         }
         photoAreaRef={photoAreaRef}
-        artwork={
+        artwork={photoReplaced ? null : (
           <ProductArtworkLayer
             campaign={campaign}
             product={product}
@@ -1251,7 +1262,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
             onChange={changeProduct}
             editable={Boolean(changeProduct)}
           />
-        }
+        )}
         brand={
           product.hideBrandLogo ? null : (
             <div
@@ -1385,6 +1396,7 @@ function StandardProductCard({
   campaign,
   sourceFrame,
   product,
+  photoReplaced = false,
   quickEdit,
   light = false,
   hero = false,
@@ -1439,8 +1451,8 @@ function StandardProductCard({
   const otherInches = otherScreenInches(product);
   const phoneCorner = usesPhoneCornerAnnotation(product);
   const allowScreenArtwork =
-    !hasApplePhotos(product) && hasEditableScreen(product);
-  const inches = screenInches || otherInches;
+    !photoReplaced && !hasApplePhotos(product) && hasEditableScreen(product);
+  const inches = photoReplaced ? undefined : screenInches || otherInches;
   const detailPlacement = defaultProductDetailPlacement(product, campaign);
   const sideDetails = detailPlacement === "left" || detailPlacement === "right";
   const productDesign = productDesignFor(campaign);
@@ -2083,7 +2095,8 @@ function StandardProductCard({
             : undefined
         }
       >
-        {!isBundleOffer(product) &&
+        {!photoReplaced &&
+          !isBundleOffer(product) &&
           (product.image ? (
             <div
               className="apple-photo-clearance-primary"
@@ -2712,9 +2725,10 @@ function StandardProductCard({
           )}
         </div>
       )}
-      {(!isBlackFridayBrochure(campaign) ||
-        (isBlackCollectionBrochure(campaign) &&
-          !Array.isArray(product.productArtworks))) && (
+      {!photoReplaced &&
+        (!isBlackFridayBrochure(campaign) ||
+          (isBlackCollectionBrochure(campaign) &&
+            !Array.isArray(product.productArtworks))) && (
         <ProductArtworkLayer
           campaign={campaign}
           product={product}
@@ -2979,6 +2993,16 @@ function CoverPageContent({
   const chooseImage = useImagePicker();
   campaign = repairAutomaticCollectionCoverLayout(campaign);
   const products = coverProducts(campaign);
+  const coverArtwork = monthlyCoverArtwork(campaign);
+  const replacementIndex =
+    coverArtwork?.image && !coverArtwork.hidden && (coverArtwork.opacity ?? 1) > 0
+      ? Math.max(
+          0,
+          products.findIndex((product, index) =>
+            isFeaturedCoverProduct(campaign, product.code, index, products.length),
+          ),
+        )
+      : -1;
   const ribbonGradientId = `cover-ribbon-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const october = isOctoberBrochure(campaign);
   const defaultRibbon = !campaign.coverElementPlacements?.["campaign-ribbon"];
@@ -3519,6 +3543,7 @@ function CoverPageContent({
                 key={product.code}
                 campaign={campaign}
                 product={product}
+                photoReplaced={productIndex === replacementIndex}
                 classicCover={classicCover}
                 hero={isFeaturedCoverProduct(
                   campaign,

@@ -1,3 +1,4 @@
+import { CoverPhotoFades } from "./CoverPhotoFades";
 import { FileUpload } from "../../components/FileUpload";
 import { createPortal } from "react-dom";
 import React from "react";
@@ -16,13 +17,17 @@ interface Version {
   image: string;
   prompt: string;
   resultId?: string;
+  fadeCover?: boolean;
 }
 interface Props {
   source?: string;
   context: "brochure" | "tv";
   products?: Product[];
   initialMode?: "upload" | "ai";
-  onApply: (image: string) => void;
+  orientation?: "landscape" | "portrait";
+  initialCoverFade?: boolean;
+  coverBackground?: string;
+  onApply: (image: string, fadeCover?: boolean) => void;
   onClose: () => void;
 }
 export function LifestyleImageEditor({
@@ -30,12 +35,15 @@ export function LifestyleImageEditor({
   context,
   products = [],
   initialMode = "upload",
+  orientation = context === "tv" ? "landscape" : "portrait",
+  initialCoverFade,
+  coverBackground,
   onApply,
   onClose,
 }: Props) {
   const [mode, setMode] = React.useState<"upload" | "ai">(initialMode);
   const [versions, setVersions] = React.useState<Version[]>(
-    source ? [{ image: source, prompt: "" }] : [],
+    source ? [{ image: source, prompt: "", fadeCover: initialCoverFade }] : [],
   );
   const [index, setIndex] = React.useState(0);
   const [prompt, setPrompt] = React.useState("");
@@ -43,7 +51,9 @@ export function LifestyleImageEditor({
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const current = versions[index];
+  const canFadeCover = initialCoverFade !== undefined;
   React.useEffect(() => {
+    if (mode !== "ai") return;
     let active = true;
     lifestyleQuota()
       .then((value) => {
@@ -58,7 +68,7 @@ export function LifestyleImageEditor({
     return () => {
       active = false;
     };
-  }, []);
+  }, [mode]);
   async function upload(file?: File) {
     if (!file) return;
     if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024) {
@@ -67,7 +77,10 @@ export function LifestyleImageEditor({
     }
     try {
       const image = await readImage(file);
-      setVersions((items) => [...items, { image, prompt: "" }]);
+      setVersions((items) => [
+        ...items,
+        { image, prompt: "", ...(canFadeCover ? { fadeCover: false } : {}) },
+      ]);
       setIndex(versions.length);
       setError("");
     } catch {
@@ -83,7 +96,7 @@ export function LifestyleImageEditor({
         prompt,
         ...(current?.image ? { image: current.image } : {}),
         context,
-        orientation: context === "tv" ? "landscape" : "portrait",
+        orientation,
         products,
         regenerate: true,
       });
@@ -91,7 +104,12 @@ export function LifestyleImageEditor({
         throw new Error(t("The image could not be saved. Please try again."));
       setVersions((items) => [
         ...items,
-        { image: result.image, resultId: result.resultId, prompt },
+        {
+          image: result.image,
+          resultId: result.resultId,
+          prompt,
+          ...(canFadeCover ? { fadeCover: true } : {}),
+        },
       ]);
       setIndex(versions.length);
       setPrompt("");
@@ -114,7 +132,8 @@ export function LifestyleImageEditor({
     setError("");
     try {
       if (current.resultId) await acceptLifestyle(current.resultId);
-      onApply(current.image);
+      if (canFadeCover) onApply(current.image, current.fadeCover);
+      else onApply(current.image);
       onClose();
     } catch (cause) {
       setError(
@@ -126,6 +145,9 @@ export function LifestyleImageEditor({
   const exhausted =
     quota &&
     (quota.used >= quota.limit || quota.attempts >= quota.attemptLimit);
+  const preview = current && (
+    <img src={current.image} alt={t("Full image preview")} />
+  );
   const dialog = (
     <Modal
       wide
@@ -134,9 +156,18 @@ export function LifestyleImageEditor({
       onClose={busy ? () => {} : onClose}
     >
       <div className="cs-lifestyle-studio">
-        <div className="cs-lifestyle-preview">
-          {current ? (
-            <img src={current.image} alt={t("Full image preview")} />
+        <div
+          className="cs-lifestyle-preview"
+          style={
+            current?.fadeCover ? { background: coverBackground } : undefined
+          }
+        >
+          {preview ? (
+            current?.fadeCover ? (
+              <CoverPhotoFades>{preview}</CoverPhotoFades>
+            ) : (
+              preview
+            )
           ) : (
             <p>{t("Upload an image or create one with AI.")}</p>
           )}
@@ -227,6 +258,25 @@ export function LifestyleImageEditor({
                     : t("Generate image")}
               </Button>
             </>
+          )}
+          {canFadeCover && current && (
+            <label className="cs-cover-photo-fade-choice">
+              <input
+                type="checkbox"
+                checked={current.fadeCover === true}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setVersions((items) =>
+                    items.map((item, position) =>
+                      position === index
+                        ? { ...item, fadeCover: checked }
+                        : item,
+                    ),
+                  );
+                }}
+              />
+              {t("Fade photo into the cover")}
+            </label>
           )}
           {versions.length > 0 && (
             <div className="cs-lifestyle-versions">

@@ -328,11 +328,10 @@
       "cover": [
         {
           "id": "drilonin-shtator-cover-photo",
-        "hidden": true,
+          "hidden": true,
           "type": "image",
-          "name": "Autumn living room photograph",
-          "image": "/brochure-presets/drilonin/shtator/autumn-lifestyle.webp",
-          "imageFit": "contain",
+          "name": "Featured offer photograph",
+          "imageFit": "cover",
           "zIndex": 1,
           "x": 0.0,
           "y": 0.0,
@@ -387,7 +386,7 @@
           "id": "drilonin-shtator-headline",
           "type": "text",
           "name": "Campaign message",
-          "text": "Zbulo magjinë e\nsezonit të vjeshtës!",
+          "text": "",
           "fontSize": 3.623,
           "fontFamily": "Cera Pro",
           "fontWeight": 900,

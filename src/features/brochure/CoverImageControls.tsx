@@ -1,42 +1,120 @@
-import React from "react";
 import { LifestyleImageEditor } from "./LifestyleImageEditor";
 import { coverProducts } from "./campaignPages";
 import { t } from "./i18n";
 import type { Campaign, CampaignMutator } from "../../domain/models";
-import { driloninCoverPhoto } from "./driloninPresets";
-import { makeCoverImageLayer } from "./coverPresentation";
+import {
+  driloninCoverPhoto,
+  monthlyCoverPhotoTemplate,
+} from "./driloninPresets";
+import { COVER_PHOTO_FADE } from "./CoverPhotoFades";
+import { pageBackgroundFill } from "./pageBackground";
+import {
+  isFeaturedCoverProduct,
+  makeCoverImageLayer,
+} from "./coverPresentation";
 import { EditorIcon } from "./EditorIcon";
 import { resolveAsset } from "../../api/client";
 import "../../styles/cover-image-control.css";
 
+function coverPhotoLayer(campaign: Campaign) {
+  return (
+    driloninCoverPhoto(campaign) ||
+    campaign.pageArtworks?.cover?.find((item) => item.id === "cover-lifestyle")
+  );
+}
+
+function coverPhotoSource(campaign: Campaign) {
+  const layer = coverPhotoLayer(campaign);
+  if (layer) return layer.hidden ? "" : layer.image || "";
+  if (campaign.brochureReferenceDesign === "drilonin-shtator") return "";
+  return campaign.coverImage || campaign.coverBackgroundImage || "";
+}
+
 export function CoverImageControls({
   campaign,
+  onOpen,
+}: {
+  campaign: Campaign;
+  onOpen: () => void;
+}) {
+  const source = coverPhotoSource(campaign);
+  return (
+    <button
+      type="button"
+      className="cs-cover-image-open"
+      aria-label={t("Cover image")}
+      aria-haspopup="dialog"
+      onClick={onOpen}
+    >
+      <span className="cs-cover-image-open-media" aria-hidden="true">
+        {source ? (
+          <img src={resolveAsset(source)} alt="" draggable={false} />
+        ) : (
+          <EditorIcon name="image" />
+        )}
+      </span>
+      <span className="cs-cover-image-open-copy">
+        <span>{t("Cover image")}</span>
+        <small>
+          {t(source ? "Replace or refine image" : "Upload or create image")}
+        </small>
+      </span>
+      <svg
+        className="cs-cover-image-open-arrow"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m9 5 7 7-7 7" />
+      </svg>
+    </button>
+  );
+}
+
+export function CoverImageEditor({
+  campaign,
   onUpdate,
+  onClose,
 }: {
   campaign: Campaign;
   onUpdate: (mutate: CampaignMutator) => void;
+  onClose: () => void;
 }) {
-  const [open, setOpen] = React.useState(false);
-  const layer =
-    driloninCoverPhoto(campaign) ||
-    campaign.pageArtworks?.cover?.find((item) => item.id === "cover-lifestyle");
-  const layerId = layer?.id || "cover-lifestyle";
-  const source = layer
-    ? layer.hidden
-      ? ""
-      : layer.image || ""
-    : campaign.coverImage || campaign.coverBackgroundImage || "";
-  function apply(image: string) {
+  const monthly = campaign.brochureReferenceDesign === "drilonin-shtator";
+  const products = coverProducts(campaign);
+  const featuredProduct = products.find((product, index) =>
+    isFeaturedCoverProduct(campaign, product.code, index, products.length),
+  );
+  function apply(image: string, fadeCover?: boolean) {
     onUpdate((draft) => {
-      const previous = draft.pageArtworks?.cover?.find(
-        (item) => item.id === layerId,
-      );
+      const previous = coverPhotoLayer(draft);
       if (previous) {
         previous.image = image;
-        previous.imageFit = "cover";
         previous.hidden = false;
+        if (monthly) {
+          if (fadeCover) previous.fade = COVER_PHOTO_FADE;
+          else delete previous.fade;
+        }
         return;
       }
+      if (monthly) {
+        draft.pageArtworks ||= {};
+        draft.pageArtworks.cover ||= [];
+        draft.pageArtworks.cover.push({
+          ...monthlyCoverPhotoTemplate(),
+          image,
+          hidden: false,
+          ...(fadeCover ? { fade: COVER_PHOTO_FADE } : {}),
+        });
+        return;
+      }
+      const layerId = "cover-lifestyle";
       draft.coverImage = image;
       makeCoverImageLayer(draft, layerId);
       const item = draft.pageArtworks?.cover?.find(
@@ -52,52 +130,27 @@ export function CoverImageControls({
     });
   }
   return (
-    <>
-      <button
-        type="button"
-        className="cs-cover-image-open"
-        aria-label={t("Cover image")}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-      >
-        <span className="cs-cover-image-open-media" aria-hidden="true">
-          {source ? (
-            <img src={resolveAsset(source)} alt="" draggable={false} />
-          ) : (
-            <EditorIcon name="image" />
-          )}
-        </span>
-        <span className="cs-cover-image-open-copy">
-          <span>{t("Cover image")}</span>
-          <small>
-            {t(source ? "Replace or refine image" : "Upload or create image")}
-          </small>
-        </span>
-        <svg
-          className="cs-cover-image-open-arrow"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m9 5 7 7-7 7" />
-        </svg>
-      </button>
-      {open && (
-        <LifestyleImageEditor
-          context="brochure"
-          source={source}
-          products={coverProducts(campaign)}
-          onApply={apply}
-          onClose={() => setOpen(false)}
-        />
-      )}
-    </>
+    <LifestyleImageEditor
+      context="brochure"
+      source={coverPhotoSource(campaign)}
+      products={
+        monthly
+          ? featuredProduct
+            ? [featuredProduct]
+            : products.slice(0, 1)
+          : products
+      }
+      orientation={monthly ? "landscape" : undefined}
+      coverBackground={
+        monthly ? pageBackgroundFill(campaign, "cover") : undefined
+      }
+      initialCoverFade={
+        monthly
+          ? coverPhotoLayer(campaign)?.fade === COVER_PHOTO_FADE
+          : undefined
+      }
+      onApply={apply}
+      onClose={onClose}
+    />
   );
 }

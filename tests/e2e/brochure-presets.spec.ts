@@ -160,10 +160,11 @@ test("compact preset selection, enlarged previews and team designs work in dark 
     modal.getByText("UUU · Brand Edition", { exact: true }),
   ).toBeVisible();
   await expect(
-    modal.getByText(
-      "Upload the first cover photograph. The NEPTUN logo and blue campaign band stay separate and editable.",
-    ),
-  ).toBeVisible();
+    modal.getByText("Cover photograph", { exact: true }),
+  ).toHaveCount(0);
+  await expect(modal.getByText("Cover artwork", { exact: true })).toHaveCount(
+    0,
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await modal.screenshot({
     path: "artifacts/brochure-preset-picker-mobile-dark.png",

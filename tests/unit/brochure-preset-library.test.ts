@@ -439,12 +439,32 @@ it("captures minimal independent stores and rejects recursive workspace data in 
 });
 
 describe("Drilonin brochure presets", () => {
+  it("starts Monthly with a blank headline and a photo frame ready for an optional replacement", () => {
+    const monthly = availableBrochurePresets(resolveSettings(null)).find(
+      ({ id }) => id === DEFAULT_BROCHURE_PRESET_ID,
+    )!;
+    const layers = monthly.design.pageArtworks?.cover || [];
+    expect(
+      layers.find(({ id }) => id === "drilonin-shtator-cover-photo"),
+    ).toMatchObject({ hidden: true });
+    expect(
+      layers.find(({ id }) => id === "drilonin-shtator-cover-photo")?.image,
+    ).toBeUndefined();
+    expect(
+      layers.find(({ id }) => id === "drilonin-shtator-headline"),
+    ).toMatchObject({
+      text: "",
+      fontFamily: "Cera Pro",
+      fontStyle: "italic",
+      color: "#ffffff",
+    });
+  });
+
   it("keeps archived product photography hidden until a team member chooses to use it", () => {
     const presets = availableBrochurePresets(resolveSettings(null));
     const archivePhotos = [
       "drilonin-eday-scooter-banner",
       "drilonin-eday-cycling-banner",
-      "drilonin-shtator-cover-photo",
       "drilonin-shtator-electrolux",
       "drilonin-shtator-tefal-banner",
       "drilonin-shtator-philips-photo",

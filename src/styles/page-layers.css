@@ -390,3 +390,9 @@ html[data-theme="dark"] .brochure-page .page-text-toolbar button {
   color: var(--np-muted, #648198);
   font-size: 11px;
 }
+
+.brochure-page .page-layer-text[data-empty-label]:empty::before {
+  content: attr(data-empty-label);
+  opacity: 0.55;
+  pointer-events: none;
+}

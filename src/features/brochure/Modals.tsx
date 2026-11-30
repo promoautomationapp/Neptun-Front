@@ -1,8 +1,4 @@
-import {
-  driloninCoverPhoto,
-  driloninDesign,
-  setDriloninValidity,
-} from "./driloninPresets";
+import { driloninDesign, setDriloninValidity } from "./driloninPresets";
 import { DetailsPlacementChoices } from "./DetailsPlacementChoices";
 import { defaultProductDetailPlacement } from "./mobileDetails";
 import { ProductDetailRows } from "./ProductDetailRows";
@@ -44,7 +40,7 @@ import {
   sortBrochureProducts,
 } from "./brochureImport";
 import { discount, money, validSale } from "./Brochure";
-import { normalize, readImage } from "./utils";
+import { normalize } from "./utils";
 import {
   campaignDefaults,
   defaultCampaignType,
@@ -63,7 +59,6 @@ import { displaySpecs } from "./tvSpecs";
 import { warrantyText } from "./warranty";
 import { OfferStyleControls } from "./OfferStyleControls";
 import { savingModeFor } from "./offerStyles";
-import { ImageUploadButton } from "./ImageUploadButton";
 import { searchProducts } from "./productSearch";
 import { BackgroundPicker } from "./BackgroundPicker";
 import { BrochureGridPicker } from "./BrochureGridPicker";
@@ -176,10 +171,6 @@ export function CreateCampaign({
     null,
   );
   const initialDesign = selectedPreset.design;
-  const blueDesign =
-    initialDesign.brochureVisualStyle === "october" ||
-    selectedPreset.id === "neptun-october";
-  const referencePhoto = driloninCoverPhoto(initialDesign);
   const initialType = defaultCampaignType(initialSettings);
   const typeOptions = visibleCampaignTypes(initialSettings);
   const [type, setType] = useState(initialType.name);
@@ -235,7 +226,6 @@ export function CreateCampaign({
   const [importedFileName, setImportedFileName] = useState("");
   const [importMetadata, setImportMetadata] =
     useState<Parameters<ImportSalesProps["onApply"]>[2]>(null);
-  const [coverImage, setCoverImage] = useState("");
   const [error, setError] = useState("");
   const theme = lightBackground(
     pageBackgroundContrastColor(
@@ -341,14 +331,6 @@ export function CreateCampaign({
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    if (coverImage) {
-      const sourcePhoto = driloninCoverPhoto(createdCampaign);
-      if (sourcePhoto) {
-        sourcePhoto.image = coverImage;
-        sourcePhoto.imageFit = "cover";
-        sourcePhoto.hidden = false;
-      } else createdCampaign.coverBackgroundImage = coverImage;
-    }
     setDriloninValidity(createdCampaign);
     if (brandLogoOverride)
       applyBrandLogoAppearance(createdCampaign, {
@@ -388,32 +370,6 @@ export function CreateCampaign({
               onChange={choosePreset}
               onPreview={setPreviewPreset}
             />
-            {(blueDesign || referencePhoto) && (
-              <div className="cs-preset-upload">
-                <ImageUploadButton
-                  label={t("Cover photograph")}
-                  value={
-                    coverImage ||
-                    (referencePhoto?.hidden ? "" : referencePhoto?.image) ||
-                    ""
-                  }
-                  hint={t(
-                    referencePhoto
-                      ? "Replace the cover photograph"
-                      : "Upload the first cover photograph. The NEPTUN logo and blue campaign band stay separate and editable.",
-                  )}
-                  onFile={async (file: File) =>
-                    setCoverImage(await readImage(file))
-                  }
-                  onRemove={() => setCoverImage("")}
-                />
-                {coverImage && (
-                  <div className="cs-cover-thumb">
-                    <img src={coverImage} alt={t("Your cover photograph")} />
-                  </div>
-                )}
-              </div>
-            )}
             <div className="cs-campaign-type-picker">
               <FilterSelect
                 label={t("Campaign type")}
@@ -524,7 +480,6 @@ export function CreateCampaign({
                 productBackgroundColor: backgroundColor,
                 productBackgroundGradient: backgroundGradient,
                 productBackgroundImage: backgroundImage,
-                ...(coverImage ? { coverBackgroundImage: coverImage } : {}),
               }}
               products={importedProducts.length ? importedProducts : catalog}
               onChange={(changes) => {
@@ -617,47 +572,30 @@ export function CreateCampaign({
                   ⌄
                 </span>
               </summary>
-              <div>
-                <label className="cs-create-cover-band">
-                  <input
-                    type="checkbox"
-                    checked={showCoverBand}
-                    onChange={(event) => setShowCoverBand(event.target.checked)}
-                  />
-                  <span>{t("Show UUU / hajde! section")}</span>
-                </label>
-                <Field label={t("Cover message")}>
-                  <input
-                    value={tagline}
-                    onChange={(event) => {
-                      setTaglineEdited(true);
-                      setTagline(event.target.value);
-                    }}
-                    placeholder={t("A short message for the cover")}
-                  />
-                </Field>
-                {!blueDesign && !referencePhoto && (
-                  <ImageUploadButton
-                    label={t("Cover artwork")}
-                    hint={t(
-                      "Each campaign has its own cover image. PNG or JPG recommended.",
-                    )}
-                    value={coverImage}
-                    onFile={async (file: File) =>
-                      setCoverImage(await readImage(file))
-                    }
-                    onRemove={() => setCoverImage("")}
-                  />
-                )}
-                {coverImage && !blueDesign && !referencePhoto && (
-                  <div className="cs-cover-thumb">
-                    <img src={coverImage} alt="Campaign cover preview" />
-                    <button type="button" onClick={() => setCoverImage("")}>
-                      {t("Remove image")}
-                    </button>
-                  </div>
-                )}
-              </div>
+              {initialDesign.brochureReferenceDesign !== "drilonin-shtator" && (
+                <div>
+                  <label className="cs-create-cover-band">
+                    <input
+                      type="checkbox"
+                      checked={showCoverBand}
+                      onChange={(event) =>
+                        setShowCoverBand(event.target.checked)
+                      }
+                    />
+                    <span>{t("Show UUU / hajde! section")}</span>
+                  </label>
+                  <Field label={t("Cover message")}>
+                    <input
+                      value={tagline}
+                      onChange={(event) => {
+                        setTaglineEdited(true);
+                        setTagline(event.target.value);
+                      }}
+                      placeholder={t("A short message for the cover")}
+                    />
+                  </Field>
+                </div>
+              )}
               <div className="cs-create-design">
                 <span className="cs-label">{t("BROCHURE DIRECTION")}</span>
                 <h3>{t("Choose a foundation.")}</h3>

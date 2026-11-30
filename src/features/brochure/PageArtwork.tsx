@@ -11,7 +11,8 @@ import { t } from "./i18n";
 import { EditorIcon } from "./EditorIcon";
 import { useImagePicker } from "./ImagePickerProvider";
 import { PageTextToolbar } from "./PageTextToolbar";
-import { isDriloninArtwork } from "./driloninPresets";
+import { isDriloninArtwork, MONTHLY_COVER_MESSAGE_ID } from "./driloninPresets";
+import { COVER_PHOTO_FADE, CoverPhotoFades } from "./CoverPhotoFades";
 import { artworkTextColor } from "./pageAppearance";
 import { preferredTextFonts, textFontCss } from "./textFonts";
 import { BannerImage, PageBannerFields } from "./PageBannerFields";
@@ -74,7 +75,13 @@ export function PageArtwork({
       aria-label={t("Page artwork")}
     >
       {artworks
-        .filter((artwork) => !artwork.hidden)
+        .filter(
+          (artwork) =>
+            !artwork.hidden &&
+            (artwork.id !== MONTHLY_COVER_MESSAGE_ID ||
+              onChange ||
+              Boolean(artwork.text?.trim())),
+        )
         .map((artwork) => (
           <ArtworkItem
             key={artwork.id}
@@ -96,6 +103,30 @@ export function PageArtwork({
           />
         ))}
     </div>
+  );
+}
+
+function PageImage({ artwork }: { artwork: Artwork }) {
+  const image = (
+    <img
+      src={artwork.image}
+      style={
+        artwork.height != null
+          ? {
+              width: "100%",
+              height: "100%",
+              objectFit: artwork.imageFit || "cover",
+            }
+          : undefined
+      }
+      alt={artwork.name || "Page artwork"}
+      draggable={false}
+    />
+  );
+  return artwork.fade === COVER_PHOTO_FADE ? (
+    <CoverPhotoFades>{image}</CoverPhotoFades>
+  ) : (
+    image
   );
 }
 
@@ -398,6 +429,11 @@ function ArtworkItem({
           className="page-layer-text"
           ref={text}
           data-text-layer={artwork.id}
+          data-empty-label={
+            onChange && artwork.id === MONTHLY_COVER_MESSAGE_ID
+              ? t("Add a cover message")
+              : undefined
+          }
           style={{
             color,
             fontSize: `${position.fontSize || 4}cqw`,
@@ -560,20 +596,7 @@ function ArtworkItem({
       ) : isBanner ? (
         <BannerImage artwork={position} />
       ) : (
-        <img
-          src={position.image}
-          style={
-            position.height != null
-              ? {
-                  width: "100%",
-                  height: "100%",
-                  objectFit: position.imageFit || "cover",
-                }
-              : undefined
-          }
-          alt={artwork.name || "Page artwork"}
-          draggable={false}
-        />
+        <PageImage artwork={position} />
       )}
       {onChange && (
         <div data-export-hide="true">

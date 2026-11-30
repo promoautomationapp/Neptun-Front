@@ -72,6 +72,40 @@ export function driloninCoverPhoto(campaign: Partial<Campaign>) {
   );
 }
 
+export const MONTHLY_COVER_MESSAGE_ID = "drilonin-shtator-headline";
+
+export function setMonthlyCoverMessage(campaign: Campaign, text: string) {
+  const existing = campaign.pageArtworks?.cover?.find(
+    ({ id }) => id === MONTHLY_COVER_MESSAGE_ID,
+  );
+  if (existing) {
+    existing.text = text;
+    delete existing.textRuns;
+    return;
+  }
+  if (!text.trim()) return;
+  const template = designs.shtator.pageArtworks.cover!.find(
+    ({ id }) => id === MONTHLY_COVER_MESSAGE_ID,
+  )!;
+  campaign.pageArtworks ||= {};
+  campaign.pageArtworks.cover ||= [];
+  campaign.pageArtworks.cover.push({ ...template, text });
+}
+
+export function monthlyCoverArtwork(campaign: Partial<Campaign>) {
+  if (campaign.brochureReferenceDesign !== "drilonin-shtator") return undefined;
+  return (
+    driloninCoverPhoto(campaign) ??
+    campaign.pageArtworks?.cover?.find(({ id }) => id === "cover-lifestyle")
+  );
+}
+
+export function monthlyCoverPhotoTemplate() {
+  return designs.shtator.pageArtworks.cover!.find(
+    ({ id }) => id === "drilonin-shtator-cover-photo",
+  )!;
+}
+
 export function isDriloninArtwork(artwork: Artwork) {
   return artwork.id.startsWith("drilonin-");
 }

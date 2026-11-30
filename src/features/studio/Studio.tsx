@@ -91,7 +91,10 @@ import {
   PageSettingsTabs,
   PageSettingsGroup as SettingsGroup,
 } from "../brochure/PageSettingsTabs";
-import { CoverImageControls } from "../brochure/CoverImageControls";
+import {
+  CoverImageControls,
+  CoverImageEditor,
+} from "../brochure/CoverImageControls";
 import { CoverLogoPicker } from "../brochure/CoverLogoPicker";
 import { ImagePickerProvider } from "../brochure/ImagePickerProvider";
 import { loadCatalog } from "../products/catalog-loader";
@@ -135,6 +138,10 @@ import {
 } from "../brochure/AiReview";
 import { BrochureExport } from "../brochure/BrochureExport";
 import { BackCoverPage } from "../brochure/BackCoverPage";
+import {
+  MONTHLY_COVER_MESSAGE_ID,
+  setMonthlyCoverMessage,
+} from "../brochure/driloninPresets";
 import { ReviewPanel } from "../brochure/ReviewPanel";
 import { BrochureComments } from "../brochure/BrochureComments";
 import {
@@ -2270,6 +2277,7 @@ export function BrochureEditor({
   const [commentMode, setCommentMode] = useState(false);
   const [textMode, setTextMode] = useState(false);
   const [showGuides, setShowGuides] = useState(false);
+  const [showCoverImage, setShowCoverImage] = useState(false);
   const [showLogoPicker, setShowLogoPicker] = useState(false);
   const [showLayers, setShowLayers] = useState(false);
   const [showLayerPicker, setShowLayerPicker] = useState(false);
@@ -3045,6 +3053,13 @@ export function BrochureEditor({
       {brandPreparation.busy && <div className="cs-design-brand-status" role="status"><i className="cs-design-brand-spinner"/>{t("Preparing and saving brand logos…")} <span>{brandPreparation.remaining}</span></div>}
       {!brandPreparation.busy && brandPreparation.unresolved.length > 0 && <div className="cs-design-brand-status"><span>{t("Some brand logos need artwork. Brand names stay visible.")} {brandPreparation.unresolved.join(", ")}</span><Button onClick={()=>setShowBrandPreparationTools(true)}>{t("Brand logos")}</Button></div>}
       {showBrandPreparationTools && <Modal wide title={t("Brand logos")} onClose={()=>setShowBrandPreparationTools(false)}><BrandLogoManager campaign={campaign} onUpdate={onUpdate}/><div className="cs-modal-actions"><Button onClick={()=>setShowBrandPreparationTools(false)}>{t("Done")}</Button></div></Modal>}
+      {showCoverImage && (
+        <CoverImageEditor
+          campaign={campaign}
+          onUpdate={onUpdate}
+          onClose={() => setShowCoverImage(false)}
+        />
+      )}
       {showLogoPicker && (
         <CoverLogoPicker
           settings={settings}
@@ -3192,7 +3207,7 @@ export function BrochureEditor({
                   {selected === -1 && (
                     <CoverImageControls
                       campaign={campaign}
-                      onUpdate={onUpdate}
+                      onOpen={() => setShowCoverImage(true)}
                     />
                   )}
                   {selected === -1 && (
@@ -3857,12 +3872,21 @@ export function BrochureEditor({
                       <textarea
                         rows={3}
                         aria-label={t("Cover message")}
-                        value={campaign.tagline}
-                        onChange={(event) =>
-                          onUpdate((draft: Campaign) => {
-                            draft.tagline = event.target.value;
-                          })
+                        value={
+                          campaign.brochureReferenceDesign === "drilonin-shtator"
+                            ? campaign.pageArtworks?.cover?.find(
+                                ({ id }) => id === MONTHLY_COVER_MESSAGE_ID,
+                              )?.text || ""
+                            : campaign.tagline
                         }
+                        onChange={(event) => {
+                          const message = event.target.value;
+                          onUpdate((draft: Campaign) => {
+                            if (draft.brochureReferenceDesign === "drilonin-shtator")
+                              setMonthlyCoverMessage(draft, message);
+                            else draft.tagline = message;
+                          });
+                        }}
                       />
                     </Field>
                     <p className="cs-control-help">

@@ -35,11 +35,9 @@ it("preselects the monthly design and snapshots the explicitly chosen design wit
   expect(
     view.queryByRole("dialog", { name: "Choose a brochure design" }),
   ).toBeNull();
-  expect(
-    view.getByText(
-      "Upload the first cover photograph. The NEPTUN logo and blue campaign band stay separate and editable.",
-    ),
-  ).toBeTruthy();
+  expect(view.queryByText("Cover photograph")).toBeNull();
+  expect(view.queryByText("Cover artwork")).toBeNull();
+  expect(view.getByLabelText("Upload products")).toBeTruthy();
   fireEvent.click(view.getByRole("button", { name: "Create campaign →" }));
   expect(create.mock.calls[0]![0]).toMatchObject({
     brochurePresetId: "neptun-october",
@@ -226,6 +224,8 @@ it("creates a brochure with the preselected design without opening design option
       onClose={vi.fn()}
     />,
   );
+  expect(view.queryByText("Cover photograph")).toBeNull();
+  expect(view.queryByText("Cover artwork")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "Create campaign →" }));
   expect(create.mock.calls[0]![0]).toMatchObject({
     brochurePresetId: "neptun-broshuramujore-shtator",

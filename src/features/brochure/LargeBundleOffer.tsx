@@ -134,6 +134,7 @@ export interface LargeBundleOfferProps {
   renderMember: (member: Product, index: number) => ReactNode;
   className?: string;
   editable?: boolean;
+  hidePhotos?: boolean;
   onEditMemberImage?: (member: Product) => void;
   onFindMemberImage?: (member: Product) => void | Promise<void>;
 }
@@ -152,6 +153,7 @@ export function LargeBundleOffer({
   renderMember,
   className = "",
   editable = false,
+  hidePhotos = false,
   onEditMemberImage,
   onFindMemberImage,
 }: LargeBundleOfferProps) {
@@ -183,7 +185,7 @@ export function LargeBundleOffer({
       data-bundle-columns={layout.columns}
       data-bundle-rows={layout.rows}
     >
-      <div className="large-bundle-panel" aria-hidden="true" />
+      {!hidePhotos && <div className="large-bundle-panel" aria-hidden="true" />}
       <div
         className="large-bundle-photo-area"
         ref={photoAreaRef}
@@ -195,6 +197,7 @@ export function LargeBundleOffer({
         }}
       >
         {editable &&
+          !hidePhotos &&
           members.map((member, index) => {
             const photo = layout.members[index]!.image;
             const saved = artworks.find(
@@ -247,10 +250,12 @@ export function LargeBundleOffer({
           })}
       </div>
       <div className="large-bundle-artwork-slot">{artwork}</div>
-      <BundleSeparators
-        layout={layout}
-        memberCodes={members.map((member) => String(member.code))}
-      />
+      {!hidePhotos && (
+        <BundleSeparators
+          layout={layout}
+          memberCodes={members.map((member) => String(member.code))}
+        />
+      )}
       {members.map((member, index) => {
         const copy = layout.members[index]!.copy;
         return (
