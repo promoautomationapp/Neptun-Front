@@ -40,7 +40,7 @@ const editions = [
   {
     key: "shtator",
     id: "neptun-broshuramujore-shtator",
-    description: "Autumn · 3–2–3 TV pages · A3",
+    description: "3–2–3 TV pages · A3",
   },
   {
     key: "eday",

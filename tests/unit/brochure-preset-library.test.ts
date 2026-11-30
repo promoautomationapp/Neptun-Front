@@ -439,7 +439,7 @@ it("captures minimal independent stores and rejects recursive workspace data in 
 });
 
 describe("Drilonin brochure presets", () => {
-  it("starts Monthly with a blank headline and a photo frame ready for an optional replacement", () => {
+  it("starts Monthly with editable cover content and no seasonal artwork", () => {
     const monthly = availableBrochurePresets(resolveSettings(null)).find(
       ({ id }) => id === DEFAULT_BROCHURE_PRESET_ID,
     )!;
@@ -458,6 +458,10 @@ describe("Drilonin brochure presets", () => {
       fontStyle: "italic",
       color: "#ffffff",
     });
+    const pageArtworks = Object.values(monthly.design.pageArtworks || {}).flat();
+    expect(pageArtworks).not.toContainEqual(
+      expect.objectContaining({ image: expect.stringContaining("/autumn-") }),
+    );
   });
 
   it("keeps archived product photography hidden until a team member chooses to use it", () => {
