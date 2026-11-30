@@ -75,6 +75,7 @@ it("uses configured type messages and keeps an explicitly edited message when ch
   setLanguage("en");
   const settings = resolveSettings(null);
   settings.defaultBrochurePresetId = "neptun-current";
+  settings.defaultCampaignTypeId = settings.campaignTypes[0]!.id;
   settings.brochure.showCoverMessage = true;
   settings.campaignTypes[0]!.tagline = "Our saved Black Friday message";
   settings.campaignTypes[1]!.tagline = "Our saved Happy Hour message";
@@ -107,7 +108,6 @@ it("uses configured type messages and keeps an explicitly edited message when ch
 it("creates an independent snapshot of a configured custom default size", () => {
   setLanguage("en");
   const settings = resolveSettings(null);
-  settings.defaultBrochurePresetId = "neptun-current";
   settings.customFormats = [
     {
       id: "custom-counter",

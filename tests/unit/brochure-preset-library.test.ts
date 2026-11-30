@@ -495,7 +495,7 @@ describe("Drilonin brochure presets", () => {
 
   it.each([
     ["Broshura Online", "neptun1080x1350", "current", 2, 6, false, false],
-    ["Broshura mujore", "a3", "current", 3, 11, true, false],
+    ["Broshura mujore", "neptun1080x1350", "current", 3, 11, true, false],
     ["Broshura BG", "neptun1080x1350", "card", 2, 31, true, true],
   ] as const)(
     "renders and saves %s with its reference page plan",

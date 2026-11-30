@@ -7,6 +7,7 @@ import type * as ApiClient from "../../src/api/client";
 import React from "react";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CreateCampaign } from "../../src/features/brochure/Modals";
 import { SettingsEditor } from "../../src/features/settings/SettingsEditor";
 import { resolveSettings } from "../../src/features/settings/settings.schema";
 import type { WorkspaceSettings } from "../../src/features/settings/settings.schema";
@@ -78,6 +79,16 @@ it("manages formats, stores, category rules and campaign types in one saved draf
       view.getByText("Settings saved. New brochures will use these defaults."),
     ).toBeTruthy(),
   );
+  view.unmount();
+  const create = vi.fn();
+  const next = render(
+    <CreateCampaign settings={settings!} onCreate={create} onClose={vi.fn()} />,
+  );
+  fireEvent.click(next.getByRole("button", { name: "Create campaign →" }));
+  expect(create.mock.calls[0]?.[0]).toMatchObject({
+    brochureFormat: "a4",
+    brochurePresetId: "neptun-broshuramujore-shtator",
+  });
 });
 it("keeps the draft on failed saves and allows deliberate discard", async () => {
   const save = vi

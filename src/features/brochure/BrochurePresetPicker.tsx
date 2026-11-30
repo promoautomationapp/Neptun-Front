@@ -303,11 +303,13 @@ export function BrochurePresetPicker({
 
 export function BrochurePresetPreview({
   preset,
+  format: requestedFormat,
   settings,
   onClose,
   onUse,
 }: {
   preset: BrochurePreset;
+  format?: Pick<Campaign, "brochureFormat" | "brochureFormatSnapshot">;
   settings: Settings;
   onClose: () => void;
   onUse?: (preset: BrochurePreset) => void;
@@ -320,6 +322,7 @@ export function BrochurePresetPreview({
   const resolved = resolveSettings(settings);
   const campaign: Campaign = settingsPreviewCampaign(resolved);
   applyBrochurePreset(campaign, preset);
+  if (requestedFormat) Object.assign(campaign, requestedFormat);
   const reference = driloninDesign(campaign);
   if (reference) {
     const samples = campaign.products;

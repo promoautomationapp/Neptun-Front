@@ -56,8 +56,8 @@ describe("shared brochure defaults", () => {
       includeStoresFooter: false,
       showOnlineStore: true,
     });
-    expect(defaultCampaignType(settings).name).toBe("Black Friday");
-    expect(settings.campaignTypes).toHaveLength(12);
+    expect(defaultCampaignType(settings).name).toBe("Monthly");
+    expect(settings.campaignTypes).toHaveLength(13);
   });
   it("uses identical contracts and original default data on both sides of the API", () => {
     const front = "src/features/settings/";
@@ -106,6 +106,7 @@ describe("shared brochure defaults", () => {
   });
   it("does not restore deleted or hidden campaign types and repairs their default", () => {
     const settings = resolveSettings(null);
+    settings.defaultCampaignTypeId = settings.campaignTypes[0]!.id;
     settings.campaignTypes[0]!.visible = false;
     repairDefaultType(settings);
     expect(defaultCampaignType(settings).name).toBe("Happy Hour");

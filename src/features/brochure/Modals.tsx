@@ -46,7 +46,10 @@ import {
   defaultCampaignType,
   visibleCampaignTypes,
 } from "../settings/campaign-defaults";
-import { resolveSettings } from "../settings/settings.schema";
+import {
+  isEdaysCampaignType,
+  resolveSettings,
+} from "../settings/settings.schema";
 import { ProductArtworkControls } from "./ProductArtworkControls";
 import { BundleOfferControls } from "./BundleOfferControls";
 import { savedDetailEntries } from "./detailFacts";
@@ -171,12 +174,20 @@ export function CreateCampaign({
     null,
   );
   const initialDesign = selectedPreset.design;
-  const initialType = defaultCampaignType(initialSettings);
+  const workspaceType = defaultCampaignType(initialSettings);
   const typeOptions = visibleCampaignTypes(initialSettings);
+  const edaysType = typeOptions.find(isEdaysCampaignType);
+  const suggestedType = (preset: BrochurePreset) =>
+    initialSettings.defaultCampaignTypeId &&
+    preset.design.brochureReferenceDesign === "drilonin-eday"
+      ? edaysType ?? workspaceType
+      : workspaceType;
+  const initialType = suggestedType(selectedPreset);
+  const suggestedName = (value: string) =>
+    `${t(value)} ${new Date().getFullYear()}`;
   const [type, setType] = useState(initialType.name);
-  const [name, setName] = useState(
-    `${t(initialType.name)} ${new Date().getFullYear()}`,
-  );
+  const [typeEdited, setTypeEdited] = useState(false);
+  const [name, setName] = useState(suggestedName(initialType.name));
   const [startDate, setStartDate] = useState(
     new Date().toISOString().slice(0, 10),
   );
@@ -212,6 +223,7 @@ export function CreateCampaign({
   const [brochureFormat, setBrochureFormat] = useState<string>(
     initialDesign.brochureFormat ?? initialSettings.brochure.format,
   );
+  const [formatEdited, setFormatEdited] = useState(false);
   const [tagline, setTagline] = useState(
     initialDesign.tagline ??
       (initialDesign.showCoverMessage ? initialType.tagline : ""),
@@ -241,6 +253,12 @@ export function CreateCampaign({
   function choosePreset(preset: BrochurePreset) {
     setSelectedPreset(preset);
     const d = preset.design;
+    const nextType = typeEdited ? type : suggestedType(preset).name;
+    if (nextType !== type) {
+      setType(nextType);
+      if (name === suggestedName(type) && nextType !== "Other")
+        setName(suggestedName(nextType));
+    }
     setBackgroundColor(d.productBackgroundColor ?? "");
     setBackgroundGradient(d.productBackgroundGradient ?? null);
     setBackgroundImage(d.productBackgroundImage ?? "");
@@ -249,12 +267,13 @@ export function CreateCampaign({
     setBrandLogoOverride(false);
     setLayout(d.layout ?? "feature3");
     setAutoProductLayout(d.autoProductLayout ?? true);
-    setBrochureFormat(d.brochureFormat ?? "neptun1080x1350");
+    if (!formatEdited)
+      setBrochureFormat(d.brochureFormat ?? initialSettings.brochure.format);
     setShowCoverBand(d.showCoverBand ?? false);
     setTagline(
       d.tagline ??
         (d.showCoverMessage
-          ? (typeOptions.find((item) => item.name === type)?.tagline ?? "")
+          ? (typeOptions.find((item) => item.name === nextType)?.tagline ?? "")
           : ""),
     );
     setTaglineEdited(false);
@@ -274,6 +293,7 @@ export function CreateCampaign({
   }
   function chooseType(value: string) {
     setType(value);
+    setTypeEdited(true);
     if (!taglineEdited)
       setTagline(
         selectedPreset.design.tagline ??
@@ -282,7 +302,7 @@ export function CreateCampaign({
             : ""),
       );
 
-    if (value !== "Other") setName(`${t(value)} ${new Date().getFullYear()}`);
+    if (value !== "Other") setName(suggestedName(value));
   }
   function create() {
     const finalEndDate = dateMode === "single" ? startDate : endDate;
@@ -543,7 +563,10 @@ export function CreateCampaign({
             <BrochureFormatPicker
               value={brochureFormat}
               customFormats={initialSettings.customFormats}
-              onChange={setBrochureFormat}
+              onChange={(value) => {
+                setBrochureFormat(value);
+                setFormatEdited(true);
+              }}
             />
 
             <details className="cs-create-options">
@@ -654,6 +677,11 @@ export function CreateCampaign({
       {previewPreset && (
         <BrochurePresetPreview
           preset={previewPreset}
+          format={
+            formatEdited
+              ? brochureFormatSelection(brochureFormat, initialSettings.customFormats)
+              : undefined
+          }
           settings={initialSettings}
           onClose={() => setPreviewPreset(null)}
           onUse={(preset) => {

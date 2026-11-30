@@ -358,6 +358,8 @@ export function availableBrochurePresets(input: Settings): BrochurePreset[] {
     const design: Partial<Campaign> = {
       ...defaults,
       ...preset.design,
+      brochureFormat: defaults.brochureFormat,
+      brochureFormatSnapshot: defaults.brochureFormatSnapshot,
       brandAssets: { ...defaults.brandAssets, ...preset.design.brandAssets },
     };
     if (

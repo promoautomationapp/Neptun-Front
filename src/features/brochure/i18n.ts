@@ -2961,6 +2961,7 @@ const translations: Record<string, string> = {
   Other: "Tjetër",
   "Custom campaign": "Fushatë e personalizuar",
   "Black Friday": "Black Friday",
+  Monthly: "Mujore",
   "Happy Hour": "Happy Hour",
   "Year-end Holidays": "Festat e fundvitit",
   Summer: "Verë",

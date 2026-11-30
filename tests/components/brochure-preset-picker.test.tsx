@@ -14,6 +14,7 @@ import { BrochurePresetsTab } from "../../src/features/settings/BrochurePresetsT
 import { resolveSettings } from "../../src/features/settings/settings.schema";
 import type { WorkspaceSettings } from "../../src/features/settings/settings.schema";
 import { setLanguage } from "../../src/features/brochure/i18n";
+import { selectSetting } from "../helpers/settings-sections";
 afterEach(cleanup);
 
 it("preselects the monthly design and snapshots the explicitly chosen design without a baked cover photo", () => {
@@ -229,11 +230,52 @@ it("creates a brochure with the preselected design without opening design option
   );
   expect(view.queryByText("Cover photograph")).toBeNull();
   expect(view.queryByText("Cover artwork")).toBeNull();
+  expect(view.getByRole("combobox", { name: "Brochure size" }).textContent).toContain(
+    "NEPTUN · 1080 × 1350 (4:5)",
+  );
   fireEvent.click(view.getByRole("button", { name: "Create campaign →" }));
   expect(create.mock.calls[0]![0]).toMatchObject({
     brochurePresetId: "neptun-broshuramujore-shtator",
-    brochureFormat: "a3",
+    brochureFormat: "neptun1080x1350",
+    type: "Monthly",
     products: [],
+  });
+});
+
+it("suggests e-days for Broshura Online and keeps explicit type and size choices", () => {
+  setLanguage("en");
+  const create = vi.fn();
+  const view = render(
+    <CreateCampaign
+      settings={resolveSettings(null)}
+      onCreate={create}
+      onClose={vi.fn()}
+    />,
+  );
+  const changeDesign = (name: string) => {
+    fireEvent.click(view.getByRole("button", { name: "Change design" }));
+    fireEvent.click(view.getByRole("button", { name }));
+  };
+  const campaignType = () =>
+    view.getByRole("button", { name: "Campaign type" });
+  expect(campaignType().textContent).toContain("Monthly");
+  selectSetting(view, "Brochure size", "square1080");
+  changeDesign("Broshura Online");
+  expect(campaignType().textContent).toContain("e-days");
+  changeDesign("Broshura mujore");
+  expect(campaignType().textContent).toContain("Monthly");
+  fireEvent.click(campaignType());
+  fireEvent.click(view.getByRole("option", { name: "Happy Hour" }));
+  fireEvent.change(view.getByLabelText("Campaign name"), {
+    target: { value: "My online brochure" },
+  });
+  changeDesign("Broshura Online");
+  fireEvent.click(view.getByRole("button", { name: "Create campaign →" }));
+  expect(create.mock.calls[0]![0]).toMatchObject({
+    brochurePresetId: "neptun-broshura-online",
+    brochureFormat: "square1080",
+    name: "My online brochure",
+    type: "Happy Hour",
   });
 });
 
@@ -247,6 +289,9 @@ it("localizes the compact choice, design names and the separate details in Alban
     />,
   );
   expect(view.getByText("Broshura mujore")).toBeTruthy();
+  expect(view.getByRole("button", { name: "Lloji i fushatës" }).textContent).toContain(
+    "Mujore",
+  );
   fireEvent.click(view.getByRole("button", { name: "Ndrysho dizajnin" }));
   const choices = view.getByRole("dialog", {
     name: "Zgjidh dizajnin e broshurës",

@@ -7,6 +7,7 @@ import type {
 } from "../../domain/models";
 import { productDesignSchema } from "../settings/settings.schema";
 import { formatDates } from "./brochureDates";
+import { DEFAULT_BROCHURE_FORMAT } from "./brochureFormat";
 import source from "./driloninPresets.json";
 
 interface DriloninPageDesign {
@@ -40,17 +41,17 @@ const editions = [
   {
     key: "shtator",
     id: "neptun-broshuramujore-shtator",
-    description: "3–2–3 TV pages · A3",
+    description: "3–2–3 TV pages",
   },
   {
     key: "eday",
     id: "neptun-broshura-online",
-    description: "E-day · two cover offers · 1080 × 1350",
+    description: "E-day · two cover offers",
   },
   {
     key: "gusht",
     id: "neptun-broshura-bg-gusht",
-    description: "UUU · light interiors · 1080 × 1350",
+    description: "UUU · light interiors",
   },
 ] as const;
 
@@ -165,7 +166,7 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
     design: {
       brochureReferenceDesign: `drilonin-${key}`,
       brochureVisualStyle: "current",
-      brochureFormat: large ? "a3" : "neptun1080x1350",
+      brochureFormat: DEFAULT_BROCHURE_FORMAT,
       coverTemplate: "blueClean",
       coverProductLayout: large ? "hero" : "pair",
       coverBackgroundColor: source.coverColor,
