@@ -148,6 +148,7 @@ import {
 } from "./priceDesign";
 import { EditableScreenAnnotation } from "./EditableScreenAnnotation";
 import { ProductArtworkLayer } from "./ProductArtworkLayer";
+import { measureWithoutRotation, useBrochureRotation } from "./brochureRotation";
 import { ApplePhotoClearance, hasManualApplePhotoPlacement } from "./ApplePhotoClearance";
 import { DefaultSavingsClearance } from "./DefaultSavingsClearance";
 import { screenGeometryImageUrl } from "./tvWallpaperFit";
@@ -370,6 +371,7 @@ function Mark({
   dark?: boolean;
   showTagline?: boolean;
 }) {
+  const rotate = useBrochureRotation("cover");
   const framed =
     campaign.neptunLogoOption === "framed" && !campaign.brandAssets?.neptun;
   return (
@@ -386,7 +388,11 @@ function Mark({
       ) : (
         <>
           <img src={brochureAssetSource(campaign, "neptun")} alt="NEPTUN" />
-          {showTagline && <em>Jeto më mirë, çdo ditë.</em>}
+          {showTagline && (
+            <em {...rotate("brand-tagline", t("Brand tagline"))}>
+              Jeto më mirë, çdo ditë.
+            </em>
+          )}
         </>
       )}
     </div>
@@ -855,6 +861,7 @@ function Price({
   layoutBaseWidth,
   containLayout = false,
 }: PriceProps) {
+  const rotate = useBrochureRotation("product", product.code);
   if (!validOffer(product))
     return (
       <div
@@ -890,10 +897,10 @@ function Price({
   return (
     <div
       className={`brochure-price ${light ? "light" : ""} ${confirmedHigherPrice(product) ? "higher" : ""} ${priceSize} style-${style} ${redCard ? "red-reference-price" : blueCard ? "reference-price-card" : ""}`}
-      style={{
+      {...rotate("price", `${t("Price")} · ${product.name}`, {
         ...regionStyle(placement),
         ...defaultRegionScale(campaign, "price", placement),
-      }}
+      })}
       role={onEditPrice ? "button" : undefined}
       tabIndex={onEditPrice ? 0 : undefined}
       onClick={onEditPrice ? () => onEditPrice(product) : undefined}
@@ -1122,6 +1129,7 @@ interface ImageGesture {
   x: number;
   y: number;
   rect: DOMRect;
+  rotation: number;
   initial: { x: number; y: number; scale: number };
   next?: Placement;
   moved?: boolean;
@@ -1184,6 +1192,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
     dropCode,
     pageColor,
   } = props;
+  const rotate = useBrochureRotation("product", product.code);
   const photoAreaRef = React.useRef<HTMLDivElement>(null);
   const contentPlacement = isBlackFridayBrochure(campaign)
     ? Object.fromEntries(
@@ -1267,7 +1276,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
           product.hideBrandLogo ? null : (
             <div
               className="large-bundle-brand-artwork brochure-brand-mark"
-              style={regionStyle(contentPlacement.brand)}
+              {...rotate("brand", `${t("Brand logo")} · ${product.name}`, regionStyle(contentPlacement.brand))}
             >
               <BundleBrandArtwork campaign={campaign} product={product} />
               {onLayoutRegion && (
@@ -1308,9 +1317,9 @@ function LargeBundleProductCard(props: ProductCardProps) {
           return (
             <div
               className="large-bundle-member-details"
-              style={{
+              {...rotate(key, `${t("Product details")} · ${member.name}`, {
                 ...regionStyle(contentPlacement[key]),
-              }}
+              })}
             >
               {lines.map((line, index) => (
                 <span
@@ -1426,6 +1435,7 @@ function StandardProductCard({
   draggingCode,
   dropCode,
 }: ProductCardProps) {
+  const rotate = useBrochureRotation("product", product.code);
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
   const colors = productColors(product);
@@ -1548,6 +1558,15 @@ function StandardProductCard({
     externalAnnotation: Boolean(otherInches),
     allowOverflow: manualPhoto,
   });
+  const photoRotation = rotate("photo", `${t("Product photo")} · ${product.name}`, {
+    transformOrigin: `${fittedImagePlacement.x}% ${fittedImagePlacement.y}%`,
+  });
+  const photoCanvasBounds = React.useCallback(() => {
+    const image = imageRef.current;
+    if (!image) return undefined;
+    // Screen overlays and resize coordinates are local to the photo group.
+    return measureWithoutRotation(image.parentElement, () => image.getBoundingClientRect());
+  }, []);
   function beginImageGesture(
     event:
       | React.PointerEvent<HTMLButtonElement>
@@ -1565,9 +1584,10 @@ function StandardProductCard({
       x: event.clientX,
       y: event.clientY,
       rect,
+      rotation: photoRotation["data-rotation-angle"] || 0,
       corner: (event.currentTarget.dataset.resizeCorner ||
         "bottom-right") as ResizeCorner,
-      imageRect: imageRef.current?.getBoundingClientRect(),
+      imageRect: photoCanvasBounds(),
       initial: {
         x: fittedImagePlacement.x ?? 50,
         y: fittedImagePlacement.y ?? 50,
@@ -1581,8 +1601,11 @@ function StandardProductCard({
   function moveImageGesture(event: { clientX: number; clientY: number }) {
     const action = gesture.current;
     if (!action || action.type === "card") return;
-    const dx = event.clientX - action.x;
-    const dy = event.clientY - action.y;
+    const radians = (action.rotation * Math.PI) / 180;
+    const x = event.clientX - action.x;
+    const y = event.clientY - action.y;
+    const dx = x * Math.cos(radians) + y * Math.sin(radians);
+    const dy = y * Math.cos(radians) - x * Math.sin(radians);
     if (Math.hypot(dx, dy) < 4 && !action.moved) return;
     action.moved = true;
     action.next =
@@ -1731,7 +1754,8 @@ function StandardProductCard({
       if (!area || !wrap || !image?.naturalWidth || !image?.naturalHeight)
         return;
       const visualScale = wrap.width / (area.offsetWidth || wrap.width) || 1;
-      const rect = image.getBoundingClientRect();
+      const rect = photoCanvasBounds();
+      if (!rect) return;
       const width = Math.min(
         rect.width,
         (rect.height * image.naturalWidth) / image.naturalHeight,
@@ -1776,6 +1800,7 @@ function StandardProductCard({
     imageReady,
     placement,
     fittedImagePlacement,
+    photoCanvasBounds,
   ]);
   React.useLayoutEffect(() => {
     if (!inches || !wrapRef.current || !imageRef.current) return;
@@ -1786,7 +1811,8 @@ function StandardProductCard({
       if (!area || !wrap || !image?.naturalWidth || !image?.naturalHeight)
         return;
       const visualScale = wrap.width / (area.offsetWidth || wrap.width) || 1;
-      const box = image.getBoundingClientRect();
+      const box = photoCanvasBounds();
+      if (!box) return;
       const contentWidth = Math.min(
         box.width,
         (box.height * image.naturalWidth) / image.naturalHeight,
@@ -1888,6 +1914,7 @@ function StandardProductCard({
     imageReady,
     placement,
     fittedImagePlacement,
+    photoCanvasBounds,
   ]);
   const detailRowOrder = (key: React.Key | null | undefined) => {
     const index = allSpecs.findIndex(([sourceKey, value]) =>
@@ -1915,7 +1942,7 @@ function StandardProductCard({
           key={color.name}
           className="brochure-color-dot"
           title={color.name}
-          style={{ backgroundColor: color.hex }}
+          {...rotate(`color:${color.name}`, color.name, { backgroundColor: color.hex })}
         />
       ))}
     </ProductDetailBlock>
@@ -2020,6 +2047,7 @@ function StandardProductCard({
         <span
           className="brochure-product-top-name"
           data-product-name="true"
+          {...rotate("name", `${t("Product name")} · ${product.name}`)}
           {...inlineText(
             product.name,
             t("Product name"),
@@ -2100,12 +2128,14 @@ function StandardProductCard({
           (product.image ? (
             <div
               className="apple-photo-clearance-primary"
+              {...photoRotation}
               data-apple-photo-clearance={
                 hasApplePhotos(product) ? "true" : undefined
               }
             >
               <img
                 className="brochure-product-image"
+                data-rotation-bounds="true"
                 draggable={false}
                 ref={imageRef}
                 src={
@@ -2145,6 +2175,39 @@ function StandardProductCard({
                     : undefined
                 }
               />
+              {allowScreenArtwork &&
+                product.screenArtwork?.image &&
+                screenOverlay && (
+                  <img
+                    className="brochure-screen-image"
+                    src={product.screenArtwork.image}
+                    alt=""
+                    aria-hidden="true"
+                    {...rotate("screen-image", `${t("Screen image")} · ${product.name}`, {
+                      ...screenOverlay,
+                      objectFit: screenArtworkFit(product),
+                      background: "#000",
+                    })}
+                  />
+                )}
+              {inches &&
+                (!screenInches ||
+                  product.screenArtwork?.image ||
+                  !tvInchesEmbedded(product)) && (
+                  <EditableScreenAnnotation
+                    product={product}
+                    televisionVariant={isBlackFridayBrochure(campaign) ? "black-friday" : "default"}
+                    onChange={changeProduct}
+                    inches={inches}
+                    type={
+                      screenInches ? "television" : phoneCorner ? "phone" : "other"
+                    }
+                    className="brochure-inch-label"
+                    style={
+                      screenCorner ? { ...screenCorner } : { visibility: "hidden" }
+                    }
+                  />
+                )}
             </div>
           ) : onEditImage && product.catalogMissing ? (
             <MissingCatalogNotice
@@ -2157,39 +2220,6 @@ function StandardProductCard({
               Foto e produktit
             </div>
           ))}
-        {allowScreenArtwork &&
-          product.screenArtwork?.image &&
-          screenOverlay && (
-            <img
-              className="brochure-screen-image"
-              src={product.screenArtwork.image}
-              alt=""
-              aria-hidden="true"
-              style={{
-                ...screenOverlay,
-                objectFit: screenArtworkFit(product),
-                background: "#000",
-              }}
-            />
-          )}
-        {inches &&
-          (!screenInches ||
-            product.screenArtwork?.image ||
-            !tvInchesEmbedded(product)) && (
-            <EditableScreenAnnotation
-              product={product}
-              televisionVariant={isBlackFridayBrochure(campaign) ? "black-friday" : "default"}
-              onChange={changeProduct}
-              inches={inches}
-              type={
-                screenInches ? "television" : phoneCorner ? "phone" : "other"
-              }
-              className="brochure-inch-label"
-              style={
-                screenCorner ? { ...screenCorner } : { visibility: "hidden" }
-              }
-            />
-          )}
         {validSale(product) && usesRedReferencePrice(product, campaign) && (
           <RedReferenceSavings
             variant={
@@ -2234,14 +2264,14 @@ function StandardProductCard({
             <span
               className="brochure-saving"
               data-saving-manual={manualSaving(product) ? "true" : undefined}
-              style={{
+            {...rotate("saving", `${t("Savings badge")} · ${product.name}`, {
                 ...savingRegionStyle(contentPlacement.saving),
                 ...defaultRegionScale(
                   campaign,
                   "saving",
                   contentPlacement.saving,
                 ),
-              }}
+              })}
               aria-label={
                 savingMode === "percentage"
                   ? `Zbritje ${discount(product.regular, product.sale)} për qind`
@@ -2388,7 +2418,7 @@ function StandardProductCard({
       <div className="brochure-product-bottom" ref={priceRowRef}>
         <div
           className="brochure-product-copy"
-          style={regionStyle(contentPlacement.details)}
+          {...rotate("copy", `${t("Product details")} · ${product.name}`, regionStyle(contentPlacement.details))}
           data-copy-frame-manual={
             contentPlacement.details || product.detailBlockPlacements?.__brand
               ? "true"
@@ -2410,6 +2440,7 @@ function StandardProductCard({
           {!nameAtTop && (
             <span
               data-product-name="true"
+              {...rotate("name", `${t("Product name")} · ${product.name}`)}
               {...inlineText(
                 product.name,
                 t("Product name"),
@@ -2425,6 +2456,7 @@ function StandardProductCard({
           {(!blueReference || Boolean(product.brochureCode?.trim())) && (
             <small
               className="brochure-product-code"
+              {...rotate("code", `${t("Product code in brochure")} · ${product.name}`)}
               data-manual-code={
                 product.brochureCode?.trim() ? "true" : undefined
               }
@@ -2484,7 +2516,7 @@ function StandardProductCard({
       {(specs.length > 0 || (warranty && warrantyInStrip)) && (
         <div
           className={`brochure-specs ${importedSpecs ? "brochure-imported-specs" : ""}`}
-          style={regionStyle(contentPlacement.specs)}
+          {...rotate("specs", `${t("Specifications")} · ${product.name}`, regionStyle(contentPlacement.specs))}
           data-detail-layout={sideDetails ? detailPlacement : "strip"}
           data-detail-frame-manual={
             contentPlacement.specs &&
@@ -3668,6 +3700,7 @@ function ProductPageContent({
   draggingCode,
   dropCode,
 }: ProductPageProps) {
+  const rotate = useBrochureRotation("page");
   const pageRef = React.useRef<HTMLElement>(null);
   const brandFilterId = `page-brand-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const october = isOctoberBrochure(campaign);
@@ -3747,7 +3780,9 @@ function ProductPageContent({
       {page.image && (
         <div
           className="brochure-page-art"
-          style={{ backgroundImage: `url(${page.image})` }}
+          {...rotate("page-image", t("Page artwork"), {
+            backgroundImage: `url(${page.image})`,
+          })}
         />
       )}
       <PageArtwork
@@ -3895,7 +3930,12 @@ export interface StoresPageProps extends BrochurePageProps {
 }
 
 export function StoresPage(props: StoresPageProps) {
-  return <RegularStoresPage {...props} />;
+  const campaign = blackFridayStoresPageContent(campaignForPageAppearance(props.campaign, "stores"));
+  return (
+    <BrochureFormatFrame campaign={campaign} kind="stores">
+      <RegularStoresPage {...props} campaign={campaign} />
+    </BrochureFormatFrame>
+  );
 }
 
 function RegularStoresPage({
@@ -3912,8 +3952,8 @@ function RegularStoresPage({
   onStoreChange,
   onContactChange,
 }: StoresPageProps) {
+  const rotate = useBrochureRotation("stores");
   const brandFilterId = `page-brand-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  campaign = blackFridayStoresPageContent(campaignForPageAppearance(campaign, "stores"));
   const black = isBlackFridayBrochure(campaign);
   const backgroundImage = pageBackgroundImage(campaign, "stores");
   const readability = black &&
@@ -3980,7 +4020,6 @@ function RegularStoresPage({
       : undefined,
   });
   return (
-    <BrochureFormatFrame campaign={campaign} kind="stores">
       <section
         className={`brochure-page brochure-stores ${isOctoberBrochure(campaign) ? "brochure-october" : ""} ${black ? "brochure-black-friday stores-black-reference" : ""} stores-reference-page ${isReferenceStoresDesign(campaign) ? "stores-brand-reference" : ""} stores-element-canvas has-background-readability ${readability.needsSurface ? "needs-contrast-surfaces" : ""} ${light ? "custom-light stores-gray" : "stores-blue"}`}
         data-drilonin-design={
@@ -4142,7 +4181,7 @@ function RegularStoresPage({
                         online ? "onlineCart" : "storePin",
                       ) &&
                       (!online || !light) && (
-                        <span className="store-pin">
+                        <span className="store-pin" {...rotate(`icon:${key}`, `${t("Store icon")} · ${lines.city}`)}>
                           {iconSource(
                             campaign,
                             online ? "onlineCart" : "storePin",
@@ -4177,6 +4216,7 @@ function RegularStoresPage({
                         </span>
                       )}
                     <strong
+                      {...rotate(`city:${key}`, `${t("Store city")} · ${lines.city}`)}
                       {...(!online
                         ? editableText(lines.city, save("city"))
                         : {})}
@@ -4184,13 +4224,14 @@ function RegularStoresPage({
                       {lines.city}
                     </strong>
                     {lines.name && (
-                      <b {...editableText(lines.name, save("name"))}>
+                      <b {...rotate(`name:${key}`, `${t("Store name")} · ${lines.city}`)} {...editableText(lines.name, save("name"))}>
                         {lines.name}
                       </b>
                     )}
                     {lines.address && (
                       <span
                         className="store-address"
+                        {...rotate(`address:${key}`, `${t("Store address")} · ${lines.city}`)}
                         {...editableText(lines.address, save("address"))}
                       >
                         {lines.address}
@@ -4198,6 +4239,7 @@ function RegularStoresPage({
                     )}
                     <span
                       className="store-phone"
+                      {...rotate(`phone:${key}`, `${t("Store phone")} · ${lines.city}`)}
                       {...editableText(lines.phone, save("phone"))}
                     >
                       {lines.phone}
@@ -4215,6 +4257,7 @@ function RegularStoresPage({
             {campaign.contactVisibility?.membershipDisclaimer !== false && (
               <strong
                 className="stores-members-note"
+                {...rotate("membership", t("Membership note"))}
                 {...inlineText(
                   contact.membershipDisclaimer ||
                     "*çmimet haPPy vlejnë vetëm për anëtarët e programit haPPy",
@@ -4229,6 +4272,7 @@ function RegularStoresPage({
               </strong>
             )}
             <p
+              {...rotate("disclaimer", t("Brochure disclaimer"))}
               {...editableText(
                 contact.disclaimer,
                 onContactChange &&
@@ -4244,6 +4288,7 @@ function RegularStoresPage({
           { x: 61.4, y: 87, width: 14.8, height: 7.7 },
           <div className="stores-service">
             <img
+              {...rotate("service-logo", "Elektro-Servis Kosova")}
               src={campaign.brandAssets?.service || (!light
                 ? "/brochure-presets/october/service-white.svg"
                 : brochureAssetSource(campaign, "service", light))}
@@ -4251,6 +4296,7 @@ function RegularStoresPage({
               draggable={false}
             />
             <span
+              {...rotate("service-address", t("Service address"))}
               {...editableText(
                 contact.serviceAddress,
                 onContactChange &&
@@ -4260,6 +4306,7 @@ function RegularStoresPage({
               {contact.serviceAddress}
             </span>
             <span
+              {...rotate("service-phone", t("Service phone"))}
               {...editableText(
                 servicePhones,
                 onContactChange &&
@@ -4307,7 +4354,6 @@ function RegularStoresPage({
           </div>,
         )}
       </section>
-    </BrochureFormatFrame>
   );
 }
 
@@ -4322,6 +4368,7 @@ export function BrochureFooter({
   onPlacementChange?: CoverElementProps["onChange"];
   onTextChange?: (field: "dateText" | "paymentText", value: string) => void;
 }) {
+  const rotate = useBrochureRotation("footer");
   const design = campaign.brochureFooter || {};
   if (design.visible === false) return null;
   const editable = (
@@ -4370,7 +4417,7 @@ export function BrochureFooter({
     <span
       key={`dates:${design.dateText ?? footerDateText(campaign)}`}
       className="brochure-footer-dates"
-      style={{ fontSize: `${design.dateSize ?? (reference ? 2 : 1.9)}cqw` }}
+      {...rotate("dates", t("Brochure dates text"), { fontSize: `${design.dateSize ?? (reference ? 2 : 1.9)}cqw` })}
       {...editable("dateText")}
     >
       {reference || fadeEnd ? (
@@ -4386,7 +4433,7 @@ export function BrochureFooter({
     <span
       key={`payment:${paymentTextFor(campaign)}`}
       className="brochure-footer-payment"
-      style={{ fontSize: `${design.paymentSize ?? (reference ? 2 : 1.45)}cqw` }}
+      {...rotate("payment", t("Footer payment text"), { fontSize: `${design.paymentSize ?? (reference ? 2 : 1.45)}cqw` })}
       {...editable("paymentText")}
     >
       {reference || fadeEnd ? (

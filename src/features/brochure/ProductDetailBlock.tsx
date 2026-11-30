@@ -8,6 +8,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import type { Product } from "../../domain/models";
 import { t } from "./i18n";
+import { useBrochureRotation } from "./brochureRotation";
 import {
   detailBlockPlacement,
   detailBlockStyle,
@@ -63,6 +64,7 @@ export function ProductDetailBlock({
   style,
   ...spanProps
 }: ProductDetailBlockProps) {
+  const rotate = useBrochureRotation("product", product.code);
   const {
     draggable,
     onDragStart,
@@ -421,7 +423,10 @@ export function ProductDetailBlock({
       {...blockProps}
       ref={blockRef}
       className={`product-detail-block ${editable ? "editable" : ""} ${dragging ? "moving" : ""} ${selected ? "detail-selected" : ""} ${filled ? "detail-filled detail-style-filled" : detailStyle === "outline" ? "detail-style-outline" : ""} ${visualClassName}`}
-      style={{ ...style, ...detailBlockStyle(placement) }}
+      {...rotate(`detail:${detailKey}`, `${label} · ${product.name}`, {
+        ...style,
+        ...detailBlockStyle(placement),
+      })}
       data-detail-key={String(detailKey)}
       tabIndex={editable ? (tabIndex ?? 0) : tabIndex}
       role={editable ? "group" : blockProps.role}

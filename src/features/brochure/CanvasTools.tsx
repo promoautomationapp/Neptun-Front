@@ -1,17 +1,20 @@
 import React, { useEffect } from "react";
 import { t } from "./i18n";
+import { RotateIcon } from "./BrochureRotateTool";
 import "../../styles/canvas-tools.css";
 
-export type CanvasTool = "pointer" | "text" | "comment";
+export type CanvasTool = "pointer" | "text" | "comment" | "rotate";
 export interface CanvasToolsProps {
   activeTool: CanvasTool;
   onSelect: (tool: CanvasTool) => void;
   disabled?: boolean;
   commentCount?: number;
+  enableRotation?: boolean;
 }
 const tools = [
   { id: "pointer", label: "Pointer", caption: "Pointer", shortcut: "V" },
   { id: "text", label: "Add text anywhere", caption: "Text", shortcut: "T" },
+  { id: "rotate", label: "Rotate elements", caption: "Rotate", shortcut: "R" },
   {
     id: "comment",
     label: "Comment anywhere",
@@ -25,6 +28,7 @@ export function CanvasTools({
   onSelect,
   disabled,
   commentCount = 0,
+  enableRotation = false,
 }: CanvasToolsProps) {
   useEffect(() => {
     if (disabled) return;
@@ -40,7 +44,9 @@ export function CanvasTools({
       )
         return;
       const tool = tools.find(
-        (item) => item.shortcut.toLowerCase() === event.key.toLowerCase(),
+        (item) =>
+          (item.id !== "rotate" || enableRotation) &&
+          item.shortcut.toLowerCase() === event.key.toLowerCase(),
       );
       if (!tool) return;
       event.preventDefault();
@@ -48,54 +54,60 @@ export function CanvasTools({
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [disabled, onSelect]);
+  }, [disabled, enableRotation, onSelect]);
   return (
     <div
       className="cs-canvas-tools"
       role="toolbar"
       aria-label={t("Canvas tools")}
     >
-      {tools.map((tool) => (
-        <button
-          key={tool.id}
-          type="button"
-          disabled={disabled}
-          aria-label={
-            tool.id === "comment"
-              ? `${t(tool.label)}${commentCount ? ` · ${commentCount}` : ""}`
-              : t(tool.label)
-          }
-          aria-pressed={activeTool === tool.id}
-          aria-keyshortcuts={tool.shortcut}
-          title={`${t(tool.label)} · ${tool.shortcut}`}
-          onClick={() => onSelect(tool.id)}
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+      {tools
+        .filter((tool) => tool.id !== "rotate" || enableRotation)
+        .map((tool) => (
+          <button
+            key={tool.id}
+            type="button"
+            disabled={disabled}
+            aria-label={
+              tool.id === "comment"
+                ? `${t(tool.label)}${commentCount ? ` · ${commentCount}` : ""}`
+                : t(tool.label)
+            }
+            aria-pressed={activeTool === tool.id}
+            aria-keyshortcuts={tool.shortcut}
+            title={`${t(tool.label)} · ${tool.shortcut}`}
+            onClick={() => onSelect(tool.id)}
           >
-            {tool.id === "pointer" ? (
-              <path d="m5 3 14 10-7 1-3 7Z" />
-            ) : tool.id === "text" ? (
-              <path d="M4 6V3h16v3M12 3v18M8 21h8" />
+            {tool.id === "rotate" ? (
+              <RotateIcon />
             ) : (
-              <path d="M20 11a8 8 0 0 1-8 8H7l-4 3V11a8 8 0 1 1 17 0ZM8 9h8M8 13h5" />
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {tool.id === "pointer" ? (
+                  <path d="m5 3 14 10-7 1-3 7Z" />
+                ) : tool.id === "text" ? (
+                  <path d="M4 6V3h16v3M12 3v18M8 21h8" />
+                ) : (
+                  <path d="M20 11a8 8 0 0 1-8 8H7l-4 3V11a8 8 0 1 1 17 0ZM8 9h8M8 13h5" />
+                )}
+              </svg>
             )}
-          </svg>
-          <span>{t(tool.caption)}</span>
-          {tool.id === "comment" && commentCount > 0 && (
-            <span className="cs-canvas-comment-count">{commentCount}</span>
-          )}
-          <kbd aria-hidden="true">{tool.shortcut}</kbd>
-        </button>
-      ))}
+            <span>{t(tool.caption)}</span>
+            {tool.id === "comment" && commentCount > 0 && (
+              <span className="cs-canvas-comment-count">{commentCount}</span>
+            )}
+            <kbd aria-hidden="true">{tool.shortcut}</kbd>
+          </button>
+        ))}
     </div>
   );
 }

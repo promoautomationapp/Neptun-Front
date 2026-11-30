@@ -22,6 +22,7 @@ import "../../styles/brochure-mobile-toolbar.css";
 import { FooterDesignControls } from "../brochure/FooterDesignControls";
 import { EditorIcon } from "../brochure/EditorIcon";
 import { CanvasTools, type CanvasTool } from "../brochure/CanvasTools";
+import { BrochureRotateTool } from "../brochure/BrochureRotateTool";
 import { PageBannerMenu } from "../brochure/PageBannerMenu";
 import {
   PageDecorationControls,
@@ -2276,6 +2277,7 @@ export function BrochureEditor({
   const [toolbarCollapsed, setToolbarCollapsed] = useState(false);
   const [commentMode, setCommentMode] = useState(false);
   const [textMode, setTextMode] = useState(false);
+  const [rotateMode, setRotateMode] = useState(false);
   const [showGuides, setShowGuides] = useState(false);
   const [showCoverImage, setShowCoverImage] = useState(false);
   const [showLogoPicker, setShowLogoPicker] = useState(false);
@@ -2286,9 +2288,11 @@ export function BrochureEditor({
   const [showBrandPreparationTools, setShowBrandPreparationTools] = useState(false);
   const brandPreparation = useDesignBrandPreparation(campaign, onUpdate);
   const canEditCanvas = !previewMode && !inlinePreview && !commentMode;
+  const rotating = canEditCanvas && rotateMode;
   const chooseCanvasTool = (tool: CanvasTool) => {
     setTextMode(tool === "text");
     setCommentMode(tool === "comment");
+    setRotateMode(tool === "rotate");
     setPreviewMode(false);
     setInlinePreview(false);
   };
@@ -3181,15 +3185,27 @@ export function BrochureEditor({
             <div className="cs-canvas-actions-row">
               <CanvasTools
                 activeTool={
-                  commentMode ? "comment" : textMode ? "text" : "pointer"
+                  commentMode ? "comment" : textMode ? "text" : rotating ? "rotate" : "pointer"
                 }
                 onSelect={chooseCanvasTool}
+                enableRotation
                 disabled={previewMode}
                 commentCount={
                   (campaign.reviewComments || []).filter((item) => !item.fixed)
                     .length
                 }
               />
+              {rotating && (
+                <BrochureRotateTool
+                  key={artworkPageKey}
+                  canvasRef={backgroundCanvasRef}
+                  onClose={() => setRotateMode(false)}
+                  onChange={(key, angle) => onUpdate((draft) => {
+                    if (angle) (draft.brochureElementRotations ??= {})[key] = angle;
+                    else delete draft.brochureElementRotations?.[key];
+                  })}
+                />
+              )}
               {canEditCanvas && <PageBannerMenu campaign={campaign} pageKey={artworkPageKey} onUpdate={onUpdate} onToast={onToast} />}
               {canEditCanvas && (
                 <ActionMenu
@@ -3392,7 +3408,7 @@ export function BrochureEditor({
               role="region"
               aria-label={t("Brochure canvas")}
               tabIndex={canEditCanvas && !textMode ? 0 : undefined}
-              className={`cs-preview-paper ${textMode ? "cs-text-placement-mode" : ""} ${selected === pages.length && !hasStoresPage ? "cs-preview-excluded" : ""}`}
+              className={`cs-preview-paper ${textMode ? "cs-text-placement-mode" : ""} ${rotating ? "cs-brochure-rotate-mode" : ""} ${selected === pages.length && !hasStoresPage ? "cs-preview-excluded" : ""}`}
               onPointerDownCapture={placeText}
               onDragOver={
                 canEditCanvas
@@ -3644,7 +3660,7 @@ export function BrochureEditor({
                 containerRef={backgroundCanvasRef}
                 orangePriceVariant={isBlackFridayBrochure(campaign) ? "black-friday" : "default"}
                 pageKey={artworkPageKey}
-                enabled={canEditCanvas && !textMode}
+                enabled={canEditCanvas && !textMode && !rotating}
                 color={backgroundColor || defaultBackground}
                 gradient={backgroundGradient}
                 image={backgroundImage}

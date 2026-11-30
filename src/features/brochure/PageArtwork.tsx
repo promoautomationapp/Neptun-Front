@@ -16,6 +16,7 @@ import { COVER_PHOTO_FADE, CoverPhotoFades } from "./CoverPhotoFades";
 import { artworkTextColor } from "./pageAppearance";
 import { preferredTextFonts, textFontCss } from "./textFonts";
 import { BannerImage, PageBannerFields } from "./PageBannerFields";
+import { artworkRotationTarget } from "./brochureRotation";
 import "../../styles/page-banners.css";
 
 const clamp = (value: number, min: number, max: number) =>
@@ -355,6 +356,14 @@ function ArtworkItem({
   return (
     <div
       className={`brochure-floating-artwork${isText ? " page-text-artwork" : ""}${isBanner ? " page-banner-artwork" : ""}${selected ? " is-selected" : ""}`}
+      {...(onChange
+        ? artworkRotationTarget(
+            artwork.id,
+            artwork.name || artwork.label || t(isText ? "Text" : "Page artwork"),
+            position.rotation || 0,
+            (rotation) => change({ rotation }),
+          )
+        : {})}
       style={{
         left: `${position.x}%`,
         top: `${position.y}%`,

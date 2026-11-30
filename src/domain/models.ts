@@ -108,6 +108,7 @@ export interface Campaign {
   pageAppearances?: Record<string, PageAppearance>;
   updatedBy?: string;
   brochurePresetId?: string;
+  brochureElementRotations?: Record<string, number>;
   brochureReferenceDesign?: z.infer<typeof brochureReferenceDesignSchema>;
   includeBackCover?: boolean;
   brandLogoMode?: "auto" | "white" | "dark" | "original";

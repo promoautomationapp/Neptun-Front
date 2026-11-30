@@ -1,5 +1,7 @@
 import React from "react";
 import { ScreenSizeAnnotation } from "./ScreenSizeAnnotation";
+import { useBrochureRotation } from "./brochureRotation";
+import { t } from "./i18n";
 import {
   resolveScreenAnnotationPlacement,
   screenAnnotationPlacementStyle,
@@ -12,7 +14,7 @@ import type {
 import "../../styles/product-layout-controls.css";
 
 interface EditableScreenAnnotationProps {
-  product: { screenAnnotationPlacement?: ScreenAnnotationPlacement };
+  product: { code?: string; name?: string; screenAnnotationPlacement?: ScreenAnnotationPlacement };
   inches: number | string | null;
   type: ScreenAnnotationType;
   televisionVariant?: "default" | "black-friday";
@@ -41,6 +43,7 @@ export function EditableScreenAnnotation({
   style,
   onChange,
 }: EditableScreenAnnotationProps) {
+  const rotate = useBrochureRotation("product", product.code);
   const saved: ScreenAnnotationPlacement | undefined =
     product.screenAnnotationPlacement;
   const inset = televisionVariant === "black-friday" ? 6 : 2;
@@ -112,7 +115,10 @@ export function EditableScreenAnnotation({
       inches={inches}
       type={type}
       className={`${className} ${onChange ? "cs-editable-inch" : ""}`}
-      style={{ ...style, ...screenAnnotationPlacementStyle(type, placement) }}
+      {...rotate("screen-size", `${t("Screen size label")} · ${product.name || inches}`, {
+        ...style,
+        ...screenAnnotationPlacementStyle(type, placement),
+      })}
       guideLengths={placement}
       onPointerDown={onChange ? (event) => begin(event, "move") : undefined}
       onPointerMove={onChange ? move : undefined}

@@ -8,6 +8,7 @@ import { t } from "./i18n";
 import React from "react";
 import type { Campaign, Placement } from "../../domain/models";
 import { coverElementPlacement } from "./coverElements";
+import { useBrochureRotation } from "./brochureRotation";
 import "../../styles/cover-elements.css";
 
 const clamp = (value: number, min: number, max: number) =>
@@ -52,6 +53,7 @@ export function CoverElement({
   className = "",
   defaultPlacement,
 }: CoverElementProps) {
+  const rotate = useBrochureRotation("cover");
   const upload = React.useRef<HTMLInputElement>(null);
   const saved = campaign.coverElementPlacements?.[kind];
   const [placement, setPlacement] = React.useState(() =>
@@ -265,7 +267,9 @@ export function CoverElement({
       tabIndex={canManageImage ? 0 : undefined}
       onFocus={canManageImage ? () => setSelected(true) : undefined}
       onClick={canManageImage ? () => setSelected(true) : undefined}
-      style={
+      {...rotate(
+        kind,
+        t(kind === "campaign-photo" ? "Cover photograph" : kind.replace(/[-_]+/g, " ")),
         {
           "--cover-text-scale": placement.width / Math.max(0.01, textBaseWidth),
           left: `${placement.x}%`,
@@ -276,7 +280,7 @@ export function CoverElement({
             : {}),
           ...style,
         } as React.CSSProperties
-      }
+      )}
       onDoubleClick={
         onChooseImage || onReplaceFile
           ? (event) => {

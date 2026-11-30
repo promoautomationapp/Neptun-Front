@@ -10,6 +10,8 @@ import { compactStoresFooterHeight } from "./storesSelection";
 import { usesBlackFridayStoresFooter } from "./storesSelection";
 import { StoresElement } from "./StoresElement";
 import type { StoresElementProps } from "./StoresElement";
+import { useBrochureRotation } from "./brochureRotation";
+import { t } from "./i18n";
 import "../../styles/compact-stores-footer.css";
 
 const footerPlacement = {
@@ -94,6 +96,7 @@ function FooterStore({
   onStoreChange?: StoreContentChange;
   onContactChange?: ContactContentChange;
 }) {
+  const rotate = useBrochureRotation("footer-store", String(entry.key));
   if (entry.online) {
     const save = (field: string) =>
       onContactChange && ((value: string) => onContactChange(field, value));
@@ -102,9 +105,12 @@ function FooterStore({
         className="compact-footer-store compact-footer-online"
         data-store-key="online"
       >
-        {campaign.storeFields?.city !== false && <strong>NEPTUN ONLINE</strong>}
+        {campaign.storeFields?.city !== false && (
+          <strong {...rotate("name", "NEPTUN ONLINE")}>NEPTUN ONLINE</strong>
+        )}
         {campaign.storeFields?.address !== false && contact.onlineEmail && (
           <span
+            {...rotate("email", t("Online email"))}
             {...editableText(
               contact.onlineEmail,
               save("onlineEmail"),
@@ -115,7 +121,7 @@ function FooterStore({
           </span>
         )}
         {campaign.storeFields?.phone !== false && contact.onlinePhone && (
-          <span>
+          <span {...rotate("phone", t("Online phone"))}>
             Tel:{" "}
             <span
               className="compact-footer-inline-text"
@@ -141,7 +147,7 @@ function FooterStore({
     ((value: string) => onStoreChange(entry.key, field, value));
   return (
     <div className="compact-footer-store" data-store-key={entry.key}>
-      <strong>
+      <strong {...rotate("name", `${t("Store name")} · ${city}`)}>
         NEPTUN{" "}
         <span
           className="compact-footer-inline-text"
@@ -163,12 +169,15 @@ function FooterStore({
         )}
       </strong>
       {address && (
-        <span {...editableText(address, save("address"), "Store address")}>
+        <span
+          {...rotate("address", `${t("Store address")} · ${city}`)}
+          {...editableText(address, save("address"), "Store address")}
+        >
           {address}
         </span>
       )}
       {phone && (
-        <span>
+        <span {...rotate("phone", `${t("Store phone")} · ${city}`)}>
           Tel:{" "}
           <span
             className="compact-footer-inline-text"
@@ -192,6 +201,7 @@ export function CompactStoresFooter({
   onStoreChange,
   onContactChange,
 }: CompactStoresFooterProps) {
+  const rotate = useBrochureRotation("stores-footer");
   const stores = campaign.storesSnapshot?.stores || settings.stores || [];
   const contact = visibleContact(
     campaign,
@@ -238,6 +248,7 @@ export function CompactStoresFooter({
         {campaign.contactVisibility?.membershipDisclaimer !== false && (
           <strong
             className="compact-footer-membership"
+            {...rotate("membership", t("Membership terms"))}
             {...editableText(
               membership,
               saveContact("membershipDisclaimer"),
@@ -249,6 +260,7 @@ export function CompactStoresFooter({
         )}
         {contact.disclaimer && (
           <p
+            {...rotate("disclaimer", t("Brochure disclaimer"))}
             {...editableText(
               contact.disclaimer,
               saveContact("disclaimer"),
@@ -261,6 +273,7 @@ export function CompactStoresFooter({
         {campaign.contactVisibility?.discountDisclaimer !== false && (
           <p
             className="compact-footer-discount-disclaimer"
+            {...rotate("discount", t("Discount terms"))}
             {...editableText(
               discountDisclaimer,
               saveContact("discountDisclaimer"),
@@ -280,6 +293,7 @@ export function CompactStoresFooter({
         {sources.neptun ? (
           <img
             className="compact-footer-neptun"
+            {...rotate("neptun", "NEPTUN")}
             src={sources.neptun}
             alt="NEPTUN"
             draggable={false}
@@ -291,6 +305,7 @@ export function CompactStoresFooter({
           (sources.balfin ? (
             <img
               className="compact-footer-balfin"
+              {...rotate("balfin", "BALFIN")}
               src={sources.balfin}
               alt="Part of BALFIN Group"
               draggable={false}
@@ -345,6 +360,7 @@ export function CompactStoresFooter({
         {sources.service ? (
           <img
             className="compact-footer-service-logo"
+            {...rotate("service-logo", "Elektro-Servis Kosova")}
             src={sources.service}
             alt="Elektro-Servis Kosova"
             draggable={false}
@@ -354,13 +370,14 @@ export function CompactStoresFooter({
             ELEKTRO-SERVIS <small>KOSOVA</small>
           </strong>
         )}
-        <strong className="compact-footer-service-title">
+        <strong className="compact-footer-service-title" {...rotate("service-name", "Elektroservis Kosova SHPK")}>
           Elektroservis
           <br />
           Kosova SHPK
         </strong>
         {contact.serviceAddress && (
           <span
+            {...rotate("service-address", t("Service address"))}
             {...editableText(
               contact.serviceAddress,
               saveContact("serviceAddress"),
@@ -371,7 +388,7 @@ export function CompactStoresFooter({
           </span>
         )}
         {phones.map((phone, index) => (
-          <span key={index}>
+          <span key={index} {...rotate(`service-phone:${index}`, `${t("Service phone")} ${index + 1}`)}>
             T{" "}
             <span
               className="compact-footer-inline-text"

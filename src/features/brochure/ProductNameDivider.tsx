@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import "../../styles/product-name-divider.css";
 import type { ProductDesignDefaults } from "../settings/settings.schema";
+import { measureWithoutRotation } from "./brochureRotation";
 
 interface DividerPlacement {
   left: number;
@@ -74,6 +75,13 @@ export function ProductNameDivider({
         const month = row.querySelector<HTMLElement>(
           ".brochure-price:not(.reference-price-card) > .brochure-price-month",
         );
+        const price = row.querySelector<HTMLElement>(".brochure-price");
+        if (
+          [copy, name, price].some(
+            (element) => element?.dataset.rotationPreview,
+          )
+        )
+          return;
         if (!native && !(sale && month)) {
           if (copy.style.translate !== originalTranslate)
             copy.style.translate = originalTranslate;
@@ -95,9 +103,15 @@ export function ProductNameDivider({
           row.closest(".brochure-page, .social-canvas")?.getBoundingClientRect()
             .width ?? rowBox.width;
         const gap = ((defaults?.gap ?? 2) * pageWidth) / 1080;
-        const boundary = native?.getBoundingClientRect();
-        const saleBox = sale?.getBoundingClientRect();
-        const monthBox = month?.getBoundingClientRect();
+        const rotatedPrice = Number(price?.dataset.rotationAngle);
+        const { boundary, saleBox, monthBox } = measureWithoutRotation(
+          price,
+          () => ({
+            boundary: native?.getBoundingClientRect(),
+            saleBox: sale?.getBoundingClientRect(),
+            monthBox: month?.getBoundingClientRect(),
+          }),
+        );
         if ((boundary && !boundary.width) || (!boundary && !saleBox?.width))
           return;
         const boundaryY = boundary
@@ -105,7 +119,10 @@ export function ProductNameDivider({
           : saleBox && monthBox
             ? (saleBox.bottom + monthBox.top) / 2
             : 0;
-        const boundaryRight = boundary?.right ?? saleBox?.right ?? rowBox.right;
+        const boundaryRight =
+          rotatedPrice && price
+            ? price.getBoundingClientRect().left - gap
+            : (boundary?.right ?? saleBox?.right ?? rowBox.right);
         const textRects = (element: Element) => {
           const range = document.createRange();
           range.selectNodeContents(element);
@@ -117,7 +134,9 @@ export function ProductNameDivider({
               : [];
           return lines.length ? lines : [element.getBoundingClientRect()];
         };
-        const before = textRects(name)[0]!;
+        const before = measureWithoutRotation(copy, () =>
+          measureWithoutRotation(name, () => textRects(name)[0]!),
+        );
         if (alignName && copy.dataset.nameDividerManual !== "true") {
           const style = getComputedStyle(name);
           const canvas = document.createElement("canvas").getContext("2d");

@@ -7,6 +7,7 @@ import { EditorIcon } from "./EditorIcon";
 import React, { useEffect, useRef, useState } from "react";
 import type { Box, Campaign, Placement } from "../../domain/models";
 import { t } from "./i18n";
+import { useBrochureRotation } from "./brochureRotation";
 
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
@@ -44,6 +45,7 @@ export function StoresElement({
   defaultPlacement,
   className = "",
 }: StoresElementProps) {
+  const rotate = useBrochureRotation("store", scope);
   const placementKey =
     scope === "footer"
       ? "storeFooterElementPlacements"
@@ -167,13 +169,13 @@ export function StoresElement({
       className={`stores-editable-element ${onChange ? "editable" : ""} ${className}`}
       data-store-element={kind}
       data-store-scope={scope}
-      style={{
+      {...rotate(kind, t(kind.replace(/[-_]+/g, " ")), {
         position: "absolute",
         left: `${placement.x}%`,
         top: `${placement.y}%`,
         width: `${placement.width}%`,
         height: `${placement.height}%`,
-      }}
+      })}
       {...(onChange ? handlers("move") : {})}
     >
       {children}

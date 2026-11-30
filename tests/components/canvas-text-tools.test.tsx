@@ -2,6 +2,7 @@ import React from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { CanvasTools } from "../../src/features/brochure/CanvasTools";
+import { BrochureRotateTool } from "../../src/features/brochure/BrochureRotateTool";
 import { PageArtwork } from "../../src/features/brochure/PageArtwork";
 import { RESIZE_CORNERS } from "../../src/features/brochure/resizeCorners";
 import { setLanguage } from "../../src/features/brochure/i18n";
@@ -122,27 +123,73 @@ it("edits a page text layer directly and commits once on Enter without opening a
   expect(container.querySelector('input[type="file"]')).toBeNull();
 });
 
+it("routes exact angles to a text layer or an individual brochure element", () => {
+  const artworkChange = vi.fn();
+  const elementChange = vi.fn();
+  function Canvas() {
+    const canvasRef = React.useRef<HTMLDivElement>(null);
+    return (
+      <>
+        <div ref={canvasRef} className="brochure-page">
+          <PageArtwork
+            campaign={{ pageArtworks: { cover: [layer] } }}
+            pageKey="cover"
+            onChange={artworkChange}
+          />
+          <div data-brochure-rotation="icon" data-rotation-angle="0">
+            Icon
+          </div>
+        </div>
+        <BrochureRotateTool
+          canvasRef={canvasRef}
+          onChange={elementChange}
+          onClose={vi.fn()}
+        />
+      </>
+    );
+  }
+  const view = render(<Canvas />);
+  const enterAngle = (target: HTMLElement, value: string) => {
+    fireEvent.pointerDown(target, { button: 0 });
+    const input = view.getByRole("spinbutton", {
+      name: "Rotation angle in degrees",
+    });
+    fireEvent.change(input, { target: { value } });
+    fireEvent.blur(input);
+  };
+  enterAngle(view.getByText("Your message"), "-22.5");
+  expect(artworkChange).toHaveBeenCalledWith("headline", {
+    ...layer,
+    rotation: -22.5,
+  });
+  expect(elementChange).not.toHaveBeenCalled();
+  enterAngle(view.getByText("Icon"), "270");
+  expect(elementChange).toHaveBeenCalledWith("icon", -90);
+  expect(artworkChange).toHaveBeenCalledOnce();
+});
+
 it("restores a cancelled text edit and pastes only plain text", () => {
-  const { text, change } = fixture();
+  const { text, change, getByRole } = fixture();
   text.focus();
   text.textContent = "Discard this";
   fireEvent.keyDown(text, { key: "Escape" });
   expect(text.textContent).toBe("Your message");
   expect(change).not.toHaveBeenCalled();
-  text.focus();
+  const restoredText = getByRole("textbox", { name: "Edit page text" });
+  restoredText.focus();
   const range = document.createRange();
-  range.selectNodeContents(text);
+  range.selectNodeContents(restoredText);
   window.getSelection()?.removeAllRanges();
   window.getSelection()?.addRange(range);
-  fireEvent.paste(text, {
+  fireEvent.paste(restoredText, {
     clipboardData: {
       getData: (type: string) =>
         type === "text/plain" ? "New\noffers" : "<b>New offers</b>",
     },
   });
-  expect(text.textContent).toBe("New\noffers");
-  expect(text.querySelector("b")).toBeNull();
-  fireEvent.blur(text);
+  expect(restoredText.textContent).toBe("New\noffers");
+  expect(restoredText.querySelector("b")).toBeNull();
+  fireEvent.blur(restoredText);
   expect(change).toHaveBeenCalledWith("headline", {
     ...layer,
     text: "New\noffers",

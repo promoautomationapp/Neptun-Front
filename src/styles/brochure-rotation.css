@@ -1,0 +1,83 @@
+.cs-rotate-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cs-rotate-options select,
+.cs-rotation-angle {
+  min-height: 36px;
+  border: 1px solid var(--np-border, #d5e1e9);
+  border-radius: 8px;
+  background: var(--np-surface, #fff);
+  color: var(--np-text, #1d3c57);
+  font-size: 12px;
+}
+
+.cs-rotate-options select {
+  max-width: min(240px, 60vw);
+  padding: 5px 8px;
+}
+
+.cs-rotation-angle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 5px 8px;
+}
+
+.cs-rotation-angle input {
+  width: 63px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.cs-brochure-rotate-mode [data-export-hide="true"] {
+  visibility: hidden;
+}
+.cs-brochure-rotate-mode [data-brochure-rotation] {
+  pointer-events: auto;
+}
+
+.cs-brochure-rotate-mode [data-brochure-rotation] {
+  cursor: crosshair;
+}
+
+.cs-brochure-rotate-mode
+  [data-brochure-rotation]:hover:not(:has([data-brochure-rotation]:hover)) {
+  outline: 1px dashed #25a9e6;
+  outline-offset: 1px;
+}
+
+.cs-rotation-selection {
+  position: fixed;
+  z-index: 45;
+  outline: 1px dashed #25a9e6;
+  pointer-events: none;
+}
+
+.cs-rotation-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  transform: translateY(-100%);
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border: 1px solid #25a9e6;
+  border-radius: 50%;
+  background: var(--np-surface, #fff);
+  color: var(--np-accent, #126ca6);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.cs-rotation-handle:active {
+  cursor: grabbing;
+}

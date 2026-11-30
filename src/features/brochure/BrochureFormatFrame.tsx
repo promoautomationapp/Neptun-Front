@@ -2,6 +2,7 @@ import React from "react";
 import { driloninDesign } from "./driloninPresets";
 import type { Campaign } from "../../domain/models";
 import type { BackgroundPage } from "./pageBackground";
+import { BrochureRotationContext } from "./brochureRotation";
 import {
   brochureFormatFrameStyle,
   resolveBrochureFormat,
@@ -23,7 +24,7 @@ export function BrochureFormatFrame({
   children,
 }: {
   campaign: Partial<Campaign>;
-  page?: BackgroundPage;
+  page?: BackgroundPage & { index?: number };
   kind: string;
   children: React.ReactNode;
 }) {
@@ -78,7 +79,16 @@ export function BrochureFormatFrame({
           aria-hidden="true"
         />
       )}
-      <div className="brochure-format-content">{children}</div>
+      <div className="brochure-format-content">
+        <BrochureRotationContext.Provider
+          value={{
+            pageKey: page?.index == null ? kind : `${kind}-${page.index}`,
+            rotations: campaign.brochureElementRotations,
+          }}
+        >
+          {children}
+        </BrochureRotationContext.Provider>
+      </div>
     </section>
   );
 }

@@ -3,6 +3,8 @@ import type { Product } from "../../domain/models";
 import { savingsBadgeColors, savingsBadgeImage } from "./savingsBadgeAppearance";
 import geometry from "./priceCardGeometry.json";
 import { productInstallmentAmount } from "./productInstallment";
+import { useBrochureRotation } from "./brochureRotation";
+import { t } from "./i18n";
 import {
   artworkInstallment,
   artworkPrice,
@@ -183,6 +185,7 @@ export function ReferencePriceCard({
   showInstallments = true,
   logo = "",
 }: ReferencePriceCardProps) {
+  const rotate = useBrochureRotation("product", product.code);
   const source = priceCardSource(product);
   const { parts } = source;
   const saving = artworkSaving(
@@ -214,12 +217,12 @@ export function ReferencePriceCard({
                 ? "true"
                 : undefined
             }
-            style={{
+            {...rotate("saving", `${t("Savings badge")} · ${product.name}`, {
               left: `${(bound(tab, 0) / source.width) * 100}%`,
               width: `${(width(tab) / source.width) * 100}%`,
               aspectRatio: `${width(tab)} / ${-bound(tab, 1)}`,
               ...savingStyle,
-            }}
+            })}
             role={onEditSavings ? "button" : "img"}
             tabIndex={onEditSavings ? 0 : undefined}
             aria-label={

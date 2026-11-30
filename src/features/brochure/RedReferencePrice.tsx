@@ -20,6 +20,8 @@ import type { RedPriceRun } from "./redPriceModel";
 import "../../styles/red-reference-price.css";
 import { savingsBadgeColors, savingsBadgeImage } from "./savingsBadgeAppearance";
 import { productInstallmentAmount } from "./productInstallment";
+import { useBrochureRotation } from "./brochureRotation";
+import { t } from "./i18n";
 
 const blue = "#1c4075";
 
@@ -373,6 +375,7 @@ export function RedReferenceSavings({
   children,
   variant = "default",
 }: RedReferenceSavingsProps) {
+  const rotate = useBrochureRotation("product", product.code);
   const saving = artworkSaving(
     product.regular,
     product.sale,
@@ -392,7 +395,7 @@ export function RedReferenceSavings({
           ? "true"
           : undefined
       }
-      style={style}
+      {...rotate("saving", `${t("Savings badge")} · ${product.name}`, style)}
       role={onEditSavings ? "button" : "img"}
       tabIndex={onEditSavings ? 0 : undefined}
       aria-label={`${saving.label} ${saving.text}`}

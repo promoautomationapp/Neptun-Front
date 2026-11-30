@@ -32,6 +32,7 @@ import { isApplePhotoArtwork, isAppleProduct } from "./productTypes";
 import { useProductImageFit } from "./useProductImageFit";
 import { screenGeometryImageUrl } from "./tvWallpaperFit";
 import { screenArtworkFit } from "./screenArtworkFit";
+import { useBrochureRotation } from "./brochureRotation";
 import "../../styles/product-artwork-layer.css";
 import "../../styles/tv-wallpaper-fit.css";
 
@@ -456,6 +457,7 @@ export function ProductArtworkLayer({
   editable = true,
   campaign = {},
 }: ProductArtworkLayerProps) {
+  const rotate = useBrochureRotation("product", product.code);
   const layerRef = useRef<HTMLDivElement | null>(null);
   const gesture = useRef<ArtworkGesture | null>(null);
   const artworks: Artwork[] = effectiveProductArtworks(product, campaign);
@@ -718,7 +720,7 @@ export function ProductArtworkLayer({
                 ? "true"
                 : undefined
             }
-            style={{
+            {...rotate(`artwork:${key}`, `${label} · ${product.name}`, {
               left: `${position.x}%`,
               top: `${position.y}%`,
               width: `${position.width}%`,
@@ -726,7 +728,7 @@ export function ProductArtworkLayer({
               ...(position.height != null
                 ? { height: `${position.height}%` }
                 : {}),
-            }}
+            })}
             onPointerMove={canEdit ? move : undefined}
             onPointerUp={canEdit ? end : undefined}
             onPointerCancel={canEdit ? (event) => end(event, true) : undefined}
