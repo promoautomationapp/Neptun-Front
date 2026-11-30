@@ -90,7 +90,9 @@ export function createPageBanner(
   options: { id: string; text?: string; image?: string; name?: string },
 ): Artwork {
   const pageKind =
-    pageKey === "cover" ? "cover" : pageKey === "stores" ? "stores" : "product";
+    pageKey === "cover" || pageKey === "stores" || pageKey === "back"
+      ? pageKey
+      : "product";
   const pageIndex = /^product-(\d+)$/.exec(pageKey)?.[1];
   const ink = resolvedPageAppearance(
     campaign,

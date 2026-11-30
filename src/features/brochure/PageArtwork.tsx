@@ -11,6 +11,7 @@ import { t } from "./i18n";
 import { EditorIcon } from "./EditorIcon";
 import { useImagePicker } from "./ImagePickerProvider";
 import { PageTextToolbar } from "./PageTextToolbar";
+import { isDriloninArtwork } from "./driloninPresets";
 import { artworkTextColor } from "./pageAppearance";
 import { preferredTextFonts, textFontCss } from "./textFonts";
 import { BannerImage, PageBannerFields } from "./PageBannerFields";
@@ -83,7 +84,11 @@ export function PageArtwork({
                 ? "neptun-black-friday"
                 : campaign.brochurePresetId,
             )}
-            resolveColor={(value) => artworkTextColor(campaign, pageKey, value)}
+            resolveColor={(value) =>
+              isDriloninArtwork(artwork) && value
+                ? value
+                : artworkTextColor(campaign, pageKey, value)
+            }
             onChange={onChange}
             onRemove={onRemove}
             selected={selectedId === artwork.id}

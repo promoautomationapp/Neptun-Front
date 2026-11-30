@@ -134,10 +134,12 @@ import {
   recordTextReview,
 } from "../brochure/AiReview";
 import { BrochureExport } from "../brochure/BrochureExport";
+import { BackCoverPage } from "../brochure/BackCoverPage";
 import { ReviewPanel } from "../brochure/ReviewPanel";
 import { BrochureComments } from "../brochure/BrochureComments";
 import {
   brochurePageCount,
+  includesBackCover,
   includesOnlineStore,
   includesStoresPage,
   includesStoresFooter,
@@ -1916,6 +1918,18 @@ function StorePageControls({
               ? t("This page will appear in downloads and print.")
               : t("Store information is excluded from downloads and print.")}
         </small>
+        {campaign.pageArtworks?.back && (
+          <label className="cs-store-page-switch">
+            <input
+              type="checkbox"
+              checked={includesBackCover(campaign)}
+              onChange={(event) => onUpdate((draft) => {
+                draft.includeBackCover = event.target.checked;
+              })}
+            />
+            <span>{t("Include back cover")}</span>
+          </label>
+        )}
       </div>
       {compact && (
         <label className="cs-store-footer-size">
@@ -2170,6 +2184,7 @@ const BrochurePrintStack = React.memo(function BrochurePrintStack({ campaign, se
     <CoverPage campaign={campaign} settings={settings} />
     {pages.map((page) => <ProductPage key={page.index} campaign={campaign} settings={settings} page={page} />)}
     {includesStoresPage(campaign) && <StoresPage campaign={campaign} settings={settings} />}
+    {includesBackCover(campaign) && <BackCoverPage campaign={campaign} />}
   </div>;
 });
 
@@ -2217,6 +2232,10 @@ export function BrochureEditor({
   const formatGeometry = brochureExportGeometry(pageFormat);
   const televisions = useMemo(() => campaignTelevisionPhotos(campaign), [campaign]);
   const hasStoresPage = includesStoresPage(campaign);
+  const hasBackCover = includesBackCover(campaign);
+  const backIndex = pages.length + 1;
+  const lastEditorPage = hasBackCover ? backIndex : pages.length;
+  const lastIncludedPage = hasBackCover ? backIndex : pages.length - Number(!hasStoresPage);
   const migrateStoresDisplay = needsStoresDisplayMigration(campaign);
   useEffect(() => {
     if (migrateStoresDisplay)
@@ -2229,7 +2248,7 @@ export function BrochureEditor({
       -1,
       Math.min(
         initialPage - 1,
-        hasStoresPage ? pages.length : Math.max(-1, pages.length - 1),
+        lastIncludedPage,
       ),
     ),
   );
@@ -2273,7 +2292,6 @@ export function BrochureEditor({
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
   }, [textMode]);
-  const lastPreviewPage = pages.length - (hasStoresPage ? 0 : 1);
   useEffect(() => {
     if (!previewMode && !inlinePreview) return;
     const leavePreview = (event: KeyboardEvent) => {
@@ -2298,7 +2316,7 @@ export function BrochureEditor({
       Math.max(
         -1,
         Math.min(
-          hasStoresPage ? pages.length : Math.max(-1, pages.length - 1),
+          lastIncludedPage,
           notificationTarget.pageIndex - 1,
         ),
       ),
@@ -2467,12 +2485,13 @@ export function BrochureEditor({
     }
   }
   useEffect(() => {
-    if (selected > pages.length) setSelected(-1);
-  }, [selected, pages.length]);
+    if (selected > lastEditorPage) setSelected(-1);
+  }, [selected, lastEditorPage]);
   const page =
     selected >= 0 && selected < pages.length ? pages[selected] : null;
+  const onBackCover = hasBackCover && selected === backIndex;
   const artworkPageKey =
-    selected === -1 ? "cover" : page ? `product-${page.index}` : "stores";
+    selected === -1 ? "cover" : page ? `product-${page.index}` : onBackCover ? "back" : "stores";
   function addSavedPageArtwork(
     asset: LogoAsset,
     point?: { x: number; y: number } | null,
@@ -2695,11 +2714,13 @@ export function BrochureEditor({
   const title =
     selected === -1
       ? t("Cover")
-      : selected === pages.length
-        ? t("Stores & details")
+      : onBackCover
+        ? t("Back cover")
+        : selected === pages.length
+          ? t("Stores & details")
         : `${t("Page")} ${selected + 2}`;
   const backgroundKind =
-    selected === -1 ? "cover" : page ? "product" : "stores";
+    selected === -1 ? "cover" : page ? "product" : onBackCover ? "back" : "stores";
   const backgroundColor = pageBackgroundColor(
     campaign,
     backgroundKind,
@@ -2725,15 +2746,14 @@ export function BrochureEditor({
         : campaign.theme === "light"
           ? "#f1f2f4"
           : "#1c4075";
-  const backgroundPrefix = backgroundKind === "cover" ? "cover" : "stores";
   const pageOverride =
     backgroundKind === "product"
       ? campaign.pages?.[selected]?.backgroundColor ||
         campaign.pages?.[selected]?.backgroundGradient ||
         campaign.pages?.[selected]?.backgroundImage
-      : campaign[`${backgroundPrefix}BackgroundColor`] ||
-        campaign[`${backgroundPrefix}BackgroundGradient`] ||
-        campaign[`${backgroundPrefix}BackgroundImage`];
+      : campaign[`${backgroundKind}BackgroundColor`] ||
+        campaign[`${backgroundKind}BackgroundGradient`] ||
+        campaign[`${backgroundKind}BackgroundImage`];
   function setBackgroundValues(
     values: Pick<PageLayout, "backgroundColor" | "backgroundGradient" | "backgroundImage">,
   ) {
@@ -2771,14 +2791,10 @@ export function BrochureEditor({
             "backgroundImage",
           ])
             delete draft.pages[selected][field];
-      } else if (backgroundKind === "cover") {
-        delete draft.coverBackgroundColor;
-        delete draft.coverBackgroundGradient;
-        delete draft.coverBackgroundImage;
       } else {
-        delete draft.storesBackgroundColor;
-        delete draft.storesBackgroundGradient;
-        delete draft.storesBackgroundImage;
+        delete draft[`${backgroundKind}BackgroundColor`];
+        delete draft[`${backgroundKind}BackgroundGradient`];
+        delete draft[`${backgroundKind}BackgroundImage`];
       }
       if (draft.pageAppearances) delete draft.pageAppearances[pageAppearanceKey(backgroundKind, page?.index)];
       draft.aiBackgroundChanged = false;
@@ -3017,7 +3033,7 @@ export function BrochureEditor({
             tone="primary"
             onClick={() =>
               onExport(
-                selected === pages.length && !hasStoresPage ? 0 : selected + 1,
+                selected === pages.length && !hasStoresPage ? 0 : selected + 1 - Number(onBackCover && !hasStoresPage),
               )
             }
           >
@@ -3093,6 +3109,8 @@ export function BrochureEditor({
                     settings={settings}
                     page={page}
                   />
+                ) : onBackCover ? (
+                  <BackCoverPage campaign={campaign} />
                 ) : (
                   <StoresPage campaign={campaign} settings={settings} />
                 )}
@@ -3240,7 +3258,11 @@ export function BrochureEditor({
                 aria-label={t("Open full preview")}
                 title={t("Open full preview")}
                 onClick={() => {
-                  setSelected((current) => Math.min(current, lastPreviewPage));
+                  setSelected((current) =>
+                    current === pages.length && !hasStoresPage
+                      ? pages.length - 1
+                      : Math.min(current, lastIncludedPage),
+                  );
                   setInlinePreview(false);
                   setPreviewMode(true);
                   setTextMode(false);
@@ -3311,6 +3333,7 @@ export function BrochureEditor({
                   label: t("Stores & details"),
                   excluded: !hasStoresPage,
                 },
+                ...(hasBackCover ? [{ index: backIndex, label: t("Back cover") }] : []),
               ]}
               selected={selected}
               onSelect={setSelected}
@@ -3566,6 +3589,12 @@ export function BrochureEditor({
                   onArtworkChange={canEditCanvas ? changeArtwork : undefined}
                   onArtworkRemove={canEditCanvas ? removeArtwork : undefined}
                   {...(canEditCanvas ? dragProps : {})}
+                />
+              ) : onBackCover ? (
+                <BackCoverPage
+                  campaign={campaign}
+                  onArtworkChange={canEditCanvas ? changeArtwork : undefined}
+                  onArtworkRemove={canEditCanvas ? removeArtwork : undefined}
                 />
               ) : (
                 <StoresPage

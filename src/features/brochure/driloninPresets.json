@@ -1,0 +1,2591 @@
+{
+  "eday": {
+    "name": "Broshura Online",
+    "thumbnail": "/brochure-presets/drilonin/eday/cover-preview.webp",
+    "pageArtworks": {
+      "cover": [
+        {
+          "id": "drilonin-eday-cover-photo",
+          "type": "image",
+          "name": "Cover background",
+          "image": "/brochure-presets/drilonin/eday/cover-photo.webp",
+          "imageFit": "contain",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 100.0,
+          "height": 56.407
+        },
+        {
+          "id": "drilonin-eday-eday-mark",
+          "type": "image",
+          "name": "E-day wordmark and shadow",
+          "image": "/brochure-presets/drilonin/eday/eday-mark.webp",
+          "imageFit": "contain",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 3.935,
+          "width": 99.486,
+          "height": 55.027
+        },
+        {
+          "id": "drilonin-eday-neptun",
+          "type": "image",
+          "name": "NEPTUN logo",
+          "image": "/brochure-presets/drilonin/gusht/neptun-cover.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 31.852,
+          "y": 2.519,
+          "width": 36.296,
+          "height": 6.148
+        },
+        {
+          "id": "drilonin-eday-brand-tagline",
+          "type": "text",
+          "name": "Brand tagline",
+          "text": "Jeto më mirë, çdo ditë.",
+          "fontSize": 1.824,
+          "fontFamily": "Gotham",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "right",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 35.648,
+          "y": 9.481,
+          "width": 33.056,
+          "height": 2.074
+        },
+        {
+          "id": "drilonin-eday-blue-band",
+          "type": "shape",
+          "name": "Sky-blue ribbon",
+          "fill": "#78b5df",
+          "shapePath": "M0 25 L100 0 V76 L0 100 Z",
+          "zIndex": 4,
+          "x": 0.0,
+          "y": 46.444,
+          "width": 100.0,
+          "height": 15.926
+        },
+        {
+          "id": "drilonin-eday-hajde",
+          "type": "image",
+          "name": "Hajde logo",
+          "image": "/brochure-presets/october/hajde-white.svg",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 7.778,
+          "y": 50.074,
+          "width": 32.87,
+          "height": 9.556
+        },
+        {
+          "id": "drilonin-eday-online",
+          "type": "text",
+          "name": "Online shopping message",
+          "text": "Blej ONLINE",
+          "fontSize": 8.602,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 700,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 42.037,
+          "y": 49.333,
+          "width": 54.815,
+          "height": 9.852,
+          "textRuns": [
+            {
+              "text": "Blej ",
+              "fontScale": 1,
+              "color": "#ffffff"
+            },
+            {
+              "text": "ONLINE",
+              "fontScale": 1,
+              "color": "#ef4023"
+            }
+          ]
+        },
+        {
+          "id": "drilonin-eday-date",
+          "type": "text",
+          "name": "Validity",
+          "text": "Vetëm më 23-24 qershor",
+          "fontSize": 4.537,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 16.296,
+          "y": 37.185,
+          "width": 77.037,
+          "height": 5.259,
+          "textRuns": [
+            {
+              "text": "Vetëm më ",
+              "fontScale": 1,
+              "color": "#ffffff"
+            },
+            {
+              "text": "23-24 qershor",
+              "fontScale": 1,
+              "color": "#ef4023"
+            }
+          ],
+          "referenceSource": "campaign-validity"
+        },
+        {
+          "id": "drilonin-eday-cursor",
+          "type": "image",
+          "name": "Pointer icon",
+          "image": "/brochure-presets/drilonin/eday/cursor.webp",
+          "imageFit": "contain",
+          "zIndex": 2,
+          "x": 77.87,
+          "y": 39.852,
+          "width": 5.926,
+          "height": 4.741
+        },
+        {
+          "id": "drilonin-eday-payment",
+          "type": "text",
+          "name": "Payment and limited stock",
+          "text": "Sasia është e kufizuar. Paguani deri në 12 këste me 0% interes",
+          "fontSize": 2.213,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#003d77",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 5.37,
+          "y": 97.111,
+          "width": 89.259,
+          "height": 2.519
+        }
+      ],
+      "product-0": [
+        {
+          "id": "drilonin-eday-inside-mark-0",
+          "type": "image",
+          "name": "E-day corner mark",
+          "image": "/brochure-presets/drilonin/eday/eday-header.webp",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 22.685,
+          "height": 9.407
+        }
+      ],
+      "product-1": [
+        {
+          "id": "drilonin-eday-inside-mark-1",
+          "type": "image",
+          "name": "E-day corner mark",
+          "image": "/brochure-presets/drilonin/eday/eday-header.webp",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 22.685,
+          "height": 9.407
+        }
+      ],
+      "product-2": [
+        {
+          "id": "drilonin-eday-inside-mark-2",
+          "type": "image",
+          "name": "E-day corner mark",
+          "image": "/brochure-presets/drilonin/eday/eday-header.webp",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 22.685,
+          "height": 9.407
+        }
+      ],
+      "product-3": [
+        {
+          "id": "drilonin-eday-inside-mark-3",
+          "type": "image",
+          "name": "E-day corner mark",
+          "image": "/brochure-presets/drilonin/eday/eday-header.webp",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 22.685,
+          "height": 9.407
+        }
+      ],
+      "product-4": [
+        {
+          "id": "drilonin-eday-scooter-banner",
+          "type": "image",
+          "name": "Scooter lifestyle image",
+          "image": "/brochure-presets/drilonin/eday/scooter-banner.webp",
+          "imageFit": "cover",
+          "zIndex": 1,
+          "x": 0.0,
+          "y": 48.074,
+          "width": 100.0,
+          "height": 48.444
+        },
+        {
+          "id": "drilonin-eday-cycling-banner",
+          "type": "image",
+          "name": "Cycling lifestyle image",
+          "image": "/brochure-presets/drilonin/eday/cycling-banner.webp",
+          "imageFit": "cover",
+          "zIndex": 1,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 100.0,
+          "height": 40.593
+        },
+        {
+          "id": "drilonin-eday-inside-mark-4",
+          "type": "image",
+          "name": "E-day corner mark",
+          "image": "/brochure-presets/drilonin/eday/eday-header.webp",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 22.685,
+          "height": 9.407
+        }
+      ]
+    },
+    "coverColor": "#e2e2e2",
+    "productColor": "#e2e2e2",
+    "coverSlots": [
+      {
+        "x": 3.426,
+        "y": 61.926,
+        "width": 45.833,
+        "height": 33.704
+      },
+      {
+        "x": 50.926,
+        "y": 61.926,
+        "width": 46.111,
+        "height": 33.704
+      }
+    ],
+    "pages": [
+      {
+        "layout": "duo4",
+        "top": 12.8,
+        "bottom": 6.2
+      },
+      {
+        "layout": "duo4",
+        "top": 12.8,
+        "bottom": 6.2
+      },
+      {
+        "layout": "duo4",
+        "top": 12.8,
+        "bottom": 6.2
+      },
+      {
+        "layout": "duo4",
+        "top": 12.8,
+        "bottom": 6.2
+      },
+      {
+        "layout": "duo4",
+        "top": 4,
+        "bottom": 6.2
+      }
+    ]
+  },
+  "shtator": {
+    "name": "Broshura mujore",
+    "thumbnail": "/brochure-presets/drilonin/shtator/cover-preview.webp",
+    "pageArtworks": {
+      "cover": [
+        {
+          "id": "drilonin-shtator-cover-photo",
+          "type": "image",
+          "name": "Autumn living room photograph",
+          "image": "/brochure-presets/drilonin/shtator/autumn-lifestyle.webp",
+          "imageFit": "contain",
+          "zIndex": 1,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 100.0,
+          "height": 66.356
+        },
+        {
+          "id": "drilonin-shtator-neptun",
+          "type": "image",
+          "name": "Framed NEPTUN logo",
+          "image": "/brochure-presets/drilonin/shtator/framed-neptun.webp",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 22.093,
+          "y": 3.78,
+          "width": 55.47,
+          "height": 10.667
+        },
+        {
+          "id": "drilonin-shtator-brand-tagline",
+          "type": "text",
+          "name": "Brand tagline",
+          "text": "Jeto më mirë, çdo ditë.",
+          "fontSize": 2.102,
+          "fontFamily": "Gotham",
+          "fontWeight": 700,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "right",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 40.385,
+          "y": 14.783,
+          "width": 37.297,
+          "height": 1.932
+        },
+        {
+          "id": "drilonin-shtator-hajde",
+          "type": "image",
+          "name": "Hajde logo",
+          "image": "/brochure-presets/october/hajde-white.svg",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 16.629,
+          "y": 19.487,
+          "width": 31.477,
+          "height": 5.628
+        },
+        {
+          "id": "drilonin-shtator-headline",
+          "type": "text",
+          "name": "Campaign message",
+          "text": "Zbulo magjinë e\nsezonit të vjeshtës!",
+          "fontSize": 3.623,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "italic",
+          "color": "#ffffff",
+          "lineHeight": 0.92,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 48.581,
+          "y": 19.655,
+          "width": 36.109,
+          "height": 6.468
+        },
+        {
+          "id": "drilonin-shtator-badge",
+          "type": "image",
+          "name": "Autumn leaf badge",
+          "image": "/brochure-presets/drilonin/shtator/autumn-badge.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 81.483,
+          "y": 16.547,
+          "width": 14.848,
+          "height": 11.087
+        },
+        {
+          "id": "drilonin-shtator-date",
+          "type": "text",
+          "name": "Validity",
+          "text": "21–28 shtator",
+          "fontSize": 1.782,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": -11,
+          "zIndex": 7,
+          "x": 83.621,
+          "y": 20.831,
+          "width": 11.997,
+          "height": 3.864,
+          "referenceSource": "campaign-validity"
+        },
+        {
+          "id": "drilonin-shtator-payment",
+          "type": "text",
+          "name": "Payment and offer availability",
+          "text": "Paguani deri në 12 këste me 0% interes. Oferta vlen në dyqane dhe online.",
+          "fontSize": 1.829,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 400,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 2.257,
+          "y": 96.762,
+          "width": 95.618,
+          "height": 2.352
+        }
+      ],
+      "product-0": [
+        {
+          "id": "drilonin-shtator-inside-badge-0",
+          "type": "image",
+          "name": "Autumn leaf badge",
+          "image": "/brochure-presets/drilonin/shtator/autumn-badge.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 2.019,
+          "y": 0.0,
+          "width": 9.146,
+          "height": 6.804
+        },
+        {
+          "id": "drilonin-shtator-inside-date-0",
+          "type": "text",
+          "name": "Validity",
+          "text": "21–28 shtator",
+          "fontSize": 1.081,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": -11,
+          "zIndex": 7,
+          "x": 3.088,
+          "y": 2.52,
+          "width": 7.602,
+          "height": 2.436,
+          "referenceSource": "campaign-validity"
+        }
+      ],
+      "product-1": [
+        {
+          "id": "drilonin-shtator-inside-badge-1",
+          "type": "image",
+          "name": "Autumn leaf badge",
+          "image": "/brochure-presets/drilonin/shtator/autumn-badge.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 2.019,
+          "y": 0.0,
+          "width": 9.146,
+          "height": 6.804
+        },
+        {
+          "id": "drilonin-shtator-inside-date-1",
+          "type": "text",
+          "name": "Validity",
+          "text": "21–28 shtator",
+          "fontSize": 1.081,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": -11,
+          "zIndex": 7,
+          "x": 3.088,
+          "y": 2.52,
+          "width": 7.602,
+          "height": 2.436,
+          "referenceSource": "campaign-validity"
+        }
+      ],
+      "product-2": [
+        {
+          "id": "drilonin-shtator-inside-badge-2",
+          "type": "image",
+          "name": "Autumn leaf badge",
+          "image": "/brochure-presets/drilonin/shtator/autumn-badge.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 2.019,
+          "y": 0.0,
+          "width": 9.146,
+          "height": 6.804
+        },
+        {
+          "id": "drilonin-shtator-inside-date-2",
+          "type": "text",
+          "name": "Validity",
+          "text": "21–28 shtator",
+          "fontSize": 1.081,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": -11,
+          "zIndex": 7,
+          "x": 3.088,
+          "y": 2.52,
+          "width": 7.602,
+          "height": 2.436,
+          "referenceSource": "campaign-validity"
+        }
+      ],
+      "product-3": [
+        {
+          "id": "drilonin-shtator-inside-badge-3",
+          "type": "image",
+          "name": "Autumn leaf badge",
+          "image": "/brochure-presets/drilonin/shtator/autumn-badge.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 2.019,
+          "y": 0.0,
+          "width": 9.146,
+          "height": 6.804
+        },
+        {
+          "id": "drilonin-shtator-inside-date-3",
+          "type": "text",
+          "name": "Validity",
+          "text": "21–28 shtator",
+          "fontSize": 1.081,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": -11,
+          "zIndex": 7,
+          "x": 3.088,
+          "y": 2.52,
+          "width": 7.602,
+          "height": 2.436,
+          "referenceSource": "campaign-validity"
+        }
+      ],
+      "product-5": [
+        {
+          "id": "drilonin-shtator-inside-badge-5",
+          "type": "image",
+          "name": "Autumn leaf badge",
+          "image": "/brochure-presets/drilonin/shtator/autumn-badge.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 2.019,
+          "y": 0.0,
+          "width": 9.146,
+          "height": 6.804
+        },
+        {
+          "id": "drilonin-shtator-inside-date-5",
+          "type": "text",
+          "name": "Validity",
+          "text": "21–28 shtator",
+          "fontSize": 1.081,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": -11,
+          "zIndex": 7,
+          "x": 3.088,
+          "y": 2.52,
+          "width": 7.602,
+          "height": 2.436,
+          "referenceSource": "campaign-validity"
+        }
+      ],
+      "product-6": [
+        {
+          "id": "drilonin-shtator-inside-badge-6",
+          "type": "image",
+          "name": "Autumn leaf badge",
+          "image": "/brochure-presets/drilonin/shtator/autumn-badge.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 2.019,
+          "y": 0.0,
+          "width": 9.146,
+          "height": 6.804
+        },
+        {
+          "id": "drilonin-shtator-inside-date-6",
+          "type": "text",
+          "name": "Validity",
+          "text": "21–28 shtator",
+          "fontSize": 1.081,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": -11,
+          "zIndex": 7,
+          "x": 3.088,
+          "y": 2.52,
+          "width": 7.602,
+          "height": 2.436,
+          "referenceSource": "campaign-validity"
+        }
+      ],
+      "product-4": [
+        {
+          "id": "drilonin-shtator-electrolux",
+          "type": "image",
+          "name": "Electrolux kitchen banner",
+          "image": "/brochure-presets/drilonin/shtator/electrolux-banner.webp",
+          "imageFit": "contain",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 100.0,
+          "height": 30.406,
+          "layoutRole": "banner"
+        },
+        {
+          "id": "drilonin-shtator-electrolux-message",
+          "type": "text",
+          "name": "Electrolux banner message",
+          "text": "Blini set montues Electrolux (Furrë, Pllakë, Enëlarëse dhe Mikrovalë)\ndhe përfitoni Frigorifer Montues FALAS",
+          "fontSize": 2.019,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 19.124,
+          "y": 4.032,
+          "width": 78.514,
+          "height": 5.46
+        }
+      ],
+      "product-7": [
+        {
+          "id": "drilonin-shtator-tefal-banner",
+          "type": "image",
+          "name": "Tefal cookware photograph",
+          "image": "/brochure-presets/drilonin/shtator/tefal-banner.webp",
+          "imageFit": "contain",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 52.622,
+          "height": 10.662
+        },
+        {
+          "id": "drilonin-shtator-tefal-message",
+          "type": "text",
+          "name": "Tefal banner text",
+          "text": "Koleksioni i gatimit",
+          "fontSize": 1.247,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 54.045,
+          "y": 8.147,
+          "width": 18.411,
+          "height": 2.016
+        }
+      ],
+      "product-8": [
+        {
+          "id": "drilonin-shtator-philips-fill",
+          "type": "shape",
+          "name": "Philips peach banner",
+          "fill": "#edc3ab",
+          "shapePath": "M0 0 H100 V100 H0 Z",
+          "zIndex": 1,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 100.0,
+          "height": 18.983
+        },
+        {
+          "id": "drilonin-shtator-philips-photo",
+          "type": "image",
+          "name": "Philips lifestyle photograph",
+          "image": "/brochure-presets/drilonin/shtator/philips-banner.webp",
+          "imageFit": "contain",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 35.04,
+          "height": 18.983
+        },
+        {
+          "id": "drilonin-shtator-philips-message",
+          "type": "text",
+          "name": "Philips banner text",
+          "text": "PËRKUDESJE UNIKE\nTHANI FLOKËT BËRINI\nKAÇURRELA DHE DREJTOJINI ME",
+          "fontSize": 1.425,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#a77c6a",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 39.198,
+          "y": 7.14,
+          "width": 31.477,
+          "height": 6.804
+        }
+      ]
+    },
+    "coverColor": "#255785",
+    "productColor": "#255785",
+    "storesColor": "#255785",
+    "coverBackground": "/brochure-presets/drilonin/shtator/cover-background.webp",
+    "productBackground": "/brochure-presets/drilonin/shtator/blue-background.webp",
+    "storesBackground": "/brochure-presets/drilonin/shtator/blue-background-4.webp",
+    "coverSlots": [
+      {
+        "x": 2.138,
+        "y": 27.55,
+        "width": 95.499,
+        "height": 34.774
+      },
+      {
+        "x": 2.138,
+        "y": 64.676,
+        "width": 47.037,
+        "height": 30.322
+      },
+      {
+        "x": 51.076,
+        "y": 64.676,
+        "width": 46.681,
+        "height": 30.322
+      }
+    ],
+    "pages": [
+      {
+        "layout": "tv8",
+        "top": 6.9,
+        "bottom": 2.2,
+        "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background.webp"
+      },
+      {
+        "layout": "tv8",
+        "top": 6.9,
+        "bottom": 2.2,
+        "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-3.webp"
+      },
+      {
+        "layout": "grid9",
+        "top": 6.8,
+        "bottom": 2.2,
+        "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-4.webp"
+      },
+      {
+        "layout": "grid9",
+        "top": 6.8,
+        "bottom": 2.2,
+        "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-5.webp"
+      },
+      {
+        "layout": "grid6",
+        "top": 32.6,
+        "bottom": 2.2,
+        "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-5.webp"
+      },
+      {
+        "layout": "grid9",
+        "top": 6.8,
+        "bottom": 2.2,
+        "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-7.webp"
+      },
+      {
+        "layout": "grid9",
+        "top": 6.8,
+        "bottom": 2.2,
+        "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-8.webp"
+      },
+      {
+        "layout": "banner10",
+        "top": 0,
+        "bottom": 2.2,
+        "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-8.webp"
+      },
+      {
+        "layout": "banner10",
+        "top": 0,
+        "bottom": 2.2,
+        "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-4.webp"
+      }
+    ],
+    "storesElementPlacements": {
+      "heading": {
+        "x": 0.0,
+        "y": 2.436,
+        "width": 40.623,
+        "height": 3.696
+      },
+      "hajde": {
+        "x": 17.936,
+        "y": 9.995,
+        "width": 41.692,
+        "height": 9.827
+      },
+      "locations": {
+        "x": 1.425,
+        "y": 21.671,
+        "width": 96.806,
+        "height": 62.072
+      },
+      "disclaimer": {
+        "x": 1.9,
+        "y": 86.179,
+        "width": 54.164,
+        "height": 8.651
+      },
+      "service": {
+        "x": 59.984,
+        "y": 86.095,
+        "width": 15.56,
+        "height": 8.399
+      },
+      "balfin": {
+        "x": 78.633,
+        "y": 86.431,
+        "width": 19.361,
+        "height": 8.231
+      },
+      "social": {
+        "x": 2.376,
+        "y": 96.09,
+        "width": 95.024,
+        "height": 3.024
+      },
+      "awards": {
+        "x": 61.172,
+        "y": 11.171,
+        "width": 20.549,
+        "height": 6.72
+      }
+    },
+    "storesHeadingRibbonColor": "#ffffff",
+    "storesHeadingTextColor": "#214c79",
+    "storesHeadingFontSize": 3.2
+  },
+  "gusht": {
+    "name": "Broshura BG",
+    "thumbnail": "/brochure-presets/drilonin/gusht/cover-preview.webp",
+    "pageArtworks": {
+      "cover": [
+        {
+          "id": "drilonin-gusht-cover-photo",
+          "type": "image",
+          "name": "Outdoor lifestyle photograph",
+          "image": "/brochure-presets/drilonin/gusht/cover-photo.webp",
+          "imageFit": "contain",
+          "zIndex": 1,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 100.0,
+          "height": 45.773
+        },
+        {
+          "id": "drilonin-gusht-cover-shading",
+          "type": "overlay",
+          "name": "Cover photo shading",
+          "fade": "top",
+          "color": "#231f20",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "height": 17,
+          "opacity": 0.95,
+          "zIndex": 2
+        },
+        {
+          "id": "drilonin-gusht-ribbon",
+          "type": "image",
+          "name": "UUU and Hajde ribbon",
+          "image": "/brochure-presets/drilonin/gusht/cover-ribbon.webp",
+          "imageFit": "contain",
+          "zIndex": 3,
+          "x": 0.0,
+          "y": 39.333,
+          "width": 100.0,
+          "height": 16.593
+        },
+        {
+          "id": "drilonin-gusht-neptun",
+          "type": "image",
+          "name": "NEPTUN logo",
+          "image": "/brochure-presets/drilonin/gusht/neptun-cover.webp",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 31.852,
+          "y": 3.259,
+          "width": 35.556,
+          "height": 6.074
+        },
+        {
+          "id": "drilonin-gusht-brand-tagline",
+          "type": "text",
+          "name": "Brand tagline",
+          "text": "Jeto më mirë, çdo ditë.",
+          "fontSize": 1.778,
+          "fontFamily": "Gotham",
+          "fontWeight": 500,
+          "fontStyle": "italic",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "right",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 39.167,
+          "y": 9.778,
+          "width": 28.704,
+          "height": 1.704
+        },
+        {
+          "id": "drilonin-gusht-headline",
+          "type": "text",
+          "name": "Campaign message",
+          "text": "Përjeto teknologjinë që sjell\nmomente të paharrueshme!",
+          "fontSize": 3.537,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 700,
+          "fontStyle": "italic",
+          "color": "#ffffff",
+          "lineHeight": 1.17,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": -3,
+          "zIndex": 7,
+          "x": 48.148,
+          "y": 43.778,
+          "width": 51.667,
+          "height": 9.037
+        },
+        {
+          "id": "drilonin-gusht-date-band",
+          "type": "shape",
+          "name": "Validity banner",
+          "fill": "#ef4023",
+          "shapePath": "M0 0 H100 L81 100 H0 Z",
+          "zIndex": 4,
+          "x": 0.0,
+          "y": 93.926,
+          "width": 59.63,
+          "height": 4.519
+        },
+        {
+          "id": "drilonin-gusht-date",
+          "type": "text",
+          "name": "Validity",
+          "text": "Vlen 28 maj - 8 qershor",
+          "fontSize": 2.935,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 3.241,
+          "y": 95.333,
+          "width": 43.426,
+          "height": 2.963,
+          "referenceSource": "campaign-validity"
+        },
+        {
+          "id": "drilonin-gusht-payment",
+          "type": "text",
+          "name": "Payment message",
+          "text": "Paguani deri në 12 këste\nme 0% interes.",
+          "fontSize": 1.75,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 700,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 48.241,
+          "y": 95.185,
+          "width": 25.833,
+          "height": 3.778
+        },
+        {
+          "id": "drilonin-gusht-awards",
+          "type": "image",
+          "name": "Award badges",
+          "image": "/brochure-presets/drilonin/gusht/awards.webp",
+          "imageFit": "contain",
+          "zIndex": 6,
+          "x": 78.611,
+          "y": 92.667,
+          "width": 17.963,
+          "height": 6.815
+        }
+      ],
+      "product-0": [
+        {
+          "id": "drilonin-gusht-shopping-0",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-0",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-0",
+          "type": "text",
+          "name": "Category title",
+          "text": "TELEVIZORË",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-1": [
+        {
+          "id": "drilonin-gusht-shopping-1",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-1",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-1",
+          "type": "text",
+          "name": "Category title",
+          "text": "TELEVIZORË",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-2": [
+        {
+          "id": "drilonin-gusht-shopping-2",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-2",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-2",
+          "type": "text",
+          "name": "Category title",
+          "text": "ZMADHUESIT E ZËRIT",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-3": [
+        {
+          "id": "drilonin-gusht-shopping-3",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-3",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-3",
+          "type": "text",
+          "name": "Category title",
+          "text": "SMARTPHONE",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-4": [
+        {
+          "id": "drilonin-gusht-shopping-4",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-apple-4",
+          "type": "image",
+          "name": "Apple Authorized Reseller",
+          "image": "/brochure-presets/drilonin/gusht/apple-reseller.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 1.759,
+          "y": 1.407,
+          "width": 18.796,
+          "height": 6.741
+        }
+      ],
+      "product-5": [
+        {
+          "id": "drilonin-gusht-shopping-5",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-5",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-5",
+          "type": "text",
+          "name": "Category title",
+          "text": "SMARTPHONE",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-6": [
+        {
+          "id": "drilonin-gusht-shopping-6",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-apple-6",
+          "type": "image",
+          "name": "Apple Authorized Reseller",
+          "image": "/brochure-presets/drilonin/gusht/apple-reseller.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 1.759,
+          "y": 1.407,
+          "width": 18.796,
+          "height": 6.741
+        }
+      ],
+      "product-7": [
+        {
+          "id": "drilonin-gusht-shopping-7",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-7",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-7",
+          "type": "text",
+          "name": "Category title",
+          "text": "TABLETË",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-8": [
+        {
+          "id": "drilonin-gusht-shopping-8",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-8",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-8",
+          "type": "text",
+          "name": "Category title",
+          "text": "KUFJE & SMARTWATCH",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-9": [
+        {
+          "id": "drilonin-gusht-shopping-9",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-9",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-9",
+          "type": "text",
+          "name": "Category title",
+          "text": "KUFJE",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-10": [
+        {
+          "id": "drilonin-gusht-shopping-10",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-10",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-10",
+          "type": "text",
+          "name": "Category title",
+          "text": "KUFJE",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-11": [
+        {
+          "id": "drilonin-gusht-shopping-11",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-11",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-11",
+          "type": "text",
+          "name": "Category title",
+          "text": "KUFJE & ZMADHUES ZËRI",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-12": [
+        {
+          "id": "drilonin-gusht-shopping-12",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-apple-12",
+          "type": "image",
+          "name": "Apple Authorized Reseller",
+          "image": "/brochure-presets/drilonin/gusht/apple-reseller.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 1.759,
+          "y": 1.407,
+          "width": 18.796,
+          "height": 6.741
+        }
+      ],
+      "product-13": [
+        {
+          "id": "drilonin-gusht-shopping-13",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-13",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-13",
+          "type": "text",
+          "name": "Category title",
+          "text": "LAPTOP",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-14": [
+        {
+          "id": "drilonin-gusht-shopping-14",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-14",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-14",
+          "type": "text",
+          "name": "Category title",
+          "text": "LAPTOP",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-15": [
+        {
+          "id": "drilonin-gusht-shopping-15",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-15",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-15",
+          "type": "text",
+          "name": "Category title",
+          "text": "MONITORË",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-16": [
+        {
+          "id": "drilonin-gusht-shopping-16",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-16",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-16",
+          "type": "text",
+          "name": "Category title",
+          "text": "MONITORË",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-17": [
+        {
+          "id": "drilonin-gusht-shopping-17",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-17",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-17",
+          "type": "text",
+          "name": "Category title",
+          "text": "DESKTOP AIO",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-18": [
+        {
+          "id": "drilonin-gusht-shopping-18",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-18",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-18",
+          "type": "text",
+          "name": "Category title",
+          "text": "PC GAMING",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-19": [
+        {
+          "id": "drilonin-gusht-shopping-19",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-19",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-19",
+          "type": "text",
+          "name": "Category title",
+          "text": "PRINTER",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-20": [
+        {
+          "id": "drilonin-gusht-shopping-20",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-20",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-20",
+          "type": "text",
+          "name": "Category title",
+          "text": "MAUS & TASTIERA",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-21": [
+        {
+          "id": "drilonin-gusht-shopping-21",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-21",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-21",
+          "type": "text",
+          "name": "Category title",
+          "text": "ÇANTA PËR LAPTOP",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-22": [
+        {
+          "id": "drilonin-gusht-shopping-22",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-22",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-22",
+          "type": "text",
+          "name": "Category title",
+          "text": "PAJISJE RRJETI",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.815,
+          "width": 33.056,
+          "height": 2.0
+        }
+      ],
+      "product-23": [
+        {
+          "id": "drilonin-gusht-shopping-23",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-23",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-23",
+          "type": "text",
+          "name": "Category title",
+          "text": "AKSESORË",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-24": [
+        {
+          "id": "drilonin-gusht-shopping-24",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-24",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-24",
+          "type": "text",
+          "name": "Category title",
+          "text": "AKSESORË",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-25": [
+        {
+          "id": "drilonin-gusht-shopping-25",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-25",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-25",
+          "type": "text",
+          "name": "Category title",
+          "text": "MAUS & TASTIERA",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-26": [
+        {
+          "id": "drilonin-gusht-shopping-26",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-26",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-26",
+          "type": "text",
+          "name": "Category title",
+          "text": "MBAJTËSE PËR TV & PROJEKTORË",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "product-27": [
+        {
+          "id": "drilonin-gusht-shopping-27",
+          "type": "image",
+          "name": "Shop online and in stores",
+          "image": "/brochure-presets/drilonin/gusht/shopping.webp",
+          "imageFit": "contain",
+          "zIndex": 5,
+          "x": 82.407,
+          "y": 0.148,
+          "width": 17.222,
+          "height": 10.074
+        },
+        {
+          "id": "drilonin-gusht-category-ribbon-27",
+          "type": "shape",
+          "name": "Category ribbon",
+          "fill": "#007fbe",
+          "shapePath": "M0 0 H96 Q100 0 100 50 T96 100 H0 Z",
+          "zIndex": 2,
+          "x": 0.0,
+          "y": 2.444,
+          "width": 40.833,
+          "height": 2.444
+        },
+        {
+          "id": "drilonin-gusht-category-27",
+          "type": "text",
+          "name": "Category title",
+          "text": "BIÇIKLETA & TROTINETË ELEKTRIKË",
+          "fontSize": 1.667,
+          "fontFamily": "SkolaSans",
+          "fontWeight": 500,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 7.407,
+          "y": 2.963,
+          "width": 33.056,
+          "height": 1.852
+        }
+      ],
+      "back": [
+        {
+          "id": "drilonin-gusht-back-photo",
+          "type": "image",
+          "name": "Laptop lifestyle photograph",
+          "image": "/brochure-presets/drilonin/gusht/back-photo.webp",
+          "imageFit": "contain",
+          "zIndex": 1,
+          "x": 0.0,
+          "y": 0.0,
+          "width": 100.0,
+          "height": 67.821
+        },
+        {
+          "id": "drilonin-gusht-back-ribbon",
+          "type": "image",
+          "name": "UUU and Hajde ribbon",
+          "image": "/brochure-presets/drilonin/gusht/back-ribbon.webp",
+          "imageFit": "contain",
+          "zIndex": 3,
+          "x": 0.0,
+          "y": 59.037,
+          "width": 100.0,
+          "height": 19.185
+        },
+        {
+          "id": "drilonin-gusht-back-headline",
+          "type": "text",
+          "name": "Campaign message",
+          "text": "Përjeto teknologjinë që sjell\nmomente të paharrueshme!",
+          "fontSize": 3.537,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 700,
+          "fontStyle": "italic",
+          "color": "#ffffff",
+          "lineHeight": 1.17,
+          "textAlign": "left",
+          "whiteSpace": "pre-wrap",
+          "rotation": -3,
+          "zIndex": 7,
+          "x": 47.037,
+          "y": 67.556,
+          "width": 52.593,
+          "height": 8.148
+        },
+        {
+          "id": "drilonin-gusht-back-date",
+          "type": "text",
+          "name": "Validity",
+          "text": "Vlen 28 maj - 8 qershor",
+          "fontSize": 4.13,
+          "fontFamily": "Cera Pro",
+          "fontWeight": 900,
+          "fontStyle": "normal",
+          "color": "#ffffff",
+          "lineHeight": 1.05,
+          "textAlign": "center",
+          "whiteSpace": "pre-wrap",
+          "rotation": 0,
+          "zIndex": 7,
+          "x": 10.37,
+          "y": 85.185,
+          "width": 79.259,
+          "height": 4.741,
+          "referenceSource": "campaign-validity"
+        }
+      ]
+    },
+    "coverColor": "#1a5686",
+    "productColor": "#e5e3e3",
+    "storesColor": "#e5e3e3",
+    "coverGradient": {
+      "to": "#6fabdb",
+      "angle": 90,
+      "from": "#154c83"
+    },
+    "coverSlots": [
+      {
+        "x": 2.963,
+        "y": 55.481,
+        "width": 46.019,
+        "height": 37.407
+      },
+      {
+        "x": 50.833,
+        "y": 55.481,
+        "width": 47.037,
+        "height": 37.407
+      }
+    ],
+    "pages": [
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "pair2",
+        "top": 9.3,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "pair2",
+        "top": 9.3,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "grid6portrait",
+        "top": 12.1,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      },
+      {
+        "layout": "duo4",
+        "top": 10.9,
+        "bottom": 6.4
+      }
+    ],
+    "storesElementPlacements": {
+      "heading": {
+        "x": 0.0,
+        "y": 2.741,
+        "width": 40.926,
+        "height": 4.222
+      },
+      "hajde": {
+        "x": 29.63,
+        "y": 10.667,
+        "width": 40.648,
+        "height": 7.333
+      },
+      "locations": {
+        "x": 2.87,
+        "y": 19.852,
+        "width": 95.0,
+        "height": 65.407
+      },
+      "disclaimer": {
+        "x": 2.87,
+        "y": 86.296,
+        "width": 57.13,
+        "height": 7.111
+      },
+      "service": {
+        "x": 63.704,
+        "y": 86.37,
+        "width": 10.833,
+        "height": 7.111
+      },
+      "balfin": {
+        "x": 77.963,
+        "y": 86.593,
+        "width": 17.593,
+        "height": 6.37
+      },
+      "social": {
+        "x": 2.87,
+        "y": 95.63,
+        "width": 94.63,
+        "height": 2.963
+      }
+    },
+    "storesHeadingRibbonColor": "#2974b9",
+    "storesHeadingTextColor": "#ffffff",
+    "storesHeadingFontSize": 3.2,
+    "backThumbnail": "/brochure-presets/drilonin/gusht/back-preview.webp",
+    "backColor": "#1b5280"
+  }
+}

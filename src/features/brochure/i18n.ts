@@ -1254,6 +1254,8 @@ const translations: Record<string, string> = {
   "Preview page": "Faqja në parapamje",
   "Product page": "Faqja e produkteve",
   "Stores page": "Faqja e dyqaneve",
+  "Back cover": "Kopertina e pasme",
+  "Include back cover": "Përfshi kopertinën e pasme",
   "Sample products illustrate the design. Upload your own cover photograph and edit every element in your brochure.":
     "Produktet shembull tregojnë si duket dizajni. Ngarkoni foton tuaj të kopertinës dhe ndryshoni çdo element të broshurës.",
   "Use this design": "Përdor këtë dizajn",

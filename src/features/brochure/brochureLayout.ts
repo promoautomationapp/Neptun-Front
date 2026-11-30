@@ -6,6 +6,7 @@ import {
 } from "./productTypes";
 import { isTelevision } from "./tvSpecs";
 import { categorySegments } from "../settings/categoryHierarchy";
+import { driloninDesign } from "./driloninPresets";
 import { largeBundleRows } from "./largeBundleLayout";
 
 export const BROCHURE_LAYOUTS = [
@@ -54,6 +55,14 @@ export const BROCHURE_LAYOUTS = [
     name: "Twelve offers · 3 × 4 grid",
     detail: "Three columns and four rows",
     capacity: 12,
+    columns: 3,
+    rows: 4,
+  },
+  {
+    id: "banner10",
+    name: "One banner offer and nine offers",
+    detail: "A featured offer beside a banner, above a 3 × 3 grid",
+    capacity: 10,
     columns: 3,
     rows: 4,
   },
@@ -139,6 +148,23 @@ export function productPageLayout(
 ) {
   const manual = campaign.pages?.[pageIndex]?.layout;
   if (manual) return manual;
+  const reference = driloninDesign(campaign);
+  const sourceLayout = reference?.pages[pageIndex]?.layout;
+  if (
+    sourceLayout &&
+    campaign.autoProductLayout !== false &&
+    !products.some((product) => product.brochureCardSize) &&
+    (!sharesAssignedPage(products) ||
+      products.length <= layoutCapacity(sourceLayout))
+  )
+    return sourceLayout;
+  if (
+    reference &&
+    campaign.autoProductLayout !== false &&
+    sharesAssignedPage(products) &&
+    products.length > 9
+  )
+    return "grid12";
   if (
     automaticProductLayout(campaign, pageIndex) &&
     sharesAssignedPage(products)
@@ -250,7 +276,12 @@ export function productPageChunk(
   // by one MacBook does not accidentally become a two-product composition.
   return {
     layout:
-      selected.length === 2 && !campaign.pages?.[pageIndex]?.layout
+      selected.length === 2 &&
+      !campaign.pages?.[pageIndex]?.layout &&
+      !(
+        driloninDesign(campaign)?.pages[pageIndex] &&
+        campaign.autoProductLayout !== false
+      )
         ? "pair2"
         : layout,
     products: selected,
@@ -384,6 +415,14 @@ function placeProductGrid(
   const cells = Array.from({ length: rows }, () =>
     Array.from({ length: columns }, () => false),
   );
+  // The first row of this layout belongs to the banner and its featured offer.
+  if (
+    layout === "banner10" &&
+    !products.some((product) => product.brochureCardSize)
+  ) {
+    cells[0]![0] = true;
+    cells[0]![1] = true;
+  }
   let count = 0,
     occupiedRows = 0;
   for (const [index, product] of products.slice(0, limit).entries()) {

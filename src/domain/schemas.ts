@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  brochureReferenceDesignSchema,
   pageDecorationSchema,
   pageAppearancesSchema,
   workspaceSettingsSchema,
@@ -170,9 +171,8 @@ export const campaignSchema = z
     name: z.string(),
     brochureFooter: brochureFooterSchema.optional(),
     brochurePresetId: z.string().max(100).optional(),
-    brochureReferenceDesign: z
-      .enum(["black-friday", "black-collection"])
-      .optional(),
+    brochureReferenceDesign: brochureReferenceDesignSchema.optional(),
+    includeBackCover: z.boolean().optional(),
     pageArtworks: z
       .record(z.string(), z.array(pageArtworkSchema).max(200))
       .optional(),

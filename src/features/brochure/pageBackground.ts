@@ -75,7 +75,7 @@ function backgroundSource(
       image: page.backgroundImage,
     };
   const prefix =
-    kind === "cover" ? "cover" : kind === "stores" ? "stores" : "product";
+    kind === "cover" || kind === "stores" || kind === "back" ? kind : "product";
   const source = {
     color: campaign[`${prefix}BackgroundColor`],
     gradient: campaign[`${prefix}BackgroundGradient`],

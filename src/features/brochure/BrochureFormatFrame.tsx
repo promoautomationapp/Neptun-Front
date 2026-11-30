@@ -1,4 +1,5 @@
 import React from "react";
+import { driloninDesign } from "./driloninPresets";
 import type { Campaign } from "../../domain/models";
 import type { BackgroundPage } from "./pageBackground";
 import {
@@ -31,6 +32,11 @@ export function BrochureFormatFrame({
     campaign.brochureReferenceDesign === "black-friday" ||
     campaign.brochurePresetId === "neptun-black-collection" ||
     campaign.brochureReferenceDesign === "black-collection";
+  const reference = driloninDesign(campaign);
+  const referenceRatio =
+    campaign.brochureReferenceDesign === "drilonin-shtator"
+      ? 297 / 420
+      : 1080 / 1350;
   const color = pageBackgroundContrastColor(campaign, kind, page);
   const light = color ? lightBackground(color) : campaign.theme === "light";
   const image = pageBackgroundImage(campaign, kind, page);
@@ -45,9 +51,12 @@ export function BrochureFormatFrame({
       className={`brochure-format-frame brochure-output-page ${blackFriday ? "black-friday-format" : ""} ${light ? "light" : "blue"}`}
       style={{
         ...brochureFormatFrameStyle(campaign),
-        ...(blackFriday
+        ...(blackFriday || reference
           ? {
-              "--brochure-format-content-width": `${Math.min(1, 297 / 420 / resolveBrochureFormat(campaign).ratio) * 100}%`,
+              "--brochure-format-content-width": `${Math.min(1, (blackFriday ? 297 / 420 : referenceRatio) / resolveBrochureFormat(campaign).ratio) * 100}%`,
+              ...(reference
+                ? { "--brochure-content-aspect": referenceRatio }
+                : {}),
             }
           : {}),
         background: fill,

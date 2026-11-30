@@ -9,7 +9,12 @@ import React, { useMemo, useRef, useState } from "react";
 import { CoverPage, ProductPage, splitPages, StoresPage } from "./Brochure";
 import { Button, Modal } from "./Modals";
 import { t } from "./i18n";
-import { brochurePageCount, includesStoresPage } from "./storesSelection";
+import { BackCoverPage } from "./BackCoverPage";
+import {
+  brochurePageCount,
+  includesBackCover,
+  includesStoresPage,
+} from "./storesSelection";
 import {
   brochureExportGeometry,
   resolveBrochureFormat,
@@ -72,7 +77,7 @@ export function exportCampaignImages(campaign: Campaign): Campaign {
     coverImage: exportImageUrl(campaign.coverImage),
     coverLogoSource: exportImageUrl(campaign.coverLogoSource),
     ...Object.fromEntries(
-      (["cover", "product", "stores"] as const).map((key) => [
+      (["cover", "product", "stores", "back"] as const).map((key) => [
         `${key}BackgroundImage`,
         exportImageUrl(campaign[`${key}BackgroundImage`]),
       ]),
@@ -401,6 +406,7 @@ export function BrochureExport({
     [exportCampaign],
   );
   const hasStoresPage = includesStoresPage(campaign);
+  const hasBackCover = includesBackCover(campaign);
   const pageCount = brochurePageCount(campaign, pages.length);
   const pageFormat = resolveBrochureFormat(campaign);
   const geometry = brochureExportGeometry(pageFormat);
@@ -423,6 +429,7 @@ export function BrochureExport({
     t("Cover"),
     ...pages.map((_, index) => `${t("Page")} ${index + 2}`),
     ...(hasStoresPage ? [t("Stores & details")] : []),
+    ...(hasBackCover ? [t("Back cover")] : []),
   ];
   const selectedIndexes =
     scope === "all"
@@ -789,7 +796,9 @@ export function BrochureExport({
             >
               {index === 0 ? (
                 <CoverPage campaign={exportCampaign} settings={settings} />
-              ) : hasStoresPage && index === pageCount - 1 ? (
+              ) : hasBackCover && index === pageCount - 1 ? (
+                <BackCoverPage campaign={exportCampaign} />
+              ) : hasStoresPage && index === exportPages.length + 1 ? (
                 <StoresPage campaign={exportCampaign} settings={settings} />
               ) : exportPages[index - 1] ? (
                 <ProductPage

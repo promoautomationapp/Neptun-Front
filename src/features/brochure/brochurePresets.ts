@@ -3,6 +3,11 @@ import type {
   Campaign,
   Settings,
 } from "../../domain/models";
+import {
+  driloninBrochurePresets,
+  isDriloninArtwork,
+  setDriloninValidity,
+} from "./driloninPresets";
 import { campaignDefaults } from "../settings/campaign-defaults";
 import { materializeCampaignColorVariants } from "./campaignColorVariants";
 import {
@@ -334,6 +339,7 @@ export const builtInBrochurePresets: readonly BrochurePreset[] = [
       },
     },
   },
+  ...driloninBrochurePresets,
 ];
 
 /** Built-ins can be customized without losing their original reset point. */
@@ -439,6 +445,12 @@ export function applyBrochurePreset(
         ]),
       );
   }
+  if (!preset.design.includeBackCover) delete campaign.includeBackCover;
+  if (campaign.pageArtworks)
+    for (const key of Object.keys(campaign.pageArtworks))
+      campaign.pageArtworks[key] = campaign.pageArtworks[key]!.filter(
+        (artwork) => !isDriloninArtwork(artwork),
+      );
   delete campaign.brochureReferenceDesign;
   materializeCampaignColorVariants(campaign);
   Object.assign(campaign, repairAutomaticCollectionCoverLayout(campaign));
@@ -448,6 +460,7 @@ export function applyBrochurePreset(
     coverProductLayoutManual: preset.design.coverProductLayoutManual === true,
   });
   Object.assign(campaign, repairAutomaticCollectionCoverLayout(campaign));
+  setDriloninValidity(campaign);
 }
 
 export function brochurePresetFromSettings(

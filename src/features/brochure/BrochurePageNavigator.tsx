@@ -3,7 +3,8 @@ import type { CSSProperties, DragEvent } from "react";
 import type { Campaign, Product } from "../../domain/models";
 import { resolveAsset } from "../../api/client";
 import { coverProducts } from "./campaignPages";
-import { includesStoresPage } from "./storesSelection";
+import { driloninDesign } from "./driloninPresets";
+import { includesBackCover, includesStoresPage } from "./storesSelection";
 import { pageBackgroundColor } from "./pageBackground";
 import { t } from "./i18n";
 import { revealPageThumbnail } from "./BrochurePagination";
@@ -30,7 +31,8 @@ export function BrochurePageNavigator({
 }) {
   const strip = useRef<HTMLElement>(null);
   const hasStores = includesStoresPage(campaign);
-  const count = pages.length + 1 + Number(hasStores);
+  const hasBack = includesBackCover(campaign);
+  const backIndex = pages.length + 1;
   const entries = [
     { index: -1, label: t("Cover"), products: coverProducts(campaign) },
     ...pages.map((page) => ({
@@ -38,7 +40,17 @@ export function BrochurePageNavigator({
       label: `${t("Page")} ${page.index + 2}`,
     })),
     { index: pages.length, label: t("Stores & details"), products: [] },
+    ...(hasBack
+      ? [{ index: backIndex, label: t("Back cover"), products: [] }]
+      : []),
   ];
+  const included = entries.filter(
+    (entry) => hasStores || entry.index !== pages.length,
+  );
+  const count = included.length;
+  const previous = included.filter((entry) => entry.index < selected).at(-1);
+  const next = included.find((entry) => entry.index > selected);
+  const position = included.findIndex((entry) => entry.index === selected);
   useEffect(() => {
     revealPageThumbnail(strip.current);
   }, [selected]);
@@ -55,8 +67,8 @@ export function BrochurePageNavigator({
         >
           <button
             type="button"
-            disabled={selected === -1}
-            onClick={() => onSelect(selected - 1)}
+            disabled={!previous}
+            onClick={() => previous && onSelect(previous.index)}
             aria-label={t("Previous page")}
           >
             <svg
@@ -72,13 +84,12 @@ export function BrochurePageNavigator({
             </svg>
           </button>
           <span>
-            {selected === pages.length && !hasStores ? "—" : selected + 2} /{" "}
-            {count}
+            {position < 0 ? "—" : position + 1} / {count}
           </span>
           <button
             type="button"
-            disabled={selected >= pages.length - Number(!hasStores)}
-            onClick={() => onSelect(selected + 1)}
+            disabled={!next}
+            onClick={() => next && onSelect(next.index)}
             aria-label={t("Next page")}
           >
             <svg
@@ -107,11 +118,11 @@ export function BrochurePageNavigator({
             event.key === "Home"
               ? -1
               : event.key === "End"
-                ? pages.length
+                ? entries.at(-1)!.index
                 : Math.max(
                     -1,
                     Math.min(
-                      pages.length,
+                      entries.at(-1)!.index,
                       selected + (event.key === "ArrowLeft" ? -1 : 1),
                     ),
                   );
@@ -128,12 +139,23 @@ export function BrochurePageNavigator({
               ? "cover"
               : entry.index === pages.length
                 ? "stores"
-                : "product";
+                : entry.index === backIndex
+                  ? "back"
+                  : "product";
           const background = pageBackgroundColor(
             campaign,
             kind,
             campaign.pages?.[entry.index],
           );
+          const pageNumber = included.indexOf(entry) + 1;
+          const reference = driloninDesign(campaign);
+          const referenceThumbnail =
+            kind === "cover"
+              ? reference?.thumbnail
+              : kind === "back"
+                ? reference?.backThumbnail
+                : undefined;
+          const canDrop = kind === "cover" || kind === "product";
           return (
             <button
               key={entry.index}
@@ -143,16 +165,14 @@ export function BrochurePageNavigator({
               aria-current={selected === entry.index ? "page" : undefined}
               onClick={() => onSelect(entry.index)}
               onDragOver={(event) => {
-                if (draggingCode && kind !== "stores") {
+                if (draggingCode && canDrop) {
                   event.preventDefault();
                   onOverPage(entry.index);
                 }
               }}
               onDragLeave={() => onOverPage(null)}
               onDrop={
-                kind === "stores"
-                  ? undefined
-                  : (event) => onDropPage(entry.index, event)
+                canDrop ? (event) => onDropPage(entry.index, event) : undefined
               }
             >
               <span
@@ -173,14 +193,24 @@ export function BrochurePageNavigator({
                 {kind === "cover" && (
                   <span className="cs-page-miniature-brand">NEPTUN</span>
                 )}
-                {kind === "cover" && campaign.coverImage && (
+                {referenceThumbnail && (
                   <img
-                    className="cs-page-miniature-cover"
-                    src={resolveAsset(campaign.coverImage)}
+                    className="cs-page-miniature-cover drilonin-miniature"
+                    src={referenceThumbnail}
                     alt=""
                     loading="lazy"
                   />
                 )}
+                {!referenceThumbnail &&
+                  kind === "cover" &&
+                  campaign.coverImage && (
+                    <img
+                      className="cs-page-miniature-cover"
+                      src={resolveAsset(campaign.coverImage)}
+                      alt=""
+                      loading="lazy"
+                    />
+                  )}
                 <span className="cs-page-miniature-products">
                   {entry.products.slice(0, 8).map((product) => (
                     <span key={product.code}>
@@ -203,7 +233,7 @@ export function BrochurePageNavigator({
                   </span>
                 )}
                 <span className="cs-page-miniature-number">
-                  {excluded ? "—" : String(entry.index + 2).padStart(2, "0")}
+                  {excluded ? "—" : String(pageNumber).padStart(2, "0")}
                 </span>
               </span>
               <strong>{entry.label}</strong>
@@ -214,7 +244,7 @@ export function BrochurePageNavigator({
                     ? `${entry.products.length} ${t("products")}`
                     : kind === "cover"
                       ? "01"
-                      : String(entry.index + 2).padStart(2, "0")}
+                      : String(pageNumber).padStart(2, "0")}
               </small>
             </button>
           );

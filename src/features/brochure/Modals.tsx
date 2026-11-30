@@ -1,3 +1,8 @@
+import {
+  driloninCoverPhoto,
+  driloninDesign,
+  setDriloninValidity,
+} from "./driloninPresets";
 import { DetailsPlacementChoices } from "./DetailsPlacementChoices";
 import { defaultProductDetailPlacement } from "./mobileDetails";
 import { ProductDetailRows } from "./ProductDetailRows";
@@ -174,6 +179,7 @@ export function CreateCampaign({
   const blueDesign =
     initialDesign.brochureVisualStyle === "october" ||
     selectedPreset.id === "neptun-october";
+  const referencePhoto = driloninCoverPhoto(initialDesign);
   const initialType = defaultCampaignType(initialSettings);
   const typeOptions = visibleCampaignTypes(initialSettings);
   const [type, setType] = useState(initialType.name);
@@ -317,7 +323,6 @@ export function CreateCampaign({
       coverImage: "",
       showCoverBand,
       showCoverMessage: Boolean(tagline.trim()),
-      ...(coverImage ? { coverBackgroundImage: coverImage } : {}),
       products: importedProducts,
       ...(importMetadata?.brochureImport
         ? {
@@ -328,10 +333,22 @@ export function CreateCampaign({
           }
         : {}),
       pages: {},
-      storesSnapshot: structuredClone(initialSettings),
+      storesSnapshot: structuredClone(
+        driloninDesign(selectedPreset.design)
+          ? selectedPreset.design.storesSnapshot || initialSettings
+          : initialSettings,
+      ),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
+    if (coverImage) {
+      const sourcePhoto = driloninCoverPhoto(createdCampaign);
+      if (sourcePhoto) {
+        sourcePhoto.image = coverImage;
+        sourcePhoto.imageFit = "cover";
+      } else createdCampaign.coverBackgroundImage = coverImage;
+    }
+    setDriloninValidity(createdCampaign);
     if (brandLogoOverride)
       applyBrandLogoAppearance(createdCampaign, {
         brandLogoMode,
@@ -370,13 +387,15 @@ export function CreateCampaign({
               onChange={choosePreset}
               onPreview={setPreviewPreset}
             />
-            {blueDesign && (
+            {(blueDesign || referencePhoto) && (
               <div className="cs-preset-upload">
                 <ImageUploadButton
                   label={t("Cover photograph")}
-                  value={coverImage}
+                  value={coverImage || referencePhoto?.image || ""}
                   hint={t(
-                    "Upload the first cover photograph. The NEPTUN logo and blue campaign band stay separate and editable.",
+                    referencePhoto
+                      ? "Replace the cover photograph"
+                      : "Upload the first cover photograph. The NEPTUN logo and blue campaign band stay separate and editable.",
                   )}
                   onFile={async (file: File) =>
                     setCoverImage(await readImage(file))
@@ -612,7 +631,7 @@ export function CreateCampaign({
                     placeholder={t("A short message for the cover")}
                   />
                 </Field>
-                {!blueDesign && (
+                {!blueDesign && !referencePhoto && (
                   <ImageUploadButton
                     label={t("Cover artwork")}
                     hint={t(
@@ -625,7 +644,7 @@ export function CreateCampaign({
                     onRemove={() => setCoverImage("")}
                   />
                 )}
-                {coverImage && !blueDesign && (
+                {coverImage && !blueDesign && !referencePhoto && (
                   <div className="cs-cover-thumb">
                     <img src={coverImage} alt="Campaign cover preview" />
                     <button type="button" onClick={() => setCoverImage("")}>

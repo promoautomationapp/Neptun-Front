@@ -18,6 +18,15 @@ const color = z.union([
   z.literal(""),
   z.string().regex(/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i),
 ]);
+/** Shared optional design colors. An empty value uses the existing automatic styling. */
+export const settingsColorSchema = color;
+export const brochureReferenceDesignSchema = z.enum([
+  "black-friday",
+  "black-collection",
+  "drilonin-eday",
+  "drilonin-shtator",
+  "drilonin-gusht",
+]);
 export const pageAppearanceSchema = z.object({
   textColor: z
     .string()
@@ -35,7 +44,7 @@ export const pageAppearanceSchema = z.object({
 });
 export const pageAppearancesSchema = z
   .record(
-    z.string().regex(/^(?:cover|stores|product(?:-\d{1,5})?)$/),
+    z.string().regex(/^(?:cover|stores|back|product(?:-\d{1,5})?)$/),
     pageAppearanceSchema,
   )
   .refine((value) => Object.keys(value).length <= 1000);
@@ -159,9 +168,7 @@ export const brochureDefaultsSchema = z
       .default("neptun1080x1350"),
     automaticProductLayout: z.boolean().default(true),
     brochureVisualStyle: z.enum(["current", "october"]).optional(),
-    brochureReferenceDesign: z
-      .enum(["black-friday", "black-collection"])
-      .optional(),
+    brochureReferenceDesign: brochureReferenceDesignSchema.optional(),
     brandLogoMode: z.enum(["auto", "white", "dark", "original"]).optional(),
     brandLogoColor: color.optional(),
     pageDecorationDefaults: pageDecorationSchema.optional(),
@@ -173,6 +180,7 @@ export const brochureDefaultsSchema = z
         "grid6portrait",
         "grid6",
         "grid9",
+        "banner10",
         "grid12",
         "classic8",
         "duo4",
@@ -297,6 +305,10 @@ export const BROCHURE_DESIGN_KEYS = [
   "storesBackgroundColor",
   "storesBackgroundGradient",
   "storesBackgroundImage",
+  "backBackgroundColor",
+  "backBackgroundGradient",
+  "backBackgroundImage",
+  "includeBackCover",
   "includeStoresPage",
   "includeStoresFooter",
   "storesDisplayVersion",
@@ -348,12 +360,11 @@ export const brochurePresetSchema = z.object({
   design: z
     .object({
       brochureVisualStyle: z.enum(["current", "october"]).optional(),
-      brochureReferenceDesign: z
-        .enum(["black-friday", "black-collection"])
-        .optional(),
+      brochureReferenceDesign: brochureReferenceDesignSchema.optional(),
       brandLogoMode: z.enum(["auto", "white", "dark", "original"]).optional(),
       brandLogoColor: color.optional(),
       pageAppearances: pageAppearancesSchema.optional(),
+      includeBackCover: z.boolean().optional(),
       coverBrandTagline: z.string().max(500).optional(),
       offerStyle: priceStyle.optional(),
       pageDecorationDefaults: pageDecorationSchema.optional(),
@@ -361,13 +372,16 @@ export const brochurePresetSchema = z.object({
       productBackgroundColor: color.optional(),
       coverBackgroundColor: color.optional(),
       storesBackgroundColor: color.optional(),
+      backBackgroundColor: color.optional(),
       coverBackgroundGradient: gradient.nullable().optional(),
       coverRibbonColors: ribbonColors.optional(),
       productBackgroundGradient: gradient.nullable().optional(),
       storesBackgroundGradient: gradient.nullable().optional(),
+      backBackgroundGradient: gradient.nullable().optional(),
       coverBackgroundImage: source.optional(),
       productBackgroundImage: source.optional(),
       storesBackgroundImage: source.optional(),
+      backBackgroundImage: source.optional(),
       coverImage: source.optional(),
       installments: z.number().int().min(1).max(60).optional(),
       storesSnapshot: z
@@ -544,6 +558,9 @@ export const workspaceSettingsSchema = z
         "neptun-uuu-gray",
         "neptun-gradient-all",
         "neptun-online",
+        "neptun-broshura-online",
+        "neptun-broshuramujore-shtator",
+        "neptun-broshura-bg-gusht",
       ].includes(value.defaultBrochurePresetId) &&
       !value.brochurePresets.some(
         (preset) => preset.id === value.defaultBrochurePresetId,

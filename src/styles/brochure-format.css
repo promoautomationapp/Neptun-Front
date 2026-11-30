@@ -21,13 +21,13 @@
   left:50%;
   top:50%;
   width:var(--brochure-format-content-width,100%);
-  aspect-ratio:1080 / 1350;
+  aspect-ratio:var(--brochure-content-aspect,1080 / 1350);
   transform:translate(-50%,-50%);
 }
 .brochure-format-content > .brochure-page {
   width:100%;
   height:100%;
-  aspect-ratio:1080 / 1350;
+  aspect-ratio:var(--brochure-content-aspect,1080 / 1350);
 }
 .brochure-format-content .brochure-page {
   background:transparent!important;
@@ -51,7 +51,7 @@
   .print-stack .brochure-output-page .brochure-page {
     width:100%!important;
     height:100%!important;
-    aspect-ratio:1080 / 1350!important;
+    aspect-ratio:var(--brochure-content-aspect,1080 / 1350)!important;
     break-after:auto;
     page-break-after:auto;
   }

@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Campaign } from "../../src/domain/models";
 import { switchBrochureDesign } from "../../src/features/brochure/switchBrochureDesign";
 import { availableBrochurePresets } from "../../src/features/brochure/brochurePresets";
+import { driloninDesign } from "../../src/features/brochure/driloninPresets";
 import { resolveSettings } from "../../src/features/settings/settings.schema";
 
 function fixture(): Campaign {
@@ -118,7 +119,6 @@ it.each(availableBrochurePresets(resolveSettings(null)))(
     for (const key of [
       "products",
       "coverElementPlacements",
-      "pageArtworks",
       "campaignAssets",
       "coverHeadline",
       "tagline",
@@ -128,10 +128,22 @@ it.each(availableBrochurePresets(resolveSettings(null)))(
       "selectedStoreIndexes",
       "storeOrder",
       "storePositions",
-      "storesElementPlacements",
       "storeFooterElementPlacements",
     ] as const)
       expect(campaign[key], key).toEqual(original[key]);
+    if (driloninDesign(preset.design)) {
+      expect(campaign.pageArtworks?.cover).toEqual(
+        expect.arrayContaining(original.pageArtworks!.cover!),
+      );
+      expect(campaign.storesElementPlacements).toMatchObject(
+        original.storesElementPlacements!,
+      );
+    } else {
+      expect(campaign.pageArtworks).toEqual(original.pageArtworks);
+      expect(campaign.storesElementPlacements).toEqual(
+        original.storesElementPlacements,
+      );
+    }
     expect(campaign.coverProductLayoutManual).toBe(true);
     expect(campaign.brandLogos?.SAMSUNG).toBe("/our-samsung.png");
     expect(campaign.brochureFooter).toMatchObject({
@@ -187,4 +199,28 @@ it("does not retain stale photos, gradients or ink overrides when choosing a par
   expect(campaign.pageAppearances).toEqual({
     product: { textColor: "#123456", priceStyle: "card" },
   });
+});
+
+it("replaces source artwork and the back cover when switching away from Gusht", () => {
+  const presets = availableBrochurePresets(resolveSettings(null));
+  const campaign = fixture();
+  switchBrochureDesign(
+    campaign,
+    presets.find(({ id }) => id === "neptun-broshura-bg-gusht")!,
+  );
+  expect(campaign.includeBackCover).toBe(true);
+  expect(campaign.pageArtworks?.back?.[0]).toMatchObject({ type: "image" });
+  switchBrochureDesign(
+    campaign,
+    presets.find(({ id }) => id === "neptun-broshura-online")!,
+  );
+  expect(campaign.includeBackCover).toBe(false);
+  expect(
+    Object.values(campaign.pageArtworks || {})
+      .flat()
+      .some(({ id }) => id.startsWith("drilonin-gusht")),
+  ).toBe(false);
+  expect(campaign.pageArtworks?.cover).toEqual(
+    expect.arrayContaining(fixture().pageArtworks!.cover!),
+  );
 });

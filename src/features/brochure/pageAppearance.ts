@@ -10,7 +10,13 @@ import {
 import type { BackgroundPage } from "./pageBackground";
 import { colorContrast } from "./backgroundContrast";
 
-export type PageAppearanceKind = "cover" | "product" | "stores";
+export type PageAppearanceKind = "cover" | "product" | "stores" | "back";
+
+function appearanceKinds(campaign: Campaign): PageAppearanceKind[] {
+  const kinds: PageAppearanceKind[] = ["cover", "product", "stores"];
+  if (campaign.pageArtworks?.back) kinds.push("back");
+  return kinds;
+}
 export type BackgroundValues = Pick<
   PageLayout,
   "backgroundColor" | "backgroundGradient" | "backgroundImage"
@@ -104,7 +110,7 @@ export function setPageAppearance(
   campaign.pageAppearances ||= {};
   const keys =
     scope === "all"
-      ? ["cover", "product", "stores"]
+      ? appearanceKinds(campaign)
       : [pageAppearanceKey(kind, pageIndex)];
   if (scope === "all")
     for (const key of Object.keys(campaign.pageAppearances))
@@ -137,7 +143,7 @@ export function applyPageBackground(
     backgroundGradient,
     backgroundImage,
   };
-  const setDefault = (prefix: "cover" | "product" | "stores") => {
+  const setDefault = (prefix: PageAppearanceKind) => {
     campaign[`${prefix}BackgroundColor`] = backgroundColor;
     campaign[`${prefix}BackgroundGradient`] = backgroundGradient;
     campaign[`${prefix}BackgroundImage`] = backgroundImage;
@@ -145,8 +151,7 @@ export function applyPageBackground(
   };
   campaign.pageAppearances ||= {};
   if (scope === "all") {
-    for (const prefix of ["cover", "product", "stores"] as const)
-      setDefault(prefix);
+    for (const prefix of appearanceKinds(campaign)) setDefault(prefix);
     for (const page of Object.values(campaign.pages || {}))
       for (const field of [
         "backgroundColor",
@@ -158,6 +163,7 @@ export function applyPageBackground(
       cover: { priceStyle: "auto" },
       product: { priceStyle: "auto" },
       stores: { priceStyle: "auto" },
+      ...(campaign.pageArtworks?.back ? { back: { priceStyle: "auto" } } : {}),
     };
   } else {
     if (kind === "product" && Number.isInteger(pageIndex)) {
@@ -239,7 +245,9 @@ export function artworkTextColor(
   color?: string,
 ) {
   const kind =
-    pageKey === "cover" ? "cover" : pageKey === "stores" ? "stores" : "product";
+    pageKey === "cover" || pageKey === "stores" || pageKey === "back"
+      ? pageKey
+      : "product";
   const match = String(pageKey).match(/^product-(\d+)$/);
   const page =
     kind === "product" && match

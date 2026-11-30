@@ -3,6 +3,7 @@ import {
   resolvedCoverProductLayout,
   usesAutomaticCollectionCoverLayout,
 } from "./coverPresentation";
+import { driloninDesign } from "./driloninPresets";
 import type { Campaign, Placement } from "../../domain/models";
 import { coverProducts, isFeaturedProductCollection } from "./campaignPages";
 import { isOctoberBrochure } from "./octoberDesign";
@@ -145,6 +146,15 @@ export function coverProductPlacement(
   index: number,
   count: number,
 ) {
+  const referenceSlots = driloninDesign(campaign)?.coverSlots;
+  if (
+    referenceSlots &&
+    index < referenceSlots.length &&
+    count <= referenceSlots.length &&
+    campaign.coverProductLayoutManual !== true &&
+    !campaign.coverBannerProductCode
+  )
+    return { ...referenceSlots[index]! };
   const band = isOctoberBrochure(campaign) || campaign.showCoverBand === true;
   const featuredCollection = !band && isFeaturedProductCollection(campaign);
   const mode = resolvedCoverProductLayout(campaign, count);

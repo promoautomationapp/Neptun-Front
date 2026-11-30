@@ -1,5 +1,7 @@
+import type { z } from "zod";
 import type {
   BrochureDefaults,
+  brochureReferenceDesignSchema,
   ProductDesignDefaults,
   LogoAsset,
   LogoRule,
@@ -106,7 +108,8 @@ export interface Campaign {
   pageAppearances?: Record<string, PageAppearance>;
   updatedBy?: string;
   brochurePresetId?: string;
-  brochureReferenceDesign?: "black-friday" | "black-collection";
+  brochureReferenceDesign?: z.infer<typeof brochureReferenceDesignSchema>;
+  includeBackCover?: boolean;
   brandLogoMode?: "auto" | "white" | "dark" | "original";
   brandLogoColor?: string;
   brandPreparation?: Record<
@@ -192,6 +195,9 @@ export interface Campaign {
   storesBackgroundColor?: string;
   storesBackgroundGradient?: Gradient | null;
   storesBackgroundImage?: string;
+  backBackgroundColor?: string;
+  backBackgroundGradient?: Gradient | null;
+  backBackgroundImage?: string;
   compactStoresFooterHeight?: number | string;
   brandLogos?: Record<string, string>;
   aiBackgroundChanged?: boolean;

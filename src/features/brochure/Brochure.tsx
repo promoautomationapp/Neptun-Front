@@ -229,6 +229,9 @@ import {
   brochureColorVariantCampaign,
   brochureColorVariantProducts,
 } from "./campaignColorVariants";
+import { formatDates } from "./brochureDates";
+import { driloninDesign } from "./driloninPresets";
+import "../../styles/drilonin-brochures.css";
 import { BrochureFormatFrame } from "./BrochureFormatFrame";
 
 export const LAYOUTS = BROCHURE_LAYOUTS;
@@ -3082,6 +3085,9 @@ function CoverPageContent({
     <section
       ref={pageRef}
       className={`brochure-page brochure-cover cover-editable-elements ${classicCover ? "classic-reference-cover" : ""} ${october ? "brochure-october" : ""} ${campaign.brochureFooter?.style === "reference" ? "reference-ready-preset" : ""} ${campaign.showCoverBand === true ? "cover-with-uuu" : ""} ${campaign.coverBandVariant ? `cover-branding-${campaign.coverBandVariant}` : ""} has-background-readability ${readability.needsSurface ? "needs-contrast-surfaces" : ""} ${dark ? "blue" : "light"} cover-template-${template} ${coverArt ? "has-cover-art" : ""} ${backgroundColor ? "has-custom-background" : ""}`}
+      data-drilonin-design={
+        driloninDesign(campaign) ? campaign.brochureReferenceDesign : undefined
+      }
       data-brand-logo-mode={brandLogoRenderMode(campaign)}
       data-smart-appearance={
         hasPageAppearance(campaign, "cover") ? "true" : undefined
@@ -3581,44 +3587,6 @@ function CoverPageContent({
   );
 }
 
-function formatDates(
-  start?: string,
-  end?: string,
-  includeYear = true,
-  compactSameMonth = false,
-) {
-  if (!start && !end) return "Datat e fushatës";
-  const months = [
-    "janar",
-    "shkurt",
-    "mars",
-    "prill",
-    "maj",
-    "qershor",
-    "korrik",
-    "gusht",
-    "shtator",
-    "tetor",
-    "nëntor",
-    "dhjetor",
-  ];
-  const fmt = (date?: string) => {
-    if (!date) return "—";
-    const [year, month, day] = date.split("-").map(Number);
-    return `${day} ${months[(month ?? 0) - 1] || ""}${includeYear ? ` ${year}` : ""}`;
-  };
-  if (
-    compactSameMonth &&
-    start &&
-    end &&
-    start !== end &&
-    start.slice(0, 7) === end.slice(0, 7)
-  ) {
-    return `${Number(start.slice(8, 10))} – ${fmt(end)}`;
-  }
-  return start === end ? fmt(start) : `${fmt(start)} – ${fmt(end)}`;
-}
-
 export function ProductPage(props: ProductPageProps) {
   props = {
     ...props,
@@ -3694,6 +3662,11 @@ function ProductPageContent({
   const light = readability.light;
   const priceLogo = priceLogoSource(campaign);
   const pageConfig = campaign.pages?.[page.index];
+  const reference = driloninDesign(campaign);
+  const referencePage = reference?.pages[page.index];
+  const bannerOffer =
+    page.layout === "banner10" &&
+    !page.products.some((product) => product.brochureCardSize);
   const categoryTitle =
     typeof pageConfig?.title === "string"
       ? pageConfig.title
@@ -3712,6 +3685,9 @@ function ProductPageContent({
       ref={pageRef}
       className={`brochure-page brochure-interior ${october ? "brochure-october" : ""} ${campaign.brochureFooter?.style === "reference" ? "reference-ready-preset" : ""} has-background-readability ${readability.needsSurface ? "needs-contrast-surfaces" : ""} ${light ? "light" : "blue"} ${page.showFooter ? "with-footer" : ""} layout-${page.layout} count-${page.products.length} ${page.products.some((item) => item.brochureCardSize) ? "custom-card-layout" : ""}`}
       data-brand-logo-mode={brandLogoRenderMode(campaign)}
+      data-drilonin-design={
+        reference ? campaign.brochureReferenceDesign : undefined
+      }
       data-blue-reference-page={bluePage ? "true" : undefined}
       data-default-stacked-pair={
         page.products.length === 2 && !pageConfig?.layout ? "true" : undefined
@@ -3755,7 +3731,7 @@ function ProductPageContent({
         onChange={onArtworkChange}
         onRemove={onArtworkRemove}
       />
-      {(october || bluePage) && (
+      {!reference && (october || bluePage) && (
         <PageDecorations
           campaign={
             categoryTitle !== undefined && pageConfig?.headerText === undefined
@@ -3776,9 +3752,14 @@ function ProductPageContent({
       <div
         className="brochure-products"
         style={{
-          gridTemplateRows:
-            !page.products.some((item) => item.brochureCardSize) &&
-            (page.layout === "tv8" || page.layout === "balanced8")
+          ...(reference && {
+            top: `${referencePage?.top ?? 10.9}%`,
+            bottom: `${referencePage?.bottom ?? 6.2}%`,
+          }),
+          gridTemplateRows: bannerOffer
+            ? `${page.index === 8 && campaign.brochureReferenceDesign === "drilonin-shtator" ? "19" : "12"}% repeat(3, minmax(0, 1fr))`
+            : !page.products.some((item) => item.brochureCardSize) &&
+                (page.layout === "tv8" || page.layout === "balanced8")
               ? page.layout === "tv8"
                 ? "1fr 1.6fr 1fr"
                 : "1fr 1.18fr 1.03fr"
@@ -3787,7 +3768,7 @@ function ProductPageContent({
           ...pageBannerProductStyle(
             campaign,
             `product-${page.index}`,
-            october ? 10 : 3,
+            referencePage?.top ?? (reference ? 10.9 : october ? 10 : 3),
           ),
         }}
       >
@@ -3808,6 +3789,7 @@ function ProductPageContent({
               product === page.products[0]
             }
             brandHeaderAtTop={
+              !reference &&
               (october || bluePage) &&
               page.products.every(isAppleProduct) &&
               footerConfig.showHeader !== false
@@ -3845,15 +3827,33 @@ function ProductPageContent({
               onChange={onCampaignAssetChange}
               defaultWidth="12cqw"
             >
-              <NeptunWordmark
-                dark={!light}
-                campaign={campaign}
-                backgroundColor={pageBackgroundColor(campaign, "product", page)}
-              />
+              {reference ? (
+                <img
+                  className="drilonin-footer-logo"
+                  src="/brochure-presets/october/neptun-footer.svg"
+                  alt="NEPTUN"
+                  draggable={false}
+                />
+              ) : (
+                <NeptunWordmark
+                  dark={!light}
+                  campaign={campaign}
+                  backgroundColor={pageBackgroundColor(
+                    campaign,
+                    "product",
+                    page,
+                  )}
+                />
+              )}
             </CampaignAssetArtwork>
           )}
           {footerConfig.showFooterLine !== false && (
-            <span className="brochure-interior-footer-line" />
+            <span
+              className="brochure-interior-footer-line"
+              style={
+                reference ? { color: footerConfig.footerLineColor } : undefined
+              }
+            />
           )}
           {page.showFooterPageNumber && <b>{page.index + 2}</b>}
         </div>
@@ -3958,6 +3958,11 @@ function RegularStoresPage({
     <BrochureFormatFrame campaign={campaign} kind="stores">
       <section
         className={`brochure-page brochure-stores ${isOctoberBrochure(campaign) ? "brochure-october" : ""} ${black ? "brochure-black-friday stores-black-reference" : ""} stores-reference-page ${isReferenceStoresDesign(campaign) ? "stores-brand-reference" : ""} stores-element-canvas has-background-readability ${readability.needsSurface ? "needs-contrast-surfaces" : ""} ${light ? "custom-light stores-gray" : "stores-blue"}`}
+        data-drilonin-design={
+          driloninDesign(campaign)
+            ? campaign.brochureReferenceDesign
+            : undefined
+        }
         data-brand-logo-mode={brandLogoRenderMode(campaign)}
         data-smart-appearance={
           hasPageAppearance(campaign, "stores") ? "true" : undefined
@@ -4001,7 +4006,11 @@ function RegularStoresPage({
         >
           <span
             className="stores-heading-ribbon"
-            style={{ background: campaign.storesHeadingRibbonColor || (light ? "#0b80bb" : "#ffffff") }}
+            style={{
+              background:
+                campaign.storesHeadingRibbonColor ||
+                (light ? "#0b80bb" : "#ffffff"),
+            }}
           />
         </StoresElement>
         <StoresElement

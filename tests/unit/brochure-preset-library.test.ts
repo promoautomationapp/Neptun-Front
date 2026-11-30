@@ -13,6 +13,13 @@ import {
   applyPresetToSettings,
 } from "../../src/features/brochure/brochurePresets";
 import { resolvedSavingsMode } from "../../src/features/settings/savingsPolicy";
+import { driloninDesign } from "../../src/features/brochure/driloninPresets";
+import {
+  coverProducts,
+  splitPages,
+} from "../../src/features/brochure/campaignPages";
+import { brochurePageCount } from "../../src/features/brochure/storesSelection";
+import { layoutCapacity } from "../../src/features/brochure/brochureLayout";
 import { coverProductPlacement } from "../../src/features/brochure/coverElements";
 
 describe("independent brochure preset snapshots", () => {
@@ -136,6 +143,9 @@ describe("independent brochure preset snapshots", () => {
       "neptun-october",
       "neptun-black-friday",
       "neptun-black-collection",
+      "neptun-broshura-online",
+      "neptun-broshuramujore-shtator",
+      "neptun-broshura-bg-gusht",
     ]);
     expect(presets[0]!.design).toMatchObject({
       layout: "feature3",
@@ -190,7 +200,6 @@ describe("independent brochure preset snapshots", () => {
   it("applies the below €30 rule in every ready design without replacing explicit preset or product choices", () => {
     const settings = resolveSettings(null);
     const presets = availableBrochurePresets(settings);
-    expect(presets).toHaveLength(7);
     for (const preset of presets) {
       const campaign: Campaign = { id: preset.id, name: "Offer", products: [] };
       applyBrochurePreset(campaign, preset);
@@ -422,4 +431,83 @@ it("captures minimal independent stores and rejects recursive workspace data in 
   expect(target.stores).toEqual(settings.stores);
   target.stores[0]!.name = "Changed copy";
   expect(design.design.storesSnapshot?.stores[0]?.name).toBe("Own store");
+});
+
+describe("Drilonin brochure presets", () => {
+  it.each([
+    [
+      "Broshura Online",
+      "neptun1080x1350",
+      "current",
+      2,
+      6,
+      false,
+      false,
+    ],
+    ["Broshura mujore", "a3", "current", 3, 11, true, false],
+    ["Broshura BG", "neptun1080x1350", "card", 2, 31, true, true],
+  ] as const)(
+    "renders and saves %s with its reference page plan",
+    (name, format, style, coverCount, total, stores, back) => {
+      const settings = resolveSettings(null);
+      const preset = availableBrochurePresets(settings).find(
+        (item) => item.name === name,
+      )!;
+      const source = driloninDesign(preset.design)!;
+      const products = [
+        ...Array.from({ length: coverCount }, () => 1),
+        ...source.pages.flatMap(({ layout }, index) =>
+          Array.from({ length: layoutCapacity(layout) }, () => index + 2),
+        ),
+      ].map((brochurePage, index) => ({
+        code: String(index),
+        name: `Sample ${index}`,
+        brochurePage,
+        regular: 349.99,
+        sale: 279.99,
+      }));
+      const campaign: Campaign = {
+        id: "reference-campaign",
+        name: "Reference campaign",
+        startDate: "2026-12-03",
+        endDate: "2026-12-05",
+        products: structuredClone(products),
+      };
+      applyBrochurePreset(campaign, preset);
+
+      expect(campaign).toMatchObject({
+        brochureFormat: format,
+        offerStyle: style,
+        includeStoresPage: stores,
+        includeBackCover: back,
+      });
+      expect(campaign.products).toEqual(products);
+      expect(coverProducts(campaign)).toHaveLength(coverCount);
+      const pages = splitPages(campaign);
+      expect(pages.map((page) => page.layout)).toEqual(
+        source.pages.map(({ layout }) => layout),
+      );
+      expect(brochurePageCount(campaign, pages.length)).toBe(total);
+      expect(
+        campaign.pageArtworks?.cover?.some((layer) =>
+          layer.text?.includes("3 – 5 dhjetor"),
+        ),
+      ).toBe(true);
+      expect(
+        campaignSchema.parse(JSON.parse(JSON.stringify(campaign))).pageArtworks,
+      ).toEqual(campaign.pageArtworks);
+      expect(
+        workspaceSettingsSchema.parse({
+          ...settings,
+          defaultBrochurePresetId: preset.id,
+        }).defaultBrochurePresetId,
+      ).toBe(preset.id);
+      expect(
+        workspaceSettingsSchema.parse({
+          ...settings,
+          brochurePresets: [preset],
+        }).brochurePresets[0]!.design,
+      ).toEqual(preset.design);
+    },
+  );
 });

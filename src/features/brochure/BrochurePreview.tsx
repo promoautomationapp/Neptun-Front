@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { Campaign, Settings } from "../../domain/models";
 import { CoverPage, ProductPage, StoresPage, splitPages } from "./Brochure";
-import { includesStoresPage } from "./storesSelection";
+import { BackCoverPage } from "./BackCoverPage";
+import { includesBackCover, includesStoresPage } from "./storesSelection";
 import { t } from "./i18n";
 import { resolveBrochureFormat } from "./brochureFormat";
 import { BrochurePagination, revealPageThumbnail } from "./BrochurePagination";
@@ -26,22 +27,31 @@ export function BrochurePreview({
   const dialog = useRef<HTMLDialogElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const pages = splitPages(campaign);
-  const last = pages.length - (includesStoresPage(campaign) ? 0 : 1);
-  const current = Math.max(-1, Math.min(last, selected));
-  const count = last + 2;
-  const title = (index: number) =>
-    index === -1
-      ? t("Cover")
-      : index === pages.length
-        ? t("Stores & details")
-        : `${t("Page")} ${index + 2}`;
-  const navigationPages = Array.from({ length: count }, (_, i) => ({
-    index: i - 1,
-    label: title(i - 1),
-  }));
+  const backIndex = pages.length + 1;
+  const navigationPages = [
+    { index: -1, label: t("Cover") },
+    ...pages.map((page) => ({
+      index: page.index,
+      label: `${t("Page")} ${page.index + 2}`,
+    })),
+    ...(includesStoresPage(campaign)
+      ? [{ index: pages.length, label: t("Stores & details") }]
+      : []),
+    ...(includesBackCover(campaign)
+      ? [{ index: backIndex, label: t("Back cover") }]
+      : []),
+  ];
+  const currentPage =
+    navigationPages.filter(({ index }) => index <= selected).at(-1) ||
+    navigationPages[0]!;
+  const current = currentPage.index;
+  const position = navigationPages.indexOf(currentPage);
+  const count = navigationPages.length;
   const renderPage = (index: number) =>
     index === -1 ? (
       <CoverPage campaign={campaign} />
+    ) : index === backIndex ? (
+      <BackCoverPage campaign={campaign} />
     ) : index === pages.length ? (
       <StoresPage campaign={campaign} settings={settings} />
     ) : (
@@ -93,19 +103,19 @@ export function BrochurePreview({
           return;
         if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
           event.preventDefault();
-          onSelect(
+          const next =
             event.key === "Home"
-              ? -1
+              ? 0
               : event.key === "End"
-                ? last
+                ? count - 1
                 : Math.max(
-                    -1,
+                    0,
                     Math.min(
-                      last,
-                      current + (event.key === "ArrowLeft" ? -1 : 1),
+                      count - 1,
+                      position + (event.key === "ArrowLeft" ? -1 : 1),
                     ),
-                  ),
-          );
+                  );
+          onSelect(navigationPages[next]!.index);
         }
       }}
     >
@@ -129,7 +139,7 @@ export function BrochurePreview({
               title={t("Download brochure")}
               onClick={() => {
                 onClose();
-                onExport(current + 1);
+                onExport(position);
               }}
             >
               <span aria-hidden="true">↓</span>
@@ -158,11 +168,11 @@ export function BrochurePreview({
           aria-label={t("Brochure pages")}
           ref={strip}
         >
-          {Array.from({ length: count }, (_, i) => i - 1).map((index) => (
+          {navigationPages.map(({ index, label }, number) => (
             <button
               key={index}
               type="button"
-              aria-label={title(index)}
+              aria-label={label}
               aria-current={current === index ? "page" : undefined}
               onClick={() => onSelect(index)}
             >
@@ -174,7 +184,7 @@ export function BrochurePreview({
                 {renderPage(index)}
               </span>
               <span>
-                {String(index + 2).padStart(2, "0")} · {title(index)}
+                {String(number + 1).padStart(2, "0")} · {label}
               </span>
             </button>
           ))}

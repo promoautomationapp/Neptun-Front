@@ -1,0 +1,202 @@
+import type {
+  Artwork,
+  Box,
+  BrochurePresetDefinition,
+  Campaign,
+  Gradient,
+} from "../../domain/models";
+import { productDesignSchema } from "../settings/settings.schema";
+import { formatDates } from "./brochureDates";
+import source from "./driloninPresets.json";
+
+interface DriloninPageDesign {
+  layout: string;
+  top: number;
+  bottom: number;
+  backgroundImage?: string;
+}
+
+interface DriloninDesign {
+  name: string;
+  thumbnail: string;
+  backThumbnail?: string;
+  backColor?: string;
+  coverColor: string;
+  coverBackground?: string;
+  coverGradient?: Gradient;
+  productColor: string;
+  productBackground?: string;
+  storesColor?: string;
+  storesBackground?: string;
+  coverSlots: Box[];
+  pages: DriloninPageDesign[];
+  pageArtworks: Record<string, Artwork[]>;
+  storesElementPlacements?: Record<string, Box>;
+  storesHeadingRibbonColor?: string;
+  storesHeadingTextColor?: string;
+  storesHeadingFontSize?: number;
+}
+
+const designs = source as Record<keyof typeof source, DriloninDesign>;
+const editions = [
+  {
+    key: "eday",
+    id: "neptun-broshura-online",
+    description: "E-day · two cover offers · 1080 × 1350",
+  },
+  {
+    key: "shtator",
+    id: "neptun-broshuramujore-shtator",
+    description: "Autumn · 3–2–3 TV pages · A3",
+  },
+  {
+    key: "gusht",
+    id: "neptun-broshura-bg-gusht",
+    description: "UUU · light interiors · 1080 × 1350",
+  },
+] as const;
+
+function editionKey(campaign: Partial<Campaign>) {
+  return editions.find(
+    ({ key }) => campaign.brochureReferenceDesign === `drilonin-${key}`,
+  )?.key;
+}
+
+export function driloninDesign(campaign: Partial<Campaign>) {
+  const key = editionKey(campaign);
+  return key ? designs[key] : undefined;
+}
+
+export function driloninCoverPhoto(campaign: Partial<Campaign>) {
+  return campaign.pageArtworks?.cover?.find(
+    (artwork) =>
+      artwork.id === `${campaign.brochureReferenceDesign}-cover-photo`,
+  );
+}
+
+export function isDriloninArtwork(artwork: Artwork) {
+  return artwork.id.startsWith("drilonin-");
+}
+
+/** Campaign dates are copied into the editable source layers when applying a design. */
+export function setDriloninValidity(campaign: Campaign) {
+  if (!driloninDesign(campaign) || !campaign.startDate) return;
+  const dates = formatDates(
+    campaign.startDate,
+    campaign.endDate || campaign.startDate,
+    false,
+    true,
+  );
+  for (const layers of Object.values(campaign.pageArtworks || {})) {
+    for (const layer of layers) {
+      if (layer.referenceSource !== "campaign-validity") continue;
+      const prefix =
+        campaign.brochureReferenceDesign === "drilonin-eday"
+          ? "Vetëm më "
+          : campaign.brochureReferenceDesign === "drilonin-gusht"
+            ? "Vlen "
+            : "";
+      layer.text = prefix + dates;
+      if (layer.textRuns?.[1]) layer.textRuns[1].text = dates;
+      delete layer.referenceSource;
+    }
+  }
+}
+
+export const driloninBrochurePresets: (BrochurePresetDefinition & {
+  builtin: true;
+  description: string;
+})[] = editions.map(({ key, id, description }) => {
+  const source = designs[key];
+  const large = key === "shtator";
+  const card = key === "gusht";
+  const photo = { automaticTvSizing: true };
+  const productDesign = productDesignSchema.parse({
+    photo,
+    typography: { font: large ? "TSTAR" : "SkolaSans" },
+    details: { placement: "bottom", fill: large ? "filled" : "outline" },
+    grid: {
+      mode: "custom",
+      horizontal: large ? 1.7 : 2.1,
+      vertical: large ? 1.5 : 2,
+      content: 0.9,
+    },
+  });
+  const coverInk = key === "eday" ? "#174276" : "#ffffff";
+  const productInk = large ? "#ffffff" : key === "eday" ? "#174276" : "#231f20";
+  const priceStyle = card ? "card" : "current";
+  return {
+    id,
+    name: source.name,
+    description,
+    builtin: true,
+    design: {
+      brochureReferenceDesign: `drilonin-${key}`,
+      brochureVisualStyle: "current",
+      brochureFormat: large ? "a3" : "neptun1080x1350",
+      coverTemplate: "blueClean",
+      coverProductLayout: large ? "hero" : "pair",
+      coverBackgroundColor: source.coverColor,
+      coverBackgroundImage: source.coverBackground || "",
+      coverBackgroundGradient: source.coverGradient || null,
+      productBackgroundColor: source.productColor,
+      productBackgroundImage: source.productBackground || "",
+      productBackgroundGradient: null,
+      storesBackgroundColor: source.storesColor || source.productColor,
+      storesBackgroundImage: source.storesBackground || "",
+      storesBackgroundGradient: null,
+      layout: large ? "grid9" : "duo4",
+      autoProductLayout: true,
+      productDesign,
+      offerStyle: priceStyle,
+      showCoverLogo: false,
+      showCoverHeadline: false,
+      showCoverMessage: false,
+      showCoverBand: false,
+      showCoverGradient: false,
+      brochureFooter: { style: "reference", visible: false },
+      includeBackCover: Boolean(source.backThumbnail),
+      ...(source.backColor
+        ? {
+            backBackgroundColor: source.backColor,
+            backBackgroundGradient: source.coverGradient || null,
+            backBackgroundImage: "",
+          }
+        : {}),
+      brandAssets: {
+        storesHajde: `/brochure-presets/october/hajde${large ? "-white" : ""}.svg`,
+        balfin: `/brochure-presets/october/balfin${large ? "-white" : ""}.svg`,
+        service: `/brochure-presets/october/service${large ? "-white" : ""}.svg`,
+      },
+      includeStoresPage: key !== "eday",
+      includeStoresFooter: false,
+      showOnlineStore: true,
+      showInteriorFooter: !large,
+      showFooterPageNumber: !large,
+      pageDecorationDefaults: {
+        showHeader: false,
+        showOnlineLogo: false,
+        showFooterLine: !large,
+        showFooterLogo: !large,
+        footerLineColor: "#174276",
+      },
+      pageAppearances: {
+        cover: { priceStyle, textColor: coverInk, brandColor: coverInk },
+        product: {
+          priceStyle,
+          textColor: productInk,
+          brandColor: large ? "#ffffff" : "#174276",
+        },
+      },
+      pageArtworks: source.pageArtworks,
+      ...(source.storesElementPlacements
+        ? {
+            storesElementPlacements: source.storesElementPlacements,
+            storesHeadingFontSize: source.storesHeadingFontSize,
+            storesHeadingRibbonColor: source.storesHeadingRibbonColor,
+            storesHeadingTextColor: source.storesHeadingTextColor,
+          }
+        : {}),
+    },
+  };
+});

@@ -1,5 +1,6 @@
 import type { Campaign, Product, JsonValue } from "../../domain/models";
-import { productPageChunk } from "./brochureLayout";
+import { productPageChunk, productPageLayout } from "./brochureLayout";
+import { driloninDesign } from "./driloninPresets";
 import {
   brochureColorVariantCampaign,
   materializeCampaignColorVariants,
@@ -35,7 +36,9 @@ export function coverProducts(campaign: Campaign) {
   const october =
     campaign.brochureVisualStyle === "october" ||
     campaign.brochurePresetId === "neptun-october";
-  const limit = october || campaign.showCoverBand === true ? 2 : 3;
+  const limit =
+    driloninDesign(campaign)?.coverSlots.length ??
+    (october || campaign.showCoverBand === true ? 2 : 3);
   if (products.some((product) => Number.isInteger(product.brochurePage)))
     return products.filter((product) => product.brochurePage === 1);
   const chosenCodes = [
@@ -58,11 +61,13 @@ function buildPages(campaign: Campaign) {
   // Older snapshots inherited the former footer default. In the featured
   // collection, a page-level choice is the explicit opt-in to restore it.
   const featuredCollection = isFeaturedProductCollection(campaign);
+  const reference = driloninDesign(campaign);
   const preserveAssignedComposition =
     campaign.brochurePresetId === "neptun-black-friday" ||
     campaign.brochureReferenceDesign === "black-friday" ||
     campaign.brochurePresetId === "neptun-black-collection" ||
-    campaign.brochureReferenceDesign === "black-collection";
+    campaign.brochureReferenceDesign === "black-collection" ||
+    Boolean(reference);
   const appendPage = (
     products: Product[],
     layout: string,
@@ -71,14 +76,26 @@ function buildPages(campaign: Campaign) {
   ) => {
     const index = pages.length;
     const config = campaign.pages?.[sourceIndex] || {};
+    const referencePage = reference?.pages[sourceIndex];
+    const useSourceBackground =
+      !config.backgroundColor &&
+      !config.backgroundGradient &&
+      config.backgroundImage === undefined &&
+      campaign.productBackgroundImage === reference?.productBackground;
     sourceIndexes.push(sourceIndex);
     pages.push({
       index,
-      layout: products.length === 2 && !config.layout ? "pair2" : layout,
+      layout:
+        products.length === 2 && !config.layout && !referencePage
+          ? "pair2"
+          : layout,
       image: config.image || "",
       backgroundColor: config.backgroundColor || "",
       backgroundGradient: config.backgroundGradient || null,
-      backgroundImage: config.backgroundImage || "",
+      backgroundImage:
+        config.backgroundImage ||
+        (useSourceBackground ? referencePage?.backgroundImage : "") ||
+        "",
       showFooter:
         config.showFooter ??
         (featuredCollection ? false : (campaign.showInteriorFooter ?? false)),
@@ -166,15 +183,17 @@ function buildPages(campaign: Campaign) {
         appendPage(
           products,
           campaign.pages?.[number - 2]?.layout ||
-            (preserveAssignedComposition
-              ? products.length <= 2
-                ? "pair2"
-                : products.length <= 4
-                  ? "duo4"
-                  : products.length <= 6
-                    ? "grid6portrait"
-                    : fallback
-              : campaign.layout || fallback),
+            (reference
+              ? productPageLayout(campaign, products, number - 2)
+              : preserveAssignedComposition
+                ? products.length <= 2
+                  ? "pair2"
+                  : products.length <= 4
+                    ? "duo4"
+                    : products.length <= 6
+                      ? "grid6portrait"
+                      : fallback
+                : campaign.layout || fallback),
           `Page ${number}`,
           number - 2,
         );

@@ -5,6 +5,10 @@ import type {
   Settings,
 } from "../../domain/models";
 import { Modal } from "../../components/Modal";
+import { BackCoverPage } from "./BackCoverPage";
+import { driloninDesign } from "./driloninPresets";
+import { layoutCapacity } from "./brochureLayout";
+import { includesBackCover } from "./storesSelection";
 import { CoverPage, ProductPage, StoresPage } from "./Brochure";
 import { splitPages } from "./campaignPages";
 import { resolveBrochureFormat } from "./brochureFormat";
@@ -33,6 +37,16 @@ export function PresetThumbnail({
   preset: BrochurePresetDefinition;
 }) {
   const d = preset.design;
+  const reference = driloninDesign(d);
+  if (reference)
+    return (
+      <img
+        className="cs-preset-reference-image"
+        src={reference.thumbnail}
+        alt=""
+        loading="lazy"
+      />
+    );
   if (isBlackFridayBrochure({ ...d, brochurePresetId: preset.id })) {
     const clean = isBlackCollectionBrochure({
       ...d,
@@ -229,12 +243,41 @@ export function BrochurePresetPreview({
   onClose: () => void;
   onUse?: (preset: BrochurePreset) => void;
 }) {
-  const [page, setPage] = useState<"cover" | "products" | "stores">("cover");
+  const [page, setPage] = useState<"cover" | "products" | "stores" | "back">(
+    "cover",
+  );
+  const [productPageIndex, setProductPageIndex] = useState(0);
   const [personChoice, setPersonChoice] = useState(false);
   const resolved = resolveSettings(settings);
   const campaign: Campaign = settingsPreviewCampaign(resolved);
   applyBrochurePreset(campaign, preset);
+  const reference = driloninDesign(campaign);
+  if (reference) {
+    const samples = campaign.products;
+    campaign.products = [
+      ...samples.slice(0, reference.coverSlots.length).map((product) => ({
+        ...product,
+        brochurePage: 1,
+      })),
+      ...reference.pages.flatMap(({ layout }, index) =>
+        Array.from({ length: layoutCapacity(layout) }, (_, position) => ({
+          ...samples[position % samples.length]!,
+          code: `PREVIEW-${index + 2}-${position + 1}`,
+          brochurePage: index + 2,
+        })),
+      ),
+    ];
+  }
+  const pages = splitPages(campaign);
   const format = resolveBrochureFormat(campaign);
+  const tabs = [
+    { value: "cover", label: "Cover" },
+    { value: "products", label: "Product page" },
+    { value: "stores", label: "Stores page" },
+    ...(includesBackCover(campaign)
+      ? [{ value: "back", label: "Back cover" } as const]
+      : []),
+  ] as const;
   if (personChoice)
     return (
       <BlackFridayPersonChoice
@@ -258,22 +301,32 @@ export function BrochurePresetPreview({
         role="group"
         aria-label={t("Preview page")}
       >
-        {(["cover", "products", "stores"] as const).map((value) => (
+        {tabs.map(({ value, label }) => (
           <button
             key={value}
             type="button"
             aria-pressed={page === value}
             onClick={() => setPage(value)}
           >
-            {t(
-              value === "cover"
-                ? "Cover"
-                : value === "products"
-                  ? "Product page"
-                  : "Stores page",
-            )}
+            {t(label)}
           </button>
         ))}
+        {reference && page === "products" && (
+          <select
+            aria-label={t("Product page")}
+            value={productPageIndex}
+            onChange={(event) =>
+              setProductPageIndex(Number(event.target.value))
+            }
+          >
+            {pages.map(({ index, layout }) => (
+              <option key={index} value={index}>
+                {t("Page")} {index + 2} · {layoutCapacity(layout)}{" "}
+                {t("products")}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
       <div className="cs-preset-preview-paper">
         <PreviewPaper ratio={format.ratio} aspectRatio={format.aspectRatio}>
@@ -281,13 +334,15 @@ export function BrochurePresetPreview({
             <CoverPage campaign={campaign} settings={resolved} />
           ) : page === "stores" ? (
             <StoresPage campaign={campaign} settings={resolved} />
-          ) : (
+          ) : page === "back" ? (
+            <BackCoverPage campaign={campaign} />
+          ) : pages[productPageIndex] ? (
             <ProductPage
               campaign={campaign}
               settings={resolved}
-              page={splitPages(campaign)[0]!}
+              page={pages[productPageIndex]!}
             />
-          )}
+          ) : null}
         </PreviewPaper>
       </div>
       <p className="cs-preset-preview-note">

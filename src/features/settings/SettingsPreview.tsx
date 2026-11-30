@@ -10,6 +10,7 @@ import { workspaceSettingsSchema } from "./settings.schema";
 import { campaignDefaults, defaultCampaignType } from "./campaign-defaults";
 import { CoverPage, ProductPage, StoresPage } from "../brochure/Brochure";
 import { resolveBrochureFormat } from "../brochure/brochureFormat";
+import { driloninDesign } from "../brochure/driloninPresets";
 import { splitPages } from "../brochure/campaignPages";
 import { productCategoryPath } from "./categoryHierarchy";
 import { Modal } from "../brochure/Modals";
@@ -138,8 +139,14 @@ export function SettingsPreview({
       preset.id ===
       (comparison === "saved" ? initial.defaultBrochurePresetId : presetId),
   );
-  if (selected && tab === "presets") applyBrochurePreset(campaign, selected);
-  else if (selected) {
+  if (selected && tab === "presets") {
+    applyBrochurePreset(campaign, selected);
+    const reference = driloninDesign(campaign);
+    if (reference)
+      campaign.coverProductCodes = campaign.products
+        .slice(0, reference.coverSlots.length)
+        .map((product) => String(product.code));
+  } else if (selected) {
     campaign.brochurePresetId = selected.id;
     campaign.brochureVisualStyle = selected.design.brochureVisualStyle;
     campaign.tagline = selected.design.tagline ?? campaign.tagline;

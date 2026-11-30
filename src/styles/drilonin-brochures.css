@@ -1,0 +1,93 @@
+.brochure-interior.layout-banner10 > .brochure-products {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.brochure-interior.layout-banner10:not(.custom-card-layout)
+  > .brochure-products
+  > :first-child {
+  grid-column: 3 / 4;
+  grid-row: 1;
+}
+.brochure-interior[data-drilonin-design] > .brochure-interior-brand-footer {
+  left: 2.8%;
+  right: 3.2%;
+  bottom: 2.15%;
+  height: 3%;
+  color: #174276;
+}
+.brochure-interior[data-drilonin-design]
+  > .brochure-interior-brand-footer
+  .neptun-wordmark {
+  width: 15cqw;
+}
+.brochure-stores[data-drilonin-design="drilonin-shtator"] .store-spot {
+  background: transparent;
+  color: #fff;
+}
+.brochure-stores[data-drilonin-design="drilonin-gusht"] .store-spot {
+  background: #cfcfcf;
+  color: #174276;
+}
+.brochure-page.brochure-back-cover {
+  isolation: isolate;
+  background: transparent;
+}
+
+@font-face {
+  font-family: "Gotham";
+  src: url("/brochure-presets/drilonin/fonts/Gotham-Medium.otf")
+    format("opentype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Gotham";
+  src: url("/brochure-presets/drilonin/fonts/GothamMediumItalic.ttf")
+    format("truetype");
+  font-style: italic;
+  font-weight: 500;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "SkolaSans";
+  src: url("/brochure-presets/drilonin/fonts/SkolaSans-Light.otf")
+    format("opentype");
+  font-style: normal;
+  font-weight: 300;
+  font-display: block;
+}
+
+.brochure-interior.layout-banner10:not(.custom-card-layout)
+  > .brochure-products::before {
+  content: "";
+  grid-area: 1 / 1 / 2 / 3;
+  pointer-events: none;
+}
+
+.brochure-interior[data-drilonin-design] .drilonin-footer-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.brochure-page.brochure-stores[data-drilonin-design="drilonin-shtator"]
+  .store-spot {
+  background: transparent;
+  box-shadow: none;
+}
+
+.brochure-page.brochure-stores[data-drilonin-design="drilonin-shtator"]
+  :is(.stores-disclaimer, .stores-service, .stores-social) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.brochure-page:is(
+    [data-drilonin-design="drilonin-eday"],
+    [data-drilonin-design="drilonin-gusht"]
+  )
+  [data-product-name="true"] {
+  font-weight: 300;
+}

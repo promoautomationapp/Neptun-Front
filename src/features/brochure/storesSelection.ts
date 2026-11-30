@@ -50,11 +50,20 @@ export function includesOnlineStore(campaign: Partial<Campaign>) {
   return campaign?.showOnlineStore !== false;
 }
 
+export function includesBackCover(campaign: Partial<Campaign>) {
+  return campaign.includeBackCover === true;
+}
+
 export function brochurePageCount(
   campaign: Partial<Campaign>,
   productPageCount: number,
 ) {
-  return productPageCount + 1 + Number(includesStoresPage(campaign));
+  return (
+    productPageCount +
+    1 +
+    Number(includesStoresPage(campaign)) +
+    Number(includesBackCover(campaign))
+  );
 }
 
 export function includesStoresFooter(campaign: Partial<Campaign>) {
