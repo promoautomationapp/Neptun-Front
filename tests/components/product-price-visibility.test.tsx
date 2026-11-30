@@ -1,9 +1,10 @@
 import React from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Campaign, Product } from "../../src/domain/models";
 import { ProductPriceEditor } from "../../src/features/brochure/ProductPriceEditor";
 import { setLanguage } from "../../src/features/brochure/i18n";
+import * as images from "../../src/features/brochure/utils";
 
 const product: Product = {
   code: "TV-1",
@@ -20,16 +21,17 @@ const campaign: Campaign = {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   setLanguage("sq");
 });
 
-function openEditor(item: Product) {
+function openEditor(item: Product, offerStyle = "current") {
   const save = vi.fn();
   const close = vi.fn();
   const view = render(
     <ProductPriceEditor
       product={item}
-      campaign={campaign}
+      campaign={{ ...campaign, offerStyle }}
       onSave={save}
       onClose={close}
     />,
@@ -152,3 +154,48 @@ it("saves and resets badge colors while preserving its manual position and visib
     positioned.brochureContentPlacement!.saving,
   );
 });
+
+it.each(["current", "card"])(
+  "uploads and removes custom artwork while preserving the savings and colors for %s offers",
+  async (offerStyle) => {
+    setLanguage("en");
+    const image = "/api/assets/7bb669e9-25f4-4ea1-9af9-d220259c2806";
+    vi.spyOn(images, "readImage").mockResolvedValue(image);
+    const item = {
+      ...product,
+      savingsBadge: { backgroundColor: "#ffee77", textColor: "#112233" },
+    };
+    const editor = openEditor(item, offerStyle);
+    const file = new File(["image"], "badge.png", { type: "image/png" });
+    fireEvent.change(editor.view.getByLabelText("Upload badge image"), {
+      target: { files: [file] },
+    });
+    const preview = editor.view.getByLabelText("Savings badge preview");
+    await waitFor(() =>
+      expect(preview.querySelector("image")?.getAttribute("href")).toBe(image),
+    );
+    expect(preview.querySelector("path")).toBeNull();
+    expect(preview.textContent).toContain("100€");
+    fireEvent.click(editor.view.getByRole("button", { name: "Save price" }));
+    const changes = editor.save.mock.calls[0]![0];
+    expect(changes).toMatchObject({
+      regular: product.regular,
+      sale: product.sale,
+      savingsBadge: { ...item.savingsBadge, image },
+    });
+    editor.view.unmount();
+    const reopened = openEditor({ ...item, ...changes }, offerStyle);
+    fireEvent.click(
+      reopened.view.getByRole("button", { name: "Restore badge shape" }),
+    );
+    expect(
+      reopened.view
+        .getByLabelText("Savings badge preview")
+        .querySelector("image"),
+    ).toBeNull();
+    fireEvent.click(reopened.view.getByRole("button", { name: "Save price" }));
+    expect(reopened.save.mock.calls[0]![0].savingsBadge).toEqual(
+      item.savingsBadge,
+    );
+  },
+);

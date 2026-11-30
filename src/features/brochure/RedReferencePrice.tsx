@@ -18,7 +18,7 @@ import {
 } from "./redPriceModel";
 import type { RedPriceRun } from "./redPriceModel";
 import "../../styles/red-reference-price.css";
-import { savingsBadgeColors } from "./savingsBadgeAppearance";
+import { savingsBadgeColors, savingsBadgeImage } from "./savingsBadgeAppearance";
 import { productInstallmentAmount } from "./productInstallment";
 
 const blue = "#1c4075";
@@ -281,6 +281,7 @@ export function SavingsCircleArtwork({
     return null;
   const circle = parts.savingCircle;
   const colors = savingsBadgeColors(product);
+  const image = savingsBadgeImage(product);
   // Scale the circle and its typography together inside the saved outer frame.
   // This keeps every manual position, resize and grouped-offer anchor intact.
   // Reference circles were already 90% of the source artwork; reduce that
@@ -318,7 +319,17 @@ export function SavingsCircleArtwork({
       viewBox={`${frameLeft} ${frameTop} ${frameWidth} ${frameHeight}`}
       aria-hidden="true"
     >
-      <path d={circle.path} fill={colors.backgroundColor || "#fff"} />
+      {image ? (
+        <image
+          href={image}
+          x={circle.x}
+          y={circle.y}
+          width={circle.width}
+          height={circle.height}
+        />
+      ) : (
+        <path d={circle.path} fill={colors.backgroundColor || "#fff"} />
+      )}
       <g
         fill={
           colors.textColor ||

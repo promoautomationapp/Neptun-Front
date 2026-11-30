@@ -1,6 +1,6 @@
 import React from "react";
 import type { Product } from "../../domain/models";
-import { savingsBadgeColors } from "./savingsBadgeAppearance";
+import { savingsBadgeColors, savingsBadgeImage } from "./savingsBadgeAppearance";
 import geometry from "./priceCardGeometry.json";
 import { productInstallmentAmount } from "./productInstallment";
 import {
@@ -93,6 +93,84 @@ function PriceText({ value, part, sale = false }: PriceTextProps) {
   );
 }
 
+function priceCardSource(product: Product) {
+  return artworkPrice(product.sale).cents
+    ? artworkPrice(product.regular).cents
+      ? geometry.decimal
+      : geometry.fiftyPercent
+    : geometry.iphone;
+}
+
+export function ReferenceSavingArtwork({
+  product,
+  savingMode = "amount",
+}: Pick<ReferencePriceCardProps, "product" | "savingMode">) {
+  const saving = artworkSaving(
+    product.regular,
+    product.sale,
+    savingMode,
+    product.brochureSavings,
+  );
+  if (!saving) return null;
+  const { parts } = priceCardSource(product);
+  const tab = parts.savingTab.bounds;
+  const tabWidth = width(tab);
+  const tabHeight = -bound(tab, 1);
+  const colors = savingsBadgeColors(product);
+  const image = savingsBadgeImage(product);
+  return (
+    <svg
+      viewBox={`${tab[0]} ${tab[1]} ${tabWidth} ${tabHeight}`}
+      aria-hidden="true"
+    >
+      {image ? (
+        <image
+          href={image}
+          x={tab[0]}
+          y={tab[1]}
+          width={tabWidth}
+          height={tabHeight}
+        />
+      ) : (
+        <path
+          d={parts.savingTab.path}
+          fill={colors.backgroundColor || "var(--brochure-price-blue, #243a6a)"}
+        />
+      )}
+      <text
+        x={center(parts.savingLabel.bounds)}
+        y={parts.savingLabel.baseline}
+        textAnchor="middle"
+        fill={colors.textColor || "#fff"}
+        fontWeight={700}
+        fontSize={fittedArtworkFont(
+          saving.label,
+          parts.savingLabel.pointSize,
+          tabWidth - 7,
+          "bold",
+        )}
+      >
+        {saving.label}
+      </text>
+      <text
+        x={center(parts.savingNumber.bounds)}
+        y={parts.savingNumber.baseline}
+        textAnchor="middle"
+        fill={colors.textColor || "#fff"}
+        fontWeight={700}
+        fontSize={fittedArtworkFont(
+          saving.text,
+          parts.savingNumber.pointSize,
+          tabWidth - 3,
+          "bold",
+        )}
+      >
+        {saving.text}
+      </text>
+    </svg>
+  );
+}
+
 export function ReferencePriceCard({
   product,
   installments = 12,
@@ -105,11 +183,7 @@ export function ReferencePriceCard({
   showInstallments = true,
   logo = "",
 }: ReferencePriceCardProps) {
-  const source = artworkPrice(product.sale).cents
-    ? artworkPrice(product.regular).cents
-      ? geometry.decimal
-      : geometry.fiftyPercent
-    : geometry.iphone;
+  const source = priceCardSource(product);
   const { parts } = source;
   const saving = artworkSaving(
     product.regular,
@@ -125,7 +199,6 @@ export function ReferencePriceCard({
   const shadowId = `price-shadow-${React.useId().replace(/:/g, "")}`;
   const label = `${showRegular ? `Çmimi i rregullt: ${artworkPrice(product.regular).text} €. ` : ""}Çmimi haPPy: ${artworkPrice(product.sale).text} €. ${monthly}`;
   const tab = parts.savingTab.bounds;
-  const savingColors = savingsBadgeColors(product);
   return (
     <>
       {showSaving &&
@@ -175,48 +248,7 @@ export function ReferencePriceCard({
             }
           >
             {savingControls}
-            <svg
-              viewBox={`${tab[0]} ${tab[1]} ${width(tab)} ${-bound(tab, 1)}`}
-              aria-hidden="true"
-            >
-              <path
-                d={parts.savingTab.path}
-                fill={
-                  savingColors.backgroundColor ||
-                  "var(--brochure-price-blue, #243a6a)"
-                }
-              />
-              <text
-                x={center(parts.savingLabel.bounds)}
-                y={parts.savingLabel.baseline}
-                textAnchor="middle"
-                fill={savingColors.textColor || "#fff"}
-                fontWeight={700}
-                fontSize={fittedArtworkFont(
-                  saving.label,
-                  parts.savingLabel.pointSize,
-                  width(tab) - 7,
-                  "bold",
-                )}
-              >
-                {saving.label}
-              </text>
-              <text
-                x={center(parts.savingNumber.bounds)}
-                y={parts.savingNumber.baseline}
-                textAnchor="middle"
-                fill={savingColors.textColor || "#fff"}
-                fontWeight={700}
-                fontSize={fittedArtworkFont(
-                  saving.text,
-                  parts.savingNumber.pointSize,
-                  width(tab) - 3,
-                  "bold",
-                )}
-              >
-                {saving.text}
-              </text>
-            </svg>
+            <ReferenceSavingArtwork product={product} savingMode={savingMode} />
           </span>
         )}
       <svg

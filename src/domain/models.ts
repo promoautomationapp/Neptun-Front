@@ -430,7 +430,11 @@ export interface Product {
   brochureOrder?: number;
   brochureCardSize?: { width: number; height: number };
   brochureContentPlacement?: Record<string, Placement>;
-  savingsBadge?: { backgroundColor?: string; textColor?: string };
+  savingsBadge?: {
+    backgroundColor?: string;
+    textColor?: string;
+    image?: string;
+  };
   bundlePanelColor?: string;
   bundleMemberDetails?: Record<string, string>;
   setSourceRows?: number[];

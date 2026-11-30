@@ -1,5 +1,6 @@
 import { ColorField } from "./ColorField";
 import React, { useState } from "react";
+import { FileUpload } from "../../components/FileUpload";
 import type { Product, Campaign } from "../../domain/models";
 import { installmentCount, money } from "./Brochure";
 import { Button, Field, Modal } from "./Modals";
@@ -10,10 +11,12 @@ import {
   savingsBadgeDefaults,
 } from "./savingsBadgeAppearance";
 import { SavingsCircleArtwork } from "./RedReferencePrice";
+import { ReferenceSavingArtwork } from "./ReferencePriceCard";
 import { usesBlueReferencePrice } from "./priceDesign";
 import { isBlackFridayBrochure } from "./blackFridayDesign";
 import { productInstallmentAmount } from "./productInstallment";
 import { artworkSaving } from "./priceCardModel";
+import { readImage } from "./utils";
 import "../../styles/savings-badge-controls.css";
 
 export function ProductPriceEditor({
@@ -50,15 +53,15 @@ export function ProductPriceEditor({
   const [savingsBadge, setSavingsBadge] = useState<Product["savingsBadge"]>(
     product.savingsBadge,
   );
+  const [uploadingBadge, setUploadingBadge] = useState(false);
   const badgeDefaults = savingsBadgeDefaults(campaign, product);
+  const savedColors = savingsBadgeColors({ ...product, savingsBadge });
   const badgeColors = {
-    ...badgeDefaults,
-    ...Object.fromEntries(
-      Object.entries(savingsBadgeColors({ ...product, savingsBadge })).filter(
-        ([, value]) => value,
-      ),
-    ),
+    backgroundColor:
+      savedColors.backgroundColor || badgeDefaults.backgroundColor,
+    textColor: savedColors.textColor || badgeDefaults.textColor,
   };
+  const badgeImage = savingsBadge?.image;
   const [confirmedHigher, setConfirmedHigher] = useState(
     Boolean(product.confirmedAboveRegular),
   );
@@ -89,6 +92,25 @@ export function ProductPriceEditor({
     { ...product, sale: saleAmount },
     installments,
   );
+  const previewProduct = {
+    ...product,
+    regular: regularAmount,
+    sale: saleAmount,
+    savingsBadge: { ...badgeColors, image: badgeImage },
+    brochureContentPlacement: undefined,
+  };
+  async function uploadBadge(file?: File) {
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 12 * 1024 * 1024)
+      throw new Error(t("Choose an image under 12 MB."));
+    setUploadingBadge(true);
+    try {
+      const image = await readImage(file);
+      setSavingsBadge((badge) => ({ ...badge, image }));
+    } finally {
+      setUploadingBadge(false);
+    }
+  }
   return (
     <Modal
       title={t("Edit price and savings")}
@@ -172,28 +194,13 @@ export function ProductPriceEditor({
               aria-label={t("Savings badge preview")}
             >
               {usesBlueReferencePrice(product, campaign) ? (
-                <span
-                  style={{
-                    background: badgeColors.backgroundColor,
-                    color: badgeColors.textColor,
-                  }}
-                >
-                  {t(savingMode === "percentage" ? "Zbritje" : "Kurseni")}
-                  <strong>
-                    {savingMode === "percentage"
-                      ? `${percent}%`
-                      : `${money(saving)}€`}
-                  </strong>
-                </span>
+                <ReferenceSavingArtwork
+                  product={previewProduct}
+                  savingMode={savingMode}
+                />
               ) : (
                 <SavingsCircleArtwork
-                  product={{
-                    ...product,
-                    regular: regularAmount,
-                    sale: saleAmount,
-                    savingsBadge: badgeColors,
-                    brochureContentPlacement: undefined,
-                  }}
+                  product={previewProduct}
                   savingMode={savingMode}
                   variant={
                     isBlackFridayBrochure(campaign) ? "black-friday" : "default"
@@ -206,6 +213,7 @@ export function ProductPriceEditor({
                 compact
                 label={t("Badge background color")}
                 value={badgeColors.backgroundColor}
+                disabled={Boolean(badgeImage)}
                 onChange={(color) =>
                   setSavingsBadge((value) => ({
                     ...value,
@@ -230,10 +238,35 @@ export function ProductPriceEditor({
             <button
               type="button"
               className="cs-savings-reset"
-              onClick={() => setSavingsBadge(undefined)}
+              onClick={() =>
+                setSavingsBadge(badgeImage ? { image: badgeImage } : undefined)
+              }
             >
               {t("Use design colors")}
             </button>
+            <div className="cs-savings-image-actions">
+              <FileUpload
+                accept="image/*"
+                aria-label={t("Upload badge image")}
+                onChange={(event) => uploadBadge(event.currentTarget.files?.[0])}
+              >
+                {t(badgeImage ? "Replace badge image" : "Upload badge image")}
+              </FileUpload>
+              {badgeImage && (
+                <Button
+                  disabled={uploadingBadge}
+                  onClick={() =>
+                    setSavingsBadge((badge) => {
+                      const colors = { ...badge };
+                      delete colors.image;
+                      return Object.keys(colors).length ? colors : undefined;
+                    })
+                  }
+                >
+                  {t("Restore badge shape")}
+                </Button>
+              )}
+            </div>
           </div>
           {!saving && (
             <small>
@@ -263,7 +296,7 @@ export function ProductPriceEditor({
         <Button onClick={onClose}>{t("Cancel")}</Button>
         <Button
           tone="primary"
-          disabled={!valid || (higher && !confirmedHigher)}
+          disabled={uploadingBadge || !valid || (higher && !confirmedHigher)}
           onClick={() => {
             const brochureContentPlacement = {
               ...product.brochureContentPlacement,

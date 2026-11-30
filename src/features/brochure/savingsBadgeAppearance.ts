@@ -1,3 +1,4 @@
+import { resolveAsset } from "../../api/client";
 import type { Campaign, Product } from "../../domain/models";
 import { isBlackFridayBrochure } from "./blackFridayDesign";
 import { usesBlueReferencePrice } from "./priceDesign";
@@ -10,6 +11,11 @@ export function savingsBadgeColors(product: Product) {
     backgroundColor: hex(product.savingsBadge?.backgroundColor),
     textColor: hex(product.savingsBadge?.textColor),
   };
+}
+
+export function savingsBadgeImage(product: Product) {
+  const image = product.savingsBadge?.image;
+  return typeof image === "string" && image ? resolveAsset(image) : "";
 }
 
 export function savingsBadgeDefaults(campaign: Campaign, product: Product) {
