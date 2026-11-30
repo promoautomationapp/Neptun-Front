@@ -16,7 +16,7 @@ import {
 } from "../brochure/brochurePresets";
 import type { BrochurePreset } from "../brochure/brochurePresets";
 import type { WorkspaceSettings } from "./settings.schema";
-import { resolveSettings } from "./settings.schema";
+import { DEFAULT_BROCHURE_PRESET_ID, resolveSettings } from "./settings.schema";
 
 export function BrochurePresetsTab({
   draft,
@@ -231,9 +231,9 @@ export function BrochurePresetsTab({
                     (item) => item.id !== selected.id,
                   );
                   if (next.defaultBrochurePresetId === selected.id)
-                    next.defaultBrochurePresetId = "neptun-current";
+                    next.defaultBrochurePresetId = DEFAULT_BROCHURE_PRESET_ID;
                 });
-                onSelect("neptun-current");
+                onSelect(DEFAULT_BROCHURE_PRESET_ID);
                 setConfirmDelete(false);
                 setMessage(
                   "Design removed from the library. Save settings to keep this change.",

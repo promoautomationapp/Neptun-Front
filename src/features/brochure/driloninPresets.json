@@ -1,7 +1,6 @@
 {
   "eday": {
     "name": "Broshura Online",
-    "thumbnail": "/brochure-presets/drilonin/eday/cover-preview.webp",
     "pageArtworks": {
       "cover": [
         {
@@ -241,6 +240,7 @@
       "product-4": [
         {
           "id": "drilonin-eday-scooter-banner",
+        "hidden": true,
           "type": "image",
           "name": "Scooter lifestyle image",
           "image": "/brochure-presets/drilonin/eday/scooter-banner.webp",
@@ -253,6 +253,7 @@
         },
         {
           "id": "drilonin-eday-cycling-banner",
+        "hidden": true,
           "type": "image",
           "name": "Cycling lifestyle image",
           "image": "/brochure-presets/drilonin/eday/cycling-banner.webp",
@@ -323,11 +324,11 @@
   },
   "shtator": {
     "name": "Broshura mujore",
-    "thumbnail": "/brochure-presets/drilonin/shtator/cover-preview.webp",
     "pageArtworks": {
       "cover": [
         {
           "id": "drilonin-shtator-cover-photo",
+        "hidden": true,
           "type": "image",
           "name": "Autumn living room photograph",
           "image": "/brochure-presets/drilonin/shtator/autumn-lifestyle.webp",
@@ -669,6 +670,7 @@
       "product-4": [
         {
           "id": "drilonin-shtator-electrolux",
+        "hidden": true,
           "type": "image",
           "name": "Electrolux kitchen banner",
           "image": "/brochure-presets/drilonin/shtator/electrolux-banner.webp",
@@ -704,6 +706,7 @@
       "product-7": [
         {
           "id": "drilonin-shtator-tefal-banner",
+        "hidden": true,
           "type": "image",
           "name": "Tefal cookware photograph",
           "image": "/brochure-presets/drilonin/shtator/tefal-banner.webp",
@@ -750,6 +753,7 @@
         },
         {
           "id": "drilonin-shtator-philips-photo",
+        "hidden": true,
           "type": "image",
           "name": "Philips lifestyle photograph",
           "image": "/brochure-presets/drilonin/shtator/philips-banner.webp",
@@ -920,11 +924,11 @@
   },
   "gusht": {
     "name": "Broshura BG",
-    "thumbnail": "/brochure-presets/drilonin/gusht/cover-preview.webp",
     "pageArtworks": {
       "cover": [
         {
           "id": "drilonin-gusht-cover-photo",
+        "hidden": true,
           "type": "image",
           "name": "Outdoor lifestyle photograph",
           "image": "/brochure-presets/drilonin/gusht/cover-photo.webp",
@@ -2309,6 +2313,7 @@
       "back": [
         {
           "id": "drilonin-gusht-back-photo",
+        "hidden": true,
           "type": "image",
           "name": "Laptop lifestyle photograph",
           "image": "/brochure-presets/drilonin/gusht/back-photo.webp",
@@ -2585,7 +2590,6 @@
     "storesHeadingRibbonColor": "#2974b9",
     "storesHeadingTextColor": "#ffffff",
     "storesHeadingFontSize": 3.2,
-    "backThumbnail": "/brochure-presets/drilonin/gusht/back-preview.webp",
     "backColor": "#1b5280"
   }
 }

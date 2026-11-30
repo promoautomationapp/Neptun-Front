@@ -192,6 +192,7 @@ const classicGradient: Partial<Campaign> = {
   showInteriorFooter: true,
 };
 export const builtInBrochurePresets: readonly BrochurePreset[] = [
+  ...driloninBrochurePresets,
   {
     id: "neptun-current",
     name: "Featured Product Collection",
@@ -339,7 +340,6 @@ export const builtInBrochurePresets: readonly BrochurePreset[] = [
       },
     },
   },
-  ...driloninBrochurePresets,
 ];
 
 /** Built-ins can be customized without losing their original reset point. */

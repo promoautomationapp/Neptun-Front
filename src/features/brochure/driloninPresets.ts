@@ -18,8 +18,6 @@ interface DriloninPageDesign {
 
 interface DriloninDesign {
   name: string;
-  thumbnail: string;
-  backThumbnail?: string;
   backColor?: string;
   coverColor: string;
   coverBackground?: string;
@@ -40,14 +38,14 @@ interface DriloninDesign {
 const designs = source as Record<keyof typeof source, DriloninDesign>;
 const editions = [
   {
-    key: "eday",
-    id: "neptun-broshura-online",
-    description: "E-day · two cover offers · 1080 × 1350",
-  },
-  {
     key: "shtator",
     id: "neptun-broshuramujore-shtator",
     description: "Autumn · 3–2–3 TV pages · A3",
+  },
+  {
+    key: "eday",
+    id: "neptun-broshura-online",
+    description: "E-day · two cover offers · 1080 × 1350",
   },
   {
     key: "gusht",
@@ -155,7 +153,7 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
       showCoverBand: false,
       showCoverGradient: false,
       brochureFooter: { style: "reference", visible: false },
-      includeBackCover: Boolean(source.backThumbnail),
+      includeBackCover: Boolean(source.pageArtworks.back?.length),
       ...(source.backColor
         ? {
             backBackgroundColor: source.backColor,

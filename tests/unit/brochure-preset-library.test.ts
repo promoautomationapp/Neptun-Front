@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Campaign } from "../../src/domain/models";
 import { campaignSchema } from "../../src/domain/schemas";
 import {
+  DEFAULT_BROCHURE_PRESET_ID,
   resolveSettings,
   workspaceSettingsSchema,
 } from "../../src/features/settings/settings.schema";
@@ -28,7 +29,7 @@ describe("independent brochure preset snapshots", () => {
     const preset = availableBrochurePresets(settings).find(
       (item) => item.id === "neptun-black-friday",
     )!;
-    expect(settings.defaultBrochurePresetId).toBe("neptun-current");
+    expect(settings.defaultBrochurePresetId).toBe(DEFAULT_BROCHURE_PRESET_ID);
     expect(preset.builtin).toBe(true);
     expect(preset.design).toMatchObject({
       brochureFormat: "a3",
@@ -113,7 +114,9 @@ describe("independent brochure preset snapshots", () => {
     };
     applyBrochurePreset(
       campaign,
-      availableBrochurePresets(resolveSettings(null))[0]!,
+      availableBrochurePresets(resolveSettings(null)).find(
+        ({ id }) => id === "neptun-current",
+      )!,
     );
     expect(campaign.coverProductLayout).toBe("hero");
     expect(campaign.coverElementPlacements?.["product-one"]).toBeUndefined();
@@ -128,14 +131,17 @@ describe("independent brochure preset snapshots", () => {
     });
   });
 
-  it("keeps the current default and provides the PDF design with an empty cover photograph", () => {
+  it("starts with the monthly default and provides the PDF design with an empty cover photograph", () => {
     const settings = resolveSettings(null);
     const presets = availableBrochurePresets(settings);
-    expect(settings.defaultBrochurePresetId).toBe("neptun-current");
+    expect(settings.defaultBrochurePresetId).toBe(DEFAULT_BROCHURE_PRESET_ID);
     expect(presets.find((preset) => preset.id === "neptun-october")!.name).toBe(
       "UUU · Brand Edition",
     );
     expect(presets.map((preset) => preset.id)).toEqual([
+      "neptun-broshuramujore-shtator",
+      "neptun-broshura-online",
+      "neptun-broshura-bg-gusht",
       "neptun-current",
       "neptun-uuu-gray",
       "neptun-gradient-all",
@@ -143,11 +149,10 @@ describe("independent brochure preset snapshots", () => {
       "neptun-october",
       "neptun-black-friday",
       "neptun-black-collection",
-      "neptun-broshura-online",
-      "neptun-broshuramujore-shtator",
-      "neptun-broshura-bg-gusht",
     ]);
-    expect(presets[0]!.design).toMatchObject({
+    expect(
+      presets.find(({ id }) => id === "neptun-current")!.design,
+    ).toMatchObject({
       layout: "feature3",
       offerStyle: "current",
       showCoverBand: false,
@@ -434,16 +439,30 @@ it("captures minimal independent stores and rejects recursive workspace data in 
 });
 
 describe("Drilonin brochure presets", () => {
+  it("keeps archived product photography hidden until a team member chooses to use it", () => {
+    const presets = availableBrochurePresets(resolveSettings(null));
+    const archivePhotos = [
+      "drilonin-eday-scooter-banner",
+      "drilonin-eday-cycling-banner",
+      "drilonin-shtator-cover-photo",
+      "drilonin-shtator-electrolux",
+      "drilonin-shtator-tefal-banner",
+      "drilonin-shtator-philips-photo",
+      "drilonin-gusht-cover-photo",
+      "drilonin-gusht-back-photo",
+    ];
+    const artworks = presets
+      .slice(0, 3)
+      .flatMap(({ design }) => Object.values(design.pageArtworks || {}).flat());
+    for (const id of archivePhotos)
+      expect(artworks.find((item) => item.id === id)).toMatchObject({
+        hidden: true,
+        image: expect.any(String),
+      });
+  });
+
   it.each([
-    [
-      "Broshura Online",
-      "neptun1080x1350",
-      "current",
-      2,
-      6,
-      false,
-      false,
-    ],
+    ["Broshura Online", "neptun1080x1350", "current", 2, 6, false, false],
     ["Broshura mujore", "a3", "current", 3, 11, true, false],
     ["Broshura BG", "neptun1080x1350", "card", 2, 31, true, true],
   ] as const)(

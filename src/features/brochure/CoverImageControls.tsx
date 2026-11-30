@@ -21,8 +21,11 @@ export function CoverImageControls({
     driloninCoverPhoto(campaign) ||
     campaign.pageArtworks?.cover?.find((item) => item.id === "cover-lifestyle");
   const layerId = layer?.id || "cover-lifestyle";
-  const source =
-    layer?.image || campaign.coverImage || campaign.coverBackgroundImage || "";
+  const source = layer
+    ? layer.hidden
+      ? ""
+      : layer.image || ""
+    : campaign.coverImage || campaign.coverBackgroundImage || "";
   function apply(image: string) {
     onUpdate((draft) => {
       const previous = draft.pageArtworks?.cover?.find(

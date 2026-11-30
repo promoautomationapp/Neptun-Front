@@ -16,7 +16,7 @@ import type { WorkspaceSettings } from "../../src/features/settings/settings.sch
 import { setLanguage } from "../../src/features/brochure/i18n";
 afterEach(cleanup);
 
-it("preselects the current design and snapshots the chosen second design without a baked cover photo", () => {
+it("preselects the monthly design and snapshots the explicitly chosen design without a baked cover photo", () => {
   setLanguage("en");
   const create = vi.fn();
   const view = render(
@@ -26,7 +26,7 @@ it("preselects the current design and snapshots the chosen second design without
       onClose={vi.fn()}
     />,
   );
-  expect(view.getByText("Featured Product Collection")).toBeTruthy();
+  expect(view.getByText("Broshura mujore")).toBeTruthy();
   expect(
     view.queryByRole("button", { name: "UUU · Brand Edition" }),
   ).toBeNull();
@@ -69,7 +69,7 @@ it("opens the image preview without choosing it until Use this design is clicked
   expect(
     view.queryByRole("dialog", { name: "Choose a brochure design" }),
   ).toBeNull();
-  expect(view.getByText("Featured Product Collection")).toBeTruthy();
+  expect(view.getByText("Broshura mujore")).toBeTruthy();
   const preview = view.getByRole("dialog", {
     name: "Brochure preview · UUU · Brand Edition",
   });
@@ -227,10 +227,14 @@ it("creates a brochure with the preselected design without opening design option
     />,
   );
   fireEvent.click(view.getByRole("button", { name: "Create campaign →" }));
-  expect(create.mock.calls[0]![0].brochurePresetId).toBe("neptun-current");
+  expect(create.mock.calls[0]![0]).toMatchObject({
+    brochurePresetId: "neptun-broshuramujore-shtator",
+    brochureFormat: "a3",
+    products: [],
+  });
 });
 
-it("localizes the compact choice, all five names and the separate details in Albanian", () => {
+it("localizes the compact choice, design names and the separate details in Albanian", () => {
   setLanguage("sq");
   const view = render(
     <CreateCampaign
@@ -239,7 +243,7 @@ it("localizes the compact choice, all five names and the separate details in Alb
       onClose={vi.fn()}
     />,
   );
-  expect(view.getByText("Koleksioni me produkt të veçuar")).toBeTruthy();
+  expect(view.getByText("Broshura mujore")).toBeTruthy();
   fireEvent.click(view.getByRole("button", { name: "Ndrysho dizajnin" }));
   const choices = view.getByRole("dialog", {
     name: "Zgjidh dizajnin e broshurës",
@@ -262,4 +266,30 @@ it("localizes the compact choice, all five names and the separate details in Alb
       name: "Parapamja e broshurës · UUU · Edicioni i markës",
     }),
   ).toBeTruthy();
+});
+
+it("puts the new layouts first with schematic previews and Monthly selected", () => {
+  setLanguage("en");
+  const settings = resolveSettings({
+    defaultBrochurePresetId: "neptun-current",
+  });
+  const view = render(
+    <CreateCampaign settings={settings} onCreate={vi.fn()} onClose={vi.fn()} />,
+  );
+  fireEvent.click(view.getByRole("button", { name: "Change design" }));
+  const gallery = view.getByRole("dialog", {
+    name: "Choose a brochure design",
+  });
+  const labels = ["Broshura mujore", "Broshura Online", "Broshura BG"];
+  const cards = [...gallery.querySelectorAll(".cs-preset-select")];
+  expect(cards.slice(0, 3).map((card) => card.textContent)).toEqual(labels);
+  expect(cards[0]?.getAttribute("aria-pressed")).toBe("true");
+  for (const name of labels) {
+    const thumbnail = within(gallery)
+      .getByRole("button", { name: `Preview design ${name}` })
+      .querySelector("img");
+    const source = thumbnail?.getAttribute("src") || "";
+    expect(source).toMatch(/^data:image\/svg\+xml,/);
+    expect(decodeURIComponent(source)).not.toContain("<image");
+  }
 });

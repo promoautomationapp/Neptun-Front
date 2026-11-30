@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type {
+  Box,
   BrochurePresetDefinition,
   Campaign,
   Settings,
@@ -31,6 +32,76 @@ const isBlackFridayPreset = (preset: BrochurePresetDefinition) =>
   isBlackFridayBrochure({ ...preset.design, brochurePresetId: preset.id }) &&
   !isBlackCollectionBrochure({ ...preset.design, brochurePresetId: preset.id });
 
+const thumbnailColor = (value: string | undefined, fallback: string) =>
+  /^#[a-f0-9]{6}(?:[a-f0-9]{2})?$/i.test(value || "") ? value! : fallback;
+
+function referenceThumbnail(design: Partial<Campaign>, coverSlots: Box[]) {
+  const width = 216;
+  const height = Math.round(width / resolveBrochureFormat(design).ratio);
+  const online = design.brochureReferenceDesign === "drilonin-eday";
+  const monthly = design.brochureReferenceDesign === "drilonin-shtator";
+  const light = !monthly;
+  const from = thumbnailColor(
+    design.coverBackgroundGradient?.from ||
+      (online ? undefined : design.coverBackgroundColor),
+    online ? "#1c2a42" : "#255785",
+  );
+  const to = thumbnailColor(
+    design.coverBackgroundGradient?.to,
+    online ? "#245890" : "#528cbe",
+  );
+  const pageColor = thumbnailColor(
+    design.productBackgroundColor,
+    light ? "#e2e2e2" : "#255785",
+  );
+  const priceColor = design.offerStyle === "card" ? "#003870" : "#ff4228";
+  const copy = monthly
+    ? '<text x="108" y="56" text-anchor="middle" font-size="16" font-style="italic">hajde!</text>'
+    : online
+      ? `<text x="108" y="${height * 0.4}" text-anchor="middle" font-size="33">e-day</text>
+         <path d="M0 ${height * 0.56}L216 ${height * 0.52}V${height * 0.61}L0 ${height * 0.65}Z" fill="#73b2de"/>
+         <text x="108" y="${height * 0.6}" text-anchor="middle" font-size="13">hajde! <tspan fill="#ef4023">Blej ONLINE</tspan></text>`
+      : `<rect x="12" y="43" width="192" height="${height * 0.27}" rx="3" fill="#ffffff" fill-opacity=".05"
+               stroke="#ffffff" stroke-opacity=".4" stroke-dasharray="3 3"/>
+         <path d="m95 82 13-13 13 13" fill="none" stroke="#ffffff" stroke-opacity=".65"/>
+         <text x="108" y="97" text-anchor="middle" font-size="7" font-weight="500">${t("Your cover image")}</text>
+         <path d="M0 ${height * 0.5} L216 ${height * 0.44} V${height * 0.54} L0 ${height * 0.6}Z" fill="#3c83bd"/>
+         <text x="15" y="${height * 0.548}" font-size="22" font-style="italic">UUU</text>
+         <text x="74" y="${height * 0.535}" font-size="13" font-style="italic">hajde<tspan fill="#ef4023">!</tspan></text>`;
+  const offers = coverSlots
+    .map((slot) => {
+      const x = (width * (slot.x + slot.width * 0.045)) / 100;
+      const y = (height * slot.y) / 100;
+      const w = (width * slot.width * 0.91) / 100;
+      const h = (height * slot.height * 0.66) / 100;
+      const priceWidth = Math.min(43, w * 0.4);
+      return `
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#182c42" stroke="#95b8c8"/>
+      <path d="M${x} ${y + h + 5}h${w * 0.32}" stroke="#95b8c8" stroke-width="2"/>
+      <rect x="${x + w - priceWidth}" y="${y + h - 3}" width="${priceWidth}" height="11" rx="1" fill="${priceColor}"/>`;
+    })
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+    <defs>
+      <linearGradient id="cover" x2="${online ? 0 : 1}" y2="${monthly || online ? 1 : 0}">
+        <stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/>
+      </linearGradient>
+    </defs>
+    <rect width="${width}" height="${height}" fill="url(#cover)"/>
+    ${online ? `<rect y="${height * 0.62}" width="${width}" height="${height * 0.38}" fill="${pageColor}"/>` : ""}
+    ${monthly ? '<rect x="53" y="10" width="110" height="26" rx="2" fill="#164378" stroke="#ffffff"/>' : ""}
+    <g font-family="Arial,sans-serif" font-weight="900" fill="#ffffff">
+      <text x="108" y="28" text-anchor="middle" font-size="20">NEPTUN</text>
+      <path d="M61 33h94" stroke="#ff4228" stroke-width="3"/>
+      ${copy}
+    </g>
+    ${offers}
+    <rect x="8" y="${height - 22}" width="200" height="14" rx="2" fill="${pageColor}" stroke="#ffffff" stroke-opacity=".35"/>
+    <text x="108" y="${height - 12}" fill="${light ? "#174276" : "#ffffff"}" text-anchor="middle"
+          font-family="Arial,sans-serif" font-size="7">${t("Inside pages")}</text>
+  </svg>`;
+}
+
 export function PresetThumbnail({
   preset,
 }: {
@@ -38,15 +109,15 @@ export function PresetThumbnail({
 }) {
   const d = preset.design;
   const reference = driloninDesign(d);
-  if (reference)
+  if (reference) {
+    const illustration = referenceThumbnail(d, reference.coverSlots);
     return (
       <img
-        className="cs-preset-reference-image"
-        src={reference.thumbnail}
+        src={`data:image/svg+xml,${encodeURIComponent(illustration)}`}
         alt=""
-        loading="lazy"
       />
     );
+  }
   if (isBlackFridayBrochure({ ...d, brochurePresetId: preset.id })) {
     const clean = isBlackCollectionBrochure({
       ...d,
@@ -63,13 +134,11 @@ export function PresetThumbnail({
       <img src={`data:image/svg+xml,${encodeURIComponent(thumbnail)}`} alt="" />
     );
   }
-  const color = (v: string | undefined, fallback: string) =>
-    /^#[a-f0-9]{6}(?:[a-f0-9]{2})?$/i.test(v || "") ? v! : fallback;
-  const from = color(
+  const from = thumbnailColor(
     d.coverBackgroundGradient?.from || d.coverBackgroundColor,
     "#234173",
   );
-  const to = color(
+  const to = thumbnailColor(
     d.coverBackgroundGradient?.to || d.coverBackgroundColor,
     from,
   );
@@ -81,7 +150,7 @@ export function PresetThumbnail({
   const products = band
     ? '<rect x="15" y="177" width="80" height="49"/><rect x="121" y="177" width="80" height="49"/>'
     : '<rect x="30" y="65" width="156" height="78"/><rect x="13" y="169" width="88" height="56"/><rect x="115" y="169" width="88" height="56"/>';
-  const source = `<svg xmlns="http://www.w3.org/2000/svg" width="216" height="270" viewBox="0 0 216 270"><defs><linearGradient id="bg" x2="${vertical ? 0 : 1}" y2="${vertical ? 1 : 0}"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient><linearGradient id="ribbon" x1="35%" x2="100%" y1="0%" y2="0%"><stop stop-color="${ribbon.from}"/><stop offset="1" stop-color="${ribbon.to}"/></linearGradient></defs><rect width="216" height="270" fill="url(#bg)"/><text x="108" y="24" text-anchor="middle" fill="white" font-family="Arial" font-size="20" font-weight="900">NEPTUN</text><path d="M62 30h92" stroke="#ff4228" stroke-width="3"/>${band ? `<rect x="9" y="41" width="198" height="78" rx="3" fill="white" fill-opacity=".06" stroke="white" stroke-opacity=".35" stroke-dasharray="3 3"/><path d="m95 91 14-16 14 16" fill="none" stroke="white" stroke-opacity=".6"/><text x="108" y="106" text-anchor="middle" fill="white" font-family="Arial" font-size="7">${t("Your cover image")}</text><path d="M0 131 216 119v42L0 170Z" fill="url(#${d.showCoverBand ? "ribbon" : "bg"})"/><text x="18" y="148" fill="white" font-family="Arial" font-size="${d.showCoverBand ? 40 : 22}" font-weight="900" font-style="italic">${d.showCoverBand ? "UUU" : "hajde!"}</text><text x="${d.showCoverBand ? 118 : 96}" y="155" fill="${d.coverBandVariant === "online" ? "#ff4228" : "white"}" font-family="Arial" font-size="${d.coverBandVariant === "online" ? 14 : 7}" font-weight="900">${d.coverBandVariant === "online" ? "Blej ONLINE" : "hajde!"}</text>` : '<text x="108" y="48" text-anchor="middle" fill="white" font-family="Arial" font-size="15" font-style="italic" font-weight="900">hajde!</text>'}<g fill="#182c42" stroke="#95b8c8" stroke-width="1">${products}</g><g fill="${price}"><rect x="66" y="222" width="35" height="13" rx="1"/><rect x="168" y="222" width="35" height="13" rx="1"/>${band ? "" : '<rect x="150" y="138" width="36" height="13" rx="1"/>'}</g><rect x="8" y="246" width="200" height="16" rx="2" fill="${grayInside ? "#e3e3e3" : "url(#bg)"}" stroke="white" stroke-opacity=".35"/><text x="108" y="257" text-anchor="middle" fill="${grayInside ? "#343534" : "white"}" font-family="Arial" font-size="7">${t("Inside pages")}</text></svg>`;
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" width="216" height="270" viewBox="0 0 216 270"><defs><linearGradient id="bg" x2="${vertical ? 0 : 1}" y2="${vertical ? 1 : 0}"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient><linearGradient id="ribbon" x1="35%" x2="100%" y1="0%" y2="0%"><stop stop-color="${ribbon.from}"/><stop offset="1" stop-color="${ribbon.to}"/></linearGradient></defs><rect width="216" height="270" fill="url(#bg)"/><text x="108" y="24" text-anchor="middle" fill="white" font-family="Arial" font-size="20" font-weight="900">NEPTUN</text><path d="M62 30h92" stroke="#ff4228" stroke-width="3"/>${band ? `<rect x="9" y="41" width="198" height="78" rx="3" fill="white" fill-opacity=".06" stroke="white" stroke-opacity=".35" stroke-dasharray="3 3"/><path d="m95 91 14-16 14 16" fill="none" stroke="white" stroke-opacity=".6"/><text x="108" y="106" text-anchor="middle" fill="white" font-family="Arial" font-size="7">${t("Your cover image")}</text><path d="M0 131 216 119v42L0 170Z" fill="url(#${d.showCoverBand ? "ribbon" : "bg"})"/><text x="18" y="148" fill="white" font-family="Arial" font-size="${d.showCoverBand ? 27 : 22}" font-weight="900" font-style="italic">${d.showCoverBand ? "UUU" : "hajde!"}</text><text x="${d.showCoverBand ? 83 : 96}" y="${d.showCoverBand ? 148 : 155}" fill="${d.coverBandVariant === "online" ? "#ff4228" : "white"}" font-family="Arial" font-size="${d.coverBandVariant === "online" ? 14 : 12}" font-weight="900">${d.coverBandVariant === "online" ? "Blej ONLINE" : "hajde!"}</text>` : '<text x="108" y="48" text-anchor="middle" fill="white" font-family="Arial" font-size="15" font-style="italic" font-weight="900">hajde!</text>'}<g fill="#182c42" stroke="#95b8c8" stroke-width="1">${products}</g><g fill="${price}"><rect x="66" y="222" width="35" height="13" rx="1"/><rect x="168" y="222" width="35" height="13" rx="1"/>${band ? "" : '<rect x="150" y="138" width="36" height="13" rx="1"/>'}</g><rect x="8" y="246" width="200" height="16" rx="2" fill="${grayInside ? "#e3e3e3" : "url(#bg)"}" stroke="white" stroke-opacity=".35"/><text x="108" y="257" text-anchor="middle" fill="${grayInside ? "#343534" : "white"}" font-family="Arial" font-size="7">${t("Inside pages")}</text></svg>`;
   return (
     <img src={`data:image/svg+xml,${encodeURIComponent(source)}`} alt="" />
   );

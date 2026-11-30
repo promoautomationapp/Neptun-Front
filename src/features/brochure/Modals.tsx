@@ -346,6 +346,7 @@ export function CreateCampaign({
       if (sourcePhoto) {
         sourcePhoto.image = coverImage;
         sourcePhoto.imageFit = "cover";
+        sourcePhoto.hidden = false;
       } else createdCampaign.coverBackgroundImage = coverImage;
     }
     setDriloninValidity(createdCampaign);
@@ -391,7 +392,11 @@ export function CreateCampaign({
               <div className="cs-preset-upload">
                 <ImageUploadButton
                   label={t("Cover photograph")}
-                  value={coverImage || referencePhoto?.image || ""}
+                  value={
+                    coverImage ||
+                    (referencePhoto?.hidden ? "" : referencePhoto?.image) ||
+                    ""
+                  }
                   hint={t(
                     referencePhoto
                       ? "Replace the cover photograph"

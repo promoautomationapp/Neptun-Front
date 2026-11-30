@@ -3,7 +3,7 @@ import type { CSSProperties, DragEvent } from "react";
 import type { Campaign, Product } from "../../domain/models";
 import { resolveAsset } from "../../api/client";
 import { coverProducts } from "./campaignPages";
-import { driloninDesign } from "./driloninPresets";
+import { driloninCoverPhoto } from "./driloninPresets";
 import { includesBackCover, includesStoresPage } from "./storesSelection";
 import { pageBackgroundColor } from "./pageBackground";
 import { t } from "./i18n";
@@ -148,13 +148,17 @@ export function BrochurePageNavigator({
             campaign.pages?.[entry.index],
           );
           const pageNumber = included.indexOf(entry) + 1;
-          const reference = driloninDesign(campaign);
-          const referenceThumbnail =
+          const photo =
             kind === "cover"
-              ? reference?.thumbnail
+              ? driloninCoverPhoto(campaign)
               : kind === "back"
-                ? reference?.backThumbnail
+                ? campaign.pageArtworks?.back?.find(
+                    (layer) => layer.zIndex === 1 && layer.image && !layer.hidden,
+                  )
                 : undefined;
+          const thumbnail =
+            (photo?.hidden ? "" : photo?.image) ||
+            (kind === "cover" ? campaign.coverImage : "");
           const canDrop = kind === "cover" || kind === "product";
           return (
             <button
@@ -193,24 +197,14 @@ export function BrochurePageNavigator({
                 {kind === "cover" && (
                   <span className="cs-page-miniature-brand">NEPTUN</span>
                 )}
-                {referenceThumbnail && (
+                {thumbnail && (
                   <img
-                    className="cs-page-miniature-cover drilonin-miniature"
-                    src={referenceThumbnail}
+                    className="cs-page-miniature-cover"
+                    src={resolveAsset(thumbnail)}
                     alt=""
                     loading="lazy"
                   />
                 )}
-                {!referenceThumbnail &&
-                  kind === "cover" &&
-                  campaign.coverImage && (
-                    <img
-                      className="cs-page-miniature-cover"
-                      src={resolveAsset(campaign.coverImage)}
-                      alt=""
-                      loading="lazy"
-                    />
-                  )}
                 <span className="cs-page-miniature-products">
                   {entry.products.slice(0, 8).map((product) => (
                     <span key={product.code}>
