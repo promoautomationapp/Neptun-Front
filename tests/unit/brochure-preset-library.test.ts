@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Campaign } from "../../src/domain/models";
+import type { Campaign, Product } from "../../src/domain/models";
 import { campaignSchema } from "../../src/domain/schemas";
 import {
   DEFAULT_BROCHURE_PRESET_ID,
@@ -19,13 +19,71 @@ import { resolvedSavingsMode } from "../../src/features/settings/savingsPolicy";
 import { driloninDesign } from "../../src/features/brochure/driloninPresets";
 import {
   coverProducts,
+  packMonthlyTvPage,
   splitPages,
 } from "../../src/features/brochure/campaignPages";
 import { brochurePageCount } from "../../src/features/brochure/storesSelection";
-import { layoutCapacity } from "../../src/features/brochure/brochureLayout";
+import { cardSize, layoutCapacity } from "../../src/features/brochure/brochureLayout";
 import { coverProductPlacement } from "../../src/features/brochure/coverElements";
 
 describe("independent brochure preset snapshots", () => {
+  it("packs the two opening monthly TV groups into a 3–2–3 page and retains worksheet positions", () => {
+    const tvs: Product[] = Array.from({ length: 8 }, (_, index) => {
+      const page = index < 4 ? 2 : 3;
+      const order = (index % 4) + 1;
+      return {
+        code: `tv-${index}`,
+        name: `TV LED ${index < 4 ? 55 : 65}ABC`,
+        brochurePage: page,
+        brochureOrder: order,
+        excelSource: {
+          row: index + 12,
+          cells: { "Brochure Position": `${page}.${order}` },
+        },
+      };
+    });
+    const campaign: Campaign = {
+      id: "monthly-tv-layout",
+      name: "Monthly",
+      products: [
+        { code: "cover-tv", name: "TV LED 55XYZ", brochurePage: 1 },
+        { code: "cover-phone", name: "Phone", brochurePage: 1 },
+        ...tvs,
+        { code: "soundbar", name: "Soundbar", brochurePage: 4 },
+      ],
+    };
+    const preset = availableBrochurePresets(resolveSettings(null)).find(
+      (item) => item.name === "Broshura mujore",
+    )!;
+    applyBrochurePreset(campaign, preset);
+    expect(splitPages(campaign).slice(0, 2).map((page) => page.layout)).toEqual([
+      "duo4",
+      "duo4",
+    ]);
+    const original = campaign.products;
+    campaign.products = packMonthlyTvPage(campaign, original);
+    expect(coverProducts(campaign).map((offer) => offer.code)).toEqual([
+      "cover-tv",
+      "cover-phone",
+    ]);
+    const pages = splitPages(campaign);
+    expect(pages[0]?.layout).toBe("tv8");
+    expect(pages[0]?.products.map((offer) => offer.code)).toEqual(
+      tvs.map((offer) => offer.code),
+    );
+    expect(pages[0]?.products.map((offer, index) => cardSize(offer, "tv8", index).width)).toEqual(
+      [2, 2, 2, 3, 3, 2, 2, 2],
+    );
+    expect(pages[0]?.products[4]).toMatchObject({
+      brochurePage: 2,
+      brochureOrder: 5,
+      excelSource: { cells: { "Brochure Position": "3.1" } },
+    });
+    expect(pages[1]?.products.map((offer) => offer.code)).toEqual(["soundbar"]);
+    expect(packMonthlyTvPage(campaign, campaign.products)).toBe(campaign.products);
+    expect(packMonthlyTvPage({ ...campaign, pages: { 1: { layout: "duo4" } } }, original)).toBe(original);
+  });
+
   it("retains the Black Friday source design for saved brochures and excludes it from new choices", () => {
     const settings = resolveSettings(null);
     const preset = builtInBrochurePresets.find(

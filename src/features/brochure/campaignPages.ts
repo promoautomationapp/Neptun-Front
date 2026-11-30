@@ -1,6 +1,12 @@
 import type { Campaign, Product, JsonValue } from "../../domain/models";
-import { productPageChunk, productPageLayout } from "./brochureLayout";
+import {
+  automaticProductLayout,
+  layoutCapacity,
+  productPageChunk,
+  productPageLayout,
+} from "./brochureLayout";
 import { driloninDesign } from "./driloninPresets";
+import { isTelevision } from "./tvSpecs";
 import {
   brochureColorVariantCampaign,
   materializeCampaignColorVariants,
@@ -52,6 +58,39 @@ export function coverProducts(campaign: Campaign) {
     return product ? [product] : [];
   });
   return chosen.length ? chosen : products.slice(0, limit);
+}
+
+/** Fit the two opening TV groups on one monthly page. The original worksheet
+ * positions stay in excelSource, and all other groups keep their order. */
+export function packMonthlyTvPage(campaign: Campaign, products: Product[]) {
+  if (
+    campaign.brochureReferenceDesign !== "drilonin-shtator" ||
+    !automaticProductLayout(campaign, 0) ||
+    !automaticProductLayout(campaign, 1)
+  )
+    return products;
+  const first = products.filter((product) => product.brochurePage === 2);
+  const second = products.filter((product) => product.brochurePage === 3);
+  if (
+    first.length === 0 ||
+    second.length === 0 ||
+    first.length + second.length !== layoutCapacity("tv8") ||
+    ![...first, ...second].every(
+      (product) =>
+        isTelevision(product) &&
+        !product.bundleProducts?.length &&
+        !product.brochureCardSize,
+    )
+  )
+    return products;
+  let order = 0;
+  return products.map((product) => {
+    const page = product.brochurePage;
+    if (!page || page < 2) return product;
+    if (page <= 3)
+      return { ...product, brochurePage: 2, brochureOrder: ++order };
+    return { ...product, brochurePage: page - 1 };
+  });
 }
 
 function buildPages(campaign: Campaign) {

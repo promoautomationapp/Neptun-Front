@@ -57,11 +57,11 @@ function sameOfferStructure(previous: Product, incoming: Product) {
   );
 }
 
-/** The selected sheet replaces earlier imports while manual campaign additions remain. */
+/** Reuse matching offer and member assets for spreadsheet add and replace. */
 export function mergeBrochureImportProducts(
   previous: readonly Product[],
   incoming: readonly Product[],
-  replaceImported = true,
+  replace: boolean | "all" = true,
 ): Product[] {
   const previousOffers = new Map(
     previous.map((product) => [importCode(product.code), product]),
@@ -101,6 +101,7 @@ export function mergeBrochureImportProducts(
       ),
     };
   };
+  if (replace === "all") return incoming.map(mergeOffer);
   const importedCodes = new Set(
     incoming.map((product) => importCode(product.code)),
   );
@@ -117,7 +118,7 @@ export function mergeBrochureImportProducts(
       product.setSourceRows?.length,
     );
     if (!imported) return true;
-    if (replaceImported) return false;
+    if (replace) return false;
     const codes = leafCodes(product);
     return !(
       codes.length > 0 && codes.every((code) => importedLeaves.has(code))

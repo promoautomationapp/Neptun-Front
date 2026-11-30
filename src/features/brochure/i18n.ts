@@ -1563,10 +1563,12 @@ const translations: Record<string, string> = {
   "Brochure products": "Produktet e broshurës",
   "Fill screen crops the image to cover the whole display. Choose Show whole image to keep every edge visible.":
     "Mbush ekranin e pret imazhin për të mbuluar gjithë ekranin. Zgjidh Shfaq imazhin e plotë për t’i mbajtur të dukshme të gjitha skajet.",
-  "Replace previous spreadsheet products":
-    "Zëvendëso produktet e importuara më parë",
-  "Uses this sheet as the product list and keeps manually added products. Uncheck to add or update instead.":
-    "Përdor produktet e kësaj flete dhe ruan produktet e shtuara manualisht. Hiqni shenjën për t'i shtuar ose përditësuar pa zëvendësuar listën.",
+  "Replace current products": "Zëvendëso produktet aktuale",
+  "Use this file as the entire campaign product list.":
+    "Përdor këtë skedar si listën e plotë të produkteve të fushatës.",
+  "Keep current products, add new ones and update matching codes.":
+    "Ruaj produktet aktuale, shto të rejat dhe përditëso ato me të njëjtin kod.",
+  "Replace with": "Zëvendëso me",
   "Use the selected photo immediately, or remove its background to preview the result first.":
     "Përdorni menjëherë fotografinë e zgjedhur ose hiqni sfondin për ta parë rezultatin para përdorimit.",
   "Original photo": "Fotografia origjinale",

@@ -222,6 +222,7 @@ import { moveStore, orderedStoreIndexes } from "../brochure/brochureLayout";
 import {
   applyProductPageLayout,
   materializeProductPages,
+  packMonthlyTvPage,
   reviewCommentsForLayout,
 } from "../brochure/campaignPages";
 import {
@@ -290,6 +291,7 @@ import {
   Details,
   Field,
   ImportSales,
+  type ImportSalesOptions,
   ManualPicker,
   Modal,
   ProductImage,
@@ -394,11 +396,6 @@ interface BrochureEditorProps extends StoreControlsProps {
 interface SocialSeed {
   campaignId: string;
   products: Product[];
-}
-interface ImportOptions {
-  brochureImport?: boolean;
-  replaceImported?: boolean;
-  warnings?: Campaign["brochureImportWarnings"];
 }
 interface DetailSelection {
   product: Product;
@@ -5635,8 +5632,10 @@ export default function App({
     })();
   }
   function createCampaign(item: Campaign) {
-    if (item.products.some((product) => Number.isInteger(product.brochurePage)))
+    if (item.products.some((product) => Number.isInteger(product.brochurePage))) {
+      item.products = packMonthlyTvPage(item, item.products);
       materializeProductPages(item);
+    }
     const searches = missingImageTargets(item.products).filter((target) =>
       startMissingImageSearch(item, target),
     );
@@ -5758,33 +5757,43 @@ export default function App({
   function addProducts(
     products: Product[],
     skipped = 0,
-    importOptions: ImportOptions | null = null,
+    importOptions: ImportSalesOptions | null = null,
   ) {
     const targets = missingImageTargets(products);
     const started: MissingImageTarget[] = [];
     const updated = updateCampaign((draft: Campaign) => {
-      if (importOptions?.brochureImport) {
+      const replace = importOptions?.replaceCurrentProducts === true;
+      if (importOptions?.brochureImport || replace) {
+        const hasPositions = importOptions?.brochureImport === true;
+        const incoming =
+          hasPositions && (replace || !draft.products.length)
+            ? packMonthlyTvPage(draft, products)
+            : products;
         const previousCover = coverProducts(draft).map((product) =>
           String(product.code),
         );
-        const incomingCover = products
-          .filter((product) => product.brochurePage === 1)
-          .map((product) => String(product.code));
+        draft.products = mergeBrochureImportProducts(
+          draft.products,
+          incoming,
+          replace ? "all" : false,
+        );
+        if (replace) delete draft.coverProductCodes;
+        const incomingCover = coverProducts(draft).map((product) =>
+          String(product.code),
+        );
         if (JSON.stringify(previousCover) !== JSON.stringify(incomingCover)) {
           for (const key of Object.keys(draft.coverElementPlacements || {}))
             if (key.startsWith("product-"))
               delete draft.coverElementPlacements![key];
         }
-        draft.products = mergeBrochureImportProducts(
-          draft.products,
-          products,
-          importOptions.replaceImported !== false,
-        );
-        draft.coverProductCodes = products
-          .filter((product: Product) => product.brochurePage === 1)
-          .map((product: Product) => String(product.code));
-        draft.brochureImportWarnings = importOptions.warnings || [];
-        materializeProductPages(draft);
+        if (
+          draft.coverBannerProductCode &&
+          !incomingCover.includes(String(draft.coverBannerProductCode))
+        )
+          delete draft.coverBannerProductCode;
+        draft.coverProductCodes = incomingCover;
+        draft.brochureImportWarnings = importOptions?.warnings || [];
+        if (hasPositions) materializeProductPages(draft);
       } else {
         const byCode = new Map(draft.products.map((p) => [p.code, p]));
         products.forEach((product: Product) =>
@@ -6794,6 +6803,7 @@ export default function App({
       {modal === "import" && campaign && (
         <ImportSales
           catalog={catalog}
+          showReplaceProducts
           onApply={addProducts}
           onClose={() => setModal(null)}
         />

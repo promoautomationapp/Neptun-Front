@@ -150,10 +150,15 @@ export function productPageLayout(
   if (manual) return manual;
   const reference = driloninDesign(campaign);
   const sourceLayout = reference?.pages[pageIndex]?.layout;
+  const monthlyTvSlot =
+    campaign.brochureReferenceDesign === "drilonin-shtator" &&
+    sourceLayout === "tv8" &&
+    sharesAssignedPage(products);
   if (
     sourceLayout &&
     campaign.autoProductLayout !== false &&
     !products.some((product) => product.brochureCardSize) &&
+    (!monthlyTvSlot || products.length === layoutCapacity("tv8")) &&
     (!sharesAssignedPage(products) ||
       products.length <= layoutCapacity(sourceLayout))
   )

@@ -20,6 +20,27 @@ const bundle = (
     ...overrides,
   });
 
+it("replaces the whole product list when explicitly requested and reuses matching finished photos", () => {
+  const previous = [
+    product("matching", {
+      image: "/prepared.png",
+      aiOriginalImage: "/matching.png",
+      skipAiCutout: true,
+      brochurePage: 3,
+    }),
+    product("manual", { source: "manual" }),
+    product("old-import"),
+  ];
+  const result = mergeBrochureImportProducts(
+    previous,
+    [product("matching", { sale: "259" }), product("new-import")],
+    "all",
+  );
+  expect(result.map(({ code }) => code)).toEqual(["matching", "new-import"]);
+  expect(result[0]).toMatchObject({ image: "/prepared.png", sale: "259" });
+  expect(result[0]?.brochurePage).toBeUndefined();
+});
+
 it("replaces an old five-product set with three offers from the selected sheet and keeps manual additions", () => {
   const first = product("A", {
     image: "/A-prepared.png",

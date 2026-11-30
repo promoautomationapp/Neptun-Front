@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import { CreateCampaign } from "../../src/features/brochure/Modals";
+import { CreateCampaign, ImportSales } from "../../src/features/brochure/Modals";
 import { resolveSettings } from "../../src/features/settings/settings.schema";
 import { setLanguage } from "../../src/features/brochure/i18n";
 
@@ -11,8 +11,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-it("imports a real CSV before creation and preserves setup when returning from import", async () => {
-  setLanguage("en");
+function loadSpreadsheetReader() {
   const context: { XLSX?: Window["XLSX"] } & Pick<
     typeof globalThis,
     "ArrayBuffer" | "Uint8Array"
@@ -22,6 +21,12 @@ it("imports a real CSV before creation and preserves setup when returning from i
     context,
   );
   vi.stubGlobal("XLSX", context.XLSX);
+  return context.XLSX!;
+}
+
+it("imports a real CSV before creation and preserves setup when returning from import", async () => {
+  setLanguage("en");
+  const reader = loadSpreadsheetReader();
   const settings = resolveSettings(null);
   settings.defaultBrochurePresetId = "neptun-current";
   const create = vi.fn();
@@ -47,9 +52,9 @@ it("imports a real CSV before creation and preserves setup when returning from i
   const bytes = new TextEncoder().encode("Code,Sale price\n12345,799\n");
   const csv = new Uint8Array(new ArrayBuffer(bytes.length));
   csv.set(bytes);
-  const parsed = context.XLSX!.read(csv.buffer, { type: "array" });
+  const parsed = reader.read(csv.buffer, { type: "array" });
   expect(
-    context.XLSX!.utils.sheet_to_json(parsed.Sheets[parsed.SheetNames[0]!], {
+    reader.utils.sheet_to_json(parsed.Sheets[parsed.SheetNames[0]!], {
       header: 1,
       raw: false,
     }),
@@ -101,6 +106,40 @@ it("imports a real CSV before creation and preserves setup when returning from i
         }),
       ],
     }),
+  );
+});
+
+it.each([
+  ["en", "Replace current products", /^Add 1 product/, false],
+  ["sq", "Zëvendëso produktet aktuale", /^Zëvendëso me 1 produkt/, true],
+] as const)("offers the localized add/replace choice before upload in %s", async (language, label, action, replace) => {
+  setLanguage(language);
+  loadSpreadsheetReader();
+  const apply = vi.fn();
+  const view = render(
+    <ImportSales
+      catalog={[{ code: "12345", name: "TV LED 65ABC", regular: 999 }]}
+      showReplaceProducts
+      onApply={apply}
+      onClose={vi.fn()}
+    />,
+  );
+  const option = view.getByRole("checkbox", { name: label }) as HTMLInputElement;
+  expect(option.checked).toBe(false);
+  if (replace) fireEvent.click(option);
+  const bytes = new TextEncoder().encode("Code,Sale price\n12345,799\n");
+  const csv = new Uint8Array(new ArrayBuffer(bytes.length));
+  csv.set(bytes);
+  const file = new File([csv], "tvs.csv", { type: "text/csv" });
+  Object.defineProperty(file, "arrayBuffer", { value: async () => csv.buffer });
+  const input = view.container.querySelector<HTMLInputElement>('input[type="file"]');
+  fireEvent.change(input!, { target: { files: [file] } });
+  const button = await waitFor(() => view.getByRole("button", { name: action }));
+  fireEvent.click(button);
+  expect(apply).toHaveBeenCalledWith(
+    [expect.objectContaining({ code: "12345", sale: "799" })],
+    0,
+    { brochureImport: false, replaceCurrentProducts: replace, warnings: [] },
   );
 });
 

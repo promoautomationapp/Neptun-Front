@@ -743,17 +743,20 @@ function ImportPriceRow({
   );
 }
 
+export interface ImportSalesOptions {
+  brochureImport: boolean;
+  replaceCurrentProducts: boolean;
+  warnings: BrochureImportWarning[];
+}
+
 export interface ImportSalesProps {
   catalog: Product[];
   initialFile?: File;
+  showReplaceProducts?: boolean;
   onApply: (
     products: Product[],
     skipped?: number,
-    metadata?: {
-      brochureImport: boolean;
-      replaceImported?: boolean;
-      warnings: BrochureImportWarning[];
-    } | null,
+    metadata?: ImportSalesOptions | null,
   ) => void;
   onClose: () => void;
 }
@@ -761,6 +764,7 @@ export interface ImportSalesProps {
 export function ImportSales({
   catalog,
   initialFile,
+  showReplaceProducts = false,
   onApply,
   onClose,
 }: ImportSalesProps) {
@@ -791,7 +795,7 @@ export function ImportSales({
   });
   const [includeHigher, setIncludeHigher] = useState(false);
   const [includeIncomplete, setIncludeIncomplete] = useState(true);
-  const [replaceImported, setReplaceImported] = useState(true);
+  const [replaceCurrentProducts, setReplaceCurrentProducts] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const activeSheet = sheets.find((sheet) => sheet.name === sheetName);
@@ -956,6 +960,27 @@ export function ImportSales({
           {busy ? t("Reading spreadsheet…") : t("Choose file")}
         </FileUpload>
       </div>
+      {showReplaceProducts && (
+        <div className="cs-import-sheet-rules">
+          <label>
+            <input
+              type="checkbox"
+              checked={replaceCurrentProducts}
+              onChange={(event) =>
+                setReplaceCurrentProducts(event.target.checked)
+              }
+            />
+            <span>{t("Replace current products")}</span>
+          </label>
+          <small>
+            {t(
+              replaceCurrentProducts
+                ? "Use this file as the entire campaign product list."
+                : "Keep current products, add new ones and update matching codes.",
+            )}
+          </small>
+        </div>
+      )}
       {busy && (
         <p className="cs-import-loading" role="status">
           <span />
@@ -1020,19 +1045,6 @@ export function ImportSales({
                   "The first number is the page and the second is the order. Page 1 is the cover and order 0 is valid. At the same position, matching models and prices share color choices. Different models form a combined offer.",
                 )}
               </p>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={replaceImported}
-                  onChange={(event) => setReplaceImported(event.target.checked)}
-                />
-                <span>{t("Replace previous spreadsheet products")}</span>
-              </label>
-              <small>
-                {t(
-                  "Uses this sheet as the product list and keeps manually added products. Uncheck to add or update instead.",
-                )}
-              </small>
             </div>
           )}
           <details
@@ -1442,17 +1454,17 @@ export function ImportSales({
                 : analysis.skipped.length +
                     analysis.unchanged.length +
                     (includeHigher ? 0 : analysis.higher.length),
-              isBrochureImport
+              isBrochureImport || showReplaceProducts
                 ? {
-                    brochureImport: true,
-                    replaceImported,
-                    warnings: brochureAnalysis.warnings,
+                    brochureImport: isBrochureImport,
+                    replaceCurrentProducts,
+                    warnings: isBrochureImport ? brochureAnalysis.warnings : [],
                   }
                 : null,
             )
           }
         >
-          {t("Add")} {ready.length}{" "}
+          {t(replaceCurrentProducts ? "Replace with" : "Add")} {ready.length}{" "}
           {t(ready.length === 1 ? "product" : "products")} →
         </Button>
       </div>
