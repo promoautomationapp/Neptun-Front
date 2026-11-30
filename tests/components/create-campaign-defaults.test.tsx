@@ -8,6 +8,7 @@ afterEach(() => cleanup());
 it("creates brochures from saved defaults with independently editable content", () => {
   setLanguage("en");
   const settings = resolveSettings(null);
+  settings.defaultBrochurePresetId = "neptun-current";
   settings.defaultCampaignTypeId = settings.campaignTypes[1]!.id;
   settings.brochure.format = "a4";
   settings.brochure.storesDisplay = "footer";
@@ -73,6 +74,7 @@ it("keeps an explicit creation grid choice instead of applying the automatic Mac
 it("uses configured type messages and keeps an explicitly edited message when changing types", () => {
   setLanguage("en");
   const settings = resolveSettings(null);
+  settings.defaultBrochurePresetId = "neptun-current";
   settings.brochure.showCoverMessage = true;
   settings.campaignTypes[0]!.tagline = "Our saved Black Friday message";
   settings.campaignTypes[1]!.tagline = "Our saved Happy Hour message";
@@ -105,6 +107,7 @@ it("uses configured type messages and keeps an explicitly edited message when ch
 it("creates an independent snapshot of a configured custom default size", () => {
   setLanguage("en");
   const settings = resolveSettings(null);
+  settings.defaultBrochurePresetId = "neptun-current";
   settings.customFormats = [
     {
       id: "custom-counter",

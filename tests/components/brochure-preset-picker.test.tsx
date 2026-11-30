@@ -71,6 +71,9 @@ it("opens the image preview without choosing it until Use this design is clicked
   const preview = view.getByRole("dialog", {
     name: "Brochure preview · UUU · Brand Edition",
   });
+  expect(
+    within(preview).getByText("Sample products illustrate the design."),
+  ).toBeTruthy();
   fireEvent.click(
     within(preview).getByRole("button", { name: "Product page" }),
   );

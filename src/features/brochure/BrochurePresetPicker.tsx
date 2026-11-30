@@ -415,9 +415,7 @@ export function BrochurePresetPreview({
         </PreviewPaper>
       </div>
       <p className="cs-preset-preview-note">
-        {t(
-          "Sample products illustrate the design. Upload your own cover photograph and edit every element in your brochure.",
-        )}
+        {t("Sample products illustrate the design.")}
       </p>
       <div className="cs-modal-actions">
         <button type="button" className="cs-button secondary" onClick={onClose}>

@@ -22,10 +22,12 @@ it("imports a real CSV before creation and preserves setup when returning from i
     context,
   );
   vi.stubGlobal("XLSX", context.XLSX);
+  const settings = resolveSettings(null);
+  settings.defaultBrochurePresetId = "neptun-current";
   const create = vi.fn();
   const view = render(
     <CreateCampaign
-      settings={resolveSettings(null)}
+      settings={settings}
       catalog={[
         {
           code: "12345",
@@ -104,10 +106,12 @@ it("imports a real CSV before creation and preserves setup when returning from i
 
 it("lets users opt into UUU and add a custom cover message", () => {
   setLanguage("en");
+  const settings = resolveSettings(null);
+  settings.defaultBrochurePresetId = "neptun-current";
   const create = vi.fn();
   const view = render(
     <CreateCampaign
-      settings={resolveSettings(null)}
+      settings={settings}
       onCreate={create}
       onClose={vi.fn()}
     />,
