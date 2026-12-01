@@ -140,6 +140,12 @@ export function ProductNameDivider({
               : [];
           return lines.length ? lines : [element.getBoundingClientRect()];
         };
+        const printedRects = () =>
+          [
+            ...copy.querySelectorAll(
+              "[data-product-name], .brochure-product-code, .brochure-warranty-line, .brochure-brand-mark",
+            ),
+          ].flatMap(textRects);
         const before = measureWithoutRotation(copy, () =>
           measureWithoutRotation(name, () => textRects(name).at(firstLine ? 0 : -1)!),
         );
@@ -173,7 +179,9 @@ export function ProductNameDivider({
               ':scope > .brochure-specs[data-detail-layout="strip"]',
             );
             const specsTop = specs?.getBoundingClientRect().top;
-            const copyBottom = copy.getBoundingClientRect().bottom;
+            const copyBottom = firstLine
+              ? Math.max(...printedRects().map((rect) => rect.bottom))
+              : copy.getBoundingClientRect().bottom;
             const clearance = specsTop !== undefined && specsTop >= rowBox.top
               ? specsTop - gap - copyBottom
               : Infinity;
@@ -205,17 +213,11 @@ export function ProductNameDivider({
           Math.max(rect.top - ruleY, ruleY - rect.bottom, 0);
         const closest = Math.min(...lines.map(distance));
         const beside = lines.filter((line) => distance(line) <= closest + 0.1);
-        const protectedRects = [
-          ...copy.querySelectorAll(
-            "[data-product-name], .brochure-product-code, .brochure-warranty-line, .brochure-brand-mark",
-          ),
-        ]
-          .flatMap(textRects)
-          .filter(
-            (rect) =>
-              rect.top - gap <= ruleY + height / 2 &&
-              rect.bottom + gap >= ruleY - height / 2,
-          );
+        const protectedRects = printedRects().filter(
+          (rect) =>
+            rect.top - gap <= ruleY + height / 2 &&
+            rect.bottom + gap >= ruleY - height / 2,
+        );
         const left = Math.max(
           rowBox.left,
           ...[...beside, ...protectedRects].map((rect) => rect.right + gap),

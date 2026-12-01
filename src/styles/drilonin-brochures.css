@@ -36,6 +36,11 @@
   z-index: 8;
 }
 
+/* The supplied framed artwork includes a narrow backdrop outside the white trim. */
+.brochure-page img[src$="/brochure-presets/drilonin/shtator/framed-neptun.webp"] {
+  clip-path: inset(0.85% 1% 2.6% 0.48% round 1.3% / 4.7%);
+}
+
 .cover-payment-dotted-line {
   display: block;
   position: absolute;
