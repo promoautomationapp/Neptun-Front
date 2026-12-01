@@ -45,7 +45,7 @@ export function defaultPhotoPlacement(
     campaign.brochureReferenceDesign?.startsWith("drilonin-") &&
     photo.automaticTvSizing &&
     tvScreenInches(product)
-      ? 1 - (1 - fittedScale) * 0.38
+      ? 1 - (1 - fittedScale) * 0.16
       : fittedScale;
   return {
     x:

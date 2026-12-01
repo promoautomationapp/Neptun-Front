@@ -25,6 +25,7 @@ import { CanvasTools, type CanvasTool } from "../brochure/CanvasTools";
 import { BrochureRotateTool } from "../brochure/BrochureRotateTool";
 import { PageBannerMenu } from "../brochure/PageBannerMenu";
 import { importProductBanners } from "../brochure/pageBanners";
+import { chooseApplianceGalleryPhotos, hasCatalogDefaultPhoto } from "../brochure/applianceCatalogPhotos";
 import { CampaignDatesMenu } from "../brochure/CampaignDatesMenu";
 import {
   PageDecorationControls,
@@ -5638,9 +5639,9 @@ export default function App({
     searches: MissingImageTarget[],
     saved: Promise<unknown>,
     retry = false,
-    options: { retrySearch?: boolean } = {},
+    options: { retrySearch?: boolean; preferCatalogAngles?: boolean; bannerCodes?: string[] } = {},
   ) {
-    if (!products.length) return;
+    if (!products.length && !options.bannerCodes?.length) return;
     const run = ++photoPreparationRun.current;
     const productCodes = products.map((product) => String(product.code));
     setPhotoPreparationStage({
@@ -5652,6 +5653,50 @@ export default function App({
       try {
         await saved;
         if (run !== photoPreparationRun.current) return;
+        if (options.preferCatalogAngles) {
+          const bannerCodes = new Set(options.bannerCodes);
+          const importedBanners = (draft: Campaign) => Object.values(draft.pageArtworks || {}).flatMap((layers) =>
+            layers.flatMap(({ productBanner }) => {
+              const offer = productBanner?.offer;
+              return offer && bannerCodes.has(offer.code) ? [offer] : [];
+            }),
+          );
+          const members = (offer: Product) => offer.bundleProducts?.length ? offer.bundleProducts : [offer];
+          const choices = await chooseApplianceGalleryPhotos([
+            ...products.flatMap(members),
+            ...importedBanners(snapshot),
+          ]);
+          if (run !== photoPreparationRun.current) return;
+          if (choices.size) {
+            const changed = updateCampaign((draft) => {
+              const apply = (product: Product) => {
+                const choice = choices.get(product.code);
+                if (!choice || product.image !== choice.original || !hasCatalogDefaultPhoto(product)) return;
+                product.image = choice.angle;
+                return choice;
+              };
+              for (const product of importedBanners(draft)) apply(product);
+              for (const offer of draft.products) {
+                if (!productCodes.includes(offer.code)) continue;
+                members(offer).forEach((member, index) => {
+                  const choice = apply(member);
+                  if (!choice || member === offer) return;
+                  if (index === 0 && offer.image === choice.original) offer.image = choice.angle;
+                  for (const artwork of offer.productArtworks || []) {
+                    if (artwork.type === "bundle-product" && artwork.memberCode === member.code && artwork.image === choice.original)
+                      artwork.image = choice.angle;
+                  }
+                });
+              }
+            }, { id: snapshot.id, group: `product-photos:${snapshot.id}` });
+            if (changed?.changed) {
+              snapshot = changed.campaign;
+              products = snapshot.products.filter((product) => productCodes.includes(product.code));
+              await changed.saved;
+              if (run !== photoPreparationRun.current) return;
+            }
+          }
+        }
         const searchingKeys = new Set(searches.map(productPhotoSelectionKey));
         const existingPhotoKeys = productImagePreparationTargets(
           snapshot,
@@ -5720,7 +5765,7 @@ export default function App({
     setCampaigns((current) => [item, ...current]);
     const saved = saveCampaign(item);
     if (item.products.length)
-      prepareBeforeOpeningBrochure(item, item.products, searches, saved);
+      prepareBeforeOpeningBrochure(item, item.products, searches, saved, false, { preferCatalogAngles: true });
     else void saved.catch((error: unknown) => setToast(errorMessage(error)));
     setActiveId(item.id);
     setSection("editor");
@@ -5915,6 +5960,8 @@ export default function App({
         ),
         started,
         updated.saved,
+        false,
+        { preferCatalogAngles: true, bannerCodes: bannerProducts.map(({ code }) => code) },
       );
     }
     setModal(null);

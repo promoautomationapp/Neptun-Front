@@ -41,6 +41,7 @@ export interface ReferencePriceCardProps {
   savingControls?: React.ReactNode;
   showInstallments?: boolean;
   logo?: string;
+  standardFrame?: boolean;
 }
 
 function bound(bounds: readonly number[], index: number) {
@@ -189,9 +190,10 @@ export function ReferencePriceCard({
   savingControls,
   showInstallments = true,
   logo = "",
+  standardFrame = false,
 }: ReferencePriceCardProps) {
   const rotate = useBrochureRotation("product", product.code);
-  const source = priceCardSource(product);
+  const source = standardFrame ? geometry.iphone : priceCardSource(product);
   const { parts } = source;
   const saving = artworkSaving(
     product.regular,

@@ -18,6 +18,8 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
   const chooseImage = useImagePicker();
   const [error, setError] = React.useState("");
   const source = product.brandLogo || brandLogoFor(campaign, product.brand);
+  const defaultLogoSize = !product.detailBlockPlacements?.__brand;
+  const brand = product.brand?.trim().toUpperCase();
   // Apple uses a separate page/offer Authorised Reseller mark. A saved source logo
   // is not a request to repeat it on every offer; staff can explicitly restore it.
   if (
@@ -80,10 +82,10 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
         className="brochure-brand-mark"
         data-logo-image={source ? "true" : undefined}
         data-fuego-default-size={
-          product.brand?.trim().toUpperCase() === "FUEGO" &&
-          !product.detailBlockPlacements?.__brand
-            ? "true"
-            : undefined
+          defaultLogoSize && brand === "FUEGO" ? "true" : undefined
+        }
+        data-sony-default-size={
+          defaultLogoSize && brand === "SONY" ? "true" : undefined
         }
       >
         {source ? (

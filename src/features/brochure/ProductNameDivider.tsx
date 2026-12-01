@@ -26,15 +26,16 @@ export function materializeProductNameAlignment(
   };
 }
 
-// Draw the sale/installment boundary from the start of the name, underneath
-// its final line. Measured coordinates retain the selected format and moves.
+// Continue the sale/installment boundary after the printed name.
 export function ProductNameDivider({
   rowRef,
   alignName = true,
+  firstLine = false,
   defaults,
 }: {
   rowRef: RefObject<HTMLElement | null>;
   alignName?: boolean;
+  firstLine?: boolean;
   defaults?: ProductDesignDefaults["divider"];
 }) {
   const [placement, setPlacement] = useState<DividerPlacement | null>(null);
@@ -47,7 +48,9 @@ export function ProductNameDivider({
     const copy = row?.querySelector<HTMLElement>(".brochure-product-copy");
     const name = copy?.querySelector<HTMLElement>("[data-product-name]");
     if (!row || !copy || !name) return;
+    const price = row.querySelector<HTMLElement>(".brochure-price");
     const originalTranslate = copy.style.translate;
+    const originalPriceTranslate = price?.style.translate ?? "";
     if (!alignName) delete copy.dataset.nameDividerManual;
     let disposed = false;
     let queued = false;
@@ -59,7 +62,9 @@ export function ProductNameDivider({
         childList: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ["style", "class", "data-name-divider-manual"],
+        attributeFilter: [
+          "style", "class", "data-name-divider-manual", "data-price-position-default",
+        ],
       });
     const update = () => {
       queued = false;
@@ -75,7 +80,6 @@ export function ProductNameDivider({
         const month = row.querySelector<HTMLElement>(
           ".brochure-price:not(.reference-price-card) > .brochure-price-month",
         );
-        const price = row.querySelector<HTMLElement>(".brochure-price");
         if (
           [copy, name, price].some(
             (element) => element?.dataset.rotationPreview,
@@ -85,6 +89,8 @@ export function ProductNameDivider({
         if (!native && !(sale && month)) {
           if (copy.style.translate !== originalTranslate)
             copy.style.translate = originalTranslate;
+          if (price && price.style.translate !== originalPriceTranslate)
+            price.style.translate = originalPriceTranslate;
           nameCorrection = 0;
           setPlacement(null);
           return;
@@ -119,7 +125,7 @@ export function ProductNameDivider({
           : saleBox && monthBox
             ? (saleBox.bottom + monthBox.top) / 2
             : 0;
-        const boundaryRight =
+        let boundaryRight =
           rotatedPrice && price
             ? price.getBoundingClientRect().left - gap
             : (boundary?.right ?? saleBox?.right ?? rowBox.right);
@@ -135,9 +141,11 @@ export function ProductNameDivider({
           return lines.length ? lines : [element.getBoundingClientRect()];
         };
         const before = measureWithoutRotation(copy, () =>
-          measureWithoutRotation(name, () => textRects(name).at(-1)!),
+          measureWithoutRotation(name, () => textRects(name).at(firstLine ? 0 : -1)!),
         );
-        if (alignName && copy.dataset.nameDividerManual !== "true") {
+        const moveName = alignName && copy.dataset.nameDividerManual !== "true";
+        let ruleY = boundaryY;
+        if (moveName || firstLine) {
           const style = getComputedStyle(name);
           const canvas = document.createElement("canvas").getContext("2d");
           let descent = 0;
@@ -152,29 +160,49 @@ export function ProductNameDivider({
             );
           }
           const baseline = before.bottom - descent * scale;
-          const specs = row.parentElement?.querySelector<HTMLElement>(
-            ':scope > .brochure-specs[data-detail-layout="strip"]',
-          );
-          const specsTop = specs?.getBoundingClientRect().top;
-          const copyBottom = copy.getBoundingClientRect().bottom;
-          const clearance = specsTop !== undefined && specsTop >= rowBox.top
-            ? specsTop - gap - copyBottom
-            : Infinity;
-          const correction = Math.round(
-            (Math.min(boundaryY - baseline, clearance) / scale + nameCorrection) * 10000,
-          ) / 10000;
-          const translate = `0 ${correction}px`;
-          if (copy.style.translate !== translate)
-            copy.style.translate = translate;
-          nameCorrection = correction;
+          const automaticPrice = firstLine && moveName &&
+            price?.dataset.pricePositionDefault === "true" &&
+            price.dataset.nameDividerManual !== "true";
+          const priceOffset = automaticPrice
+            ? Number.parseFloat(price.style.translate.split(" ")[1] || "0") || 0
+            : 0;
+          const naturalBoundaryY = boundaryY - priceOffset * scale;
+          let alignedBaseline = baseline;
+          if (moveName) {
+            const specs = row.parentElement?.querySelector<HTMLElement>(
+              ':scope > .brochure-specs[data-detail-layout="strip"]',
+            );
+            const specsTop = specs?.getBoundingClientRect().top;
+            const copyBottom = copy.getBoundingClientRect().bottom;
+            const clearance = specsTop !== undefined && specsTop >= rowBox.top
+              ? specsTop - gap - copyBottom
+              : Infinity;
+            const shift = Math.min(naturalBoundaryY - baseline, clearance);
+            const correction = Math.round((shift / scale + nameCorrection) * 10000) / 10000;
+            const translate = `0 ${correction}px`;
+            if (copy.style.translate !== translate)
+              copy.style.translate = translate;
+            alignedBaseline += (correction - nameCorrection) * scale;
+            nameCorrection = correction;
+          }
+          if (firstLine) {
+            ruleY = alignedBaseline;
+            if (automaticPrice && price) {
+              const offset = Math.round(((ruleY - naturalBoundaryY) / scale) * 10000) / 10000;
+              const translate = offset ? `0 ${offset}px` : originalPriceTranslate;
+              if (price.style.translate !== translate) price.style.translate = translate;
+            } else if (price && Math.abs(ruleY - boundaryY) > 1) {
+              boundaryRight = price.getBoundingClientRect().left;
+            }
+          }
         }
         const height =
           defaults?.thickness != null
             ? (defaults.thickness * pageWidth) / 1080
             : boundary?.height || pageWidth / 1080;
-        const lines = textRects(name);
+        const lines = firstLine ? textRects(name).slice(0, 1) : textRects(name);
         const distance = (rect: DOMRect) =>
-          Math.max(rect.top - boundaryY, boundaryY - rect.bottom, 0);
+          Math.max(rect.top - ruleY, ruleY - rect.bottom, 0);
         const closest = Math.min(...lines.map(distance));
         const beside = lines.filter((line) => distance(line) <= closest + 0.1);
         const protectedRects = [
@@ -185,8 +213,8 @@ export function ProductNameDivider({
           .flatMap(textRects)
           .filter(
             (rect) =>
-              rect.top - gap <= boundaryY + height / 2 &&
-              rect.bottom + gap >= boundaryY - height / 2,
+              rect.top - gap <= ruleY + height / 2 &&
+              rect.bottom + gap >= ruleY - height / 2,
           );
         const left = Math.max(
           rowBox.left,
@@ -195,7 +223,7 @@ export function ProductNameDivider({
         const right = Math.min(rowBox.right, boundaryRight);
         const next = {
           left: (left - rowBox.left) / scale,
-          top: (boundaryY - height / 2 - rowBox.top) / scale,
+          top: (ruleY - height / 2 - rowBox.top) / scale,
           width: Math.max(0, right - left) / scale,
           height: height / scale,
         };
@@ -220,7 +248,6 @@ export function ProductNameDivider({
     const card = row.closest<HTMLElement>(".brochure-product");
     if (card) resize?.observe(card);
     resize?.observe(copy);
-    const price = row.querySelector(".brochure-price");
     if (price) resize?.observe(price);
     if (typeof MutationObserver === "function")
       mutations = new MutationObserver(queueUpdate);
@@ -237,10 +264,12 @@ export function ProductNameDivider({
         .closest(".brochure-product")
         ?.removeEventListener("brochure-photo-clearance", queueUpdate);
       copy.style.translate = originalTranslate;
+      if (price) price.style.translate = originalPriceTranslate;
     };
   }, [
     rowRef,
     alignName,
+    firstLine,
     defaults?.visible,
     defaults?.thickness,
     defaults?.gap,

@@ -197,6 +197,7 @@ import {
   defaultFilledDetail,
 } from "./conditionerDetails";
 import { applianceDetailEntries, isWashingMachine } from "./applianceDetails";
+import { prefersAngledCatalogPhoto } from "./applianceCatalogPhotos";
 import { isAirConditioner } from "./productArtwork";
 import { tvInchesEmbedded } from "./imageReview";
 import { StoresElement } from "./StoresElement";
@@ -527,8 +528,9 @@ function LayoutHandles({
     const originalStyle = element.style.cssText;
     const originalManual = element.dataset.nameDividerManual;
     const originalSavingManual = element.dataset.savingManual;
+    const alignedPrice = kind === "price" && Boolean(element.style.translate);
     const aligned =
-      (kind === "details" || kind === "saving") && !placement
+      (kind === "details" || kind === "saving" || alignedPrice) && !placement
         ? materializeProductNameAlignment(
             element,
             page.width,
@@ -560,7 +562,7 @@ function LayoutHandles({
               initial.y + ((card.bottom - rect.bottom) / page.width) * 100,
           }
         : undefined;
-    if ((kind === "details" || kind === "saving") && !placement)
+    if ((kind === "details" || kind === "saving" || alignedPrice) && !placement)
       Object.assign(element.style, regionStyle(initial));
     gesture.current = {
       type,
@@ -867,6 +869,7 @@ interface PriceProps {
   onEditSavings?: (product: Product) => void;
   layoutBaseWidth?: number;
   containLayout?: boolean;
+  interior?: boolean;
 }
 
 function Price({
@@ -883,6 +886,7 @@ function Price({
   onEditSavings,
   layoutBaseWidth,
   containLayout = false,
+  interior,
 }: PriceProps) {
   const rotate = useBrochureRotation("product", product.code);
   if (!validOffer(product))
@@ -921,7 +925,14 @@ function Price({
   return (
     <div
       className={`brochure-price ${light ? "light" : ""} ${confirmedHigherPrice(product) ? "higher" : ""} ${priceSize} style-${style} ${redCard ? "red-reference-price" : blueCard ? "reference-price-card" : ""}`}
-      data-price-size-default={!placement && priceScale.scale === undefined ? "true" : undefined}
+      data-price-size-default={
+        !placement?.width && !placement?.height && priceScale.scale === undefined
+          ? "true"
+          : undefined
+      }
+      data-price-position-default={
+        !placement && priceScale.scale === undefined ? "true" : undefined
+      }
       {...rotate("price", `${t("Price")} · ${product.name}`, {
         ...regionStyle(placement),
         ...priceScale,
@@ -955,6 +966,7 @@ function Price({
       ) : blueCard ? (
         <>
           <ReferencePriceCard
+            standardFrame={interior}
             logo={
               campaign.priceLogo && campaign.priceLogo !== "symbol"
                 ? priceLogo
@@ -1194,6 +1206,7 @@ interface ProductCardProps extends ProductEditingProps {
   product: Product;
   light?: boolean;
   hero?: boolean;
+  interior?: boolean;
   brandHeaderAtTop?: boolean;
   appleBranding?: "page" | "offer";
   appleResellerWithCopy?: boolean;
@@ -1432,6 +1445,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
             onEditSavings={onEditSavings}
             layoutBaseWidth={20.5}
             containLayout
+            interior={props.interior}
           />
         }
         renderMember={(member) => {
@@ -1585,6 +1599,13 @@ function StandardProductCard({
       );
   const warranty = productWarranty(product);
   const redReference = usesRedReferencePrice(product, campaign);
+  const largePhoto = !hasApplePhotos(product) && (
+    isTelevision(product) ||
+    prefersAngledCatalogPhoto(product) ||
+    /\b(?:frigorifer\w*|ngrires\w*|friz\w*|refrigerators?|fridges?|freezers?)\b/.test(
+      normalize(`${product.subcategory || ""} ${product.name}`),
+    )
+  );
   const screenInches = tvScreenInches(product);
   const otherInches = otherScreenInches(product);
   const phoneCorner = usesPhoneCornerAnnotation(product);
@@ -1606,6 +1627,7 @@ function StandardProductCard({
     campaign,
     detailPlacement,
     hero,
+  interior,
   );
   // Apple's orange price uses HTML, but its current design still uses the
   // same compact warranty/detail row shown in the brochure reference.
@@ -2036,6 +2058,7 @@ function StandardProductCard({
       {...quickEdit?.events}
       data-product-code={String(product.code)}
       data-manual-photo={manualPhoto ? "true" : undefined}
+      data-large-photo={largePhoto ? "true" : undefined}
       data-cover-card-default={
         !Object.values(contentPlacement).some(Boolean) ? "true" : undefined
       }
@@ -2580,9 +2603,11 @@ function StandardProductCard({
           onLayoutRegion={onLayoutRegion}
           onEditPrice={onEditPrice}
           onEditSavings={onEditSavings}
+          interior={interior}
         />
         <ProductNameDivider
           rowRef={priceRowRef}
+          firstLine
           alignName={
             (!isBlackFridayBrochure(campaign) || isBlackCollectionBrochure(campaign)) &&
             !contentPlacement.details
@@ -3056,6 +3081,7 @@ function BlackFridayPageContent(
           installments={installmentCount(campaign)}
           layout={page?.layout || "grid6portrait"}
           gridIndex={index}
+          interior={Boolean(page)}
           light={light}
           pageColor={color}
           appearanceTextColor={
@@ -3864,6 +3890,12 @@ function ProductPageContent({
   const bannerOffer =
     page.layout === "banner10" &&
     !page.products.some((product) => product.brochureCardSize);
+  const productRows = occupiedProductRows(page.products, page.layout);
+  const useDefaultReferenceGap =
+    useReferenceRowGap || (page.fitProductRows && grid.vertical === 3.2);
+  const twoRowGap = productRows === 2 && !bannerOffer &&
+    page.layout !== "tv8" && page.layout !== "balanced8" &&
+    page.spacing?.vertical === undefined && (useDefaultReferenceGap || grid.mode === "automatic");
   const gridColumns = ["grid6portrait", "grid6", "grid9", "grid12"].includes(page.layout)
     ? layoutGrid(page.layout).columns
     : 0;
@@ -3984,10 +4016,14 @@ function ProductPageContent({
               ? page.layout === "tv8"
                 ? reference ? "1fr 1.45fr 1fr" : "1fr 1.6fr 1fr"
                 : "1fr 1.18fr 1.03fr"
-              : `repeat(${occupiedProductRows(page.products, page.layout)}, minmax(0, 1fr))`,
+              : `repeat(${productRows}, minmax(0, 1fr))`,
           gridAutoRows: "minmax(0, 1fr)",
           ...productGridStyle(campaign, page.spacing),
-          ...(useReferenceRowGap ? { rowGap: page.layout === "tv8" ? "2.4cqw" : "3.2cqw" } : {}),
+          ...(twoRowGap
+            ? { rowGap: useDefaultReferenceGap ? "4cqw" : "3.35cqw" }
+            : useReferenceRowGap
+              ? { rowGap: page.layout === "tv8" ? "2.4cqw" : "3.2cqw" }
+              : {}),
           ...pageBannerProductStyle(
             artworkCampaign,
             pageKey,
@@ -4014,6 +4050,7 @@ function ProductPageContent({
             }
             priceLogo={priceLogo}
             installments={installmentCount(campaign)}
+            interior
             hero={
               ["feature", "feature3"].includes(page.layout) &&
               product === page.products[0]
