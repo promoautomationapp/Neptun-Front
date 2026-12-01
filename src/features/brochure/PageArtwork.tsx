@@ -350,7 +350,9 @@ function ArtworkItem({
       ? `linear-gradient(to bottom, ${color}, transparent)`
       : position.fade === "bottom"
         ? `linear-gradient(to top, ${color}, transparent)`
-        : position.fade === "edges"
+        : position.fade === "right"
+          ? `linear-gradient(to right, ${color} 38%, transparent 85%)`
+          : position.fade === "edges"
           ? `radial-gradient(ellipse, transparent 25%, ${color} 100%)`
           : color;
   return (

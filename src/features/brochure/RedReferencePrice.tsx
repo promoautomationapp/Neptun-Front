@@ -268,8 +268,10 @@ export function SavingsCircleArtwork({
   savingMode = "amount",
   legacyFrame = false,
   variant = "default",
+  defaultTextColor,
 }: Pick<RedReferenceSavingsProps, "product" | "savingMode" | "variant"> & {
   legacyFrame?: boolean;
+  defaultTextColor?: string;
 }) {
   const blackFriday = variant === "black-friday";
   const { parts } = blackFriday ? blackFridayGeometry : geometry;
@@ -334,7 +336,7 @@ export function SavingsCircleArtwork({
       )}
       <g
         fill={
-          colors.textColor ||
+          colors.textColor || defaultTextColor ||
           (blackFriday ? "#000000" : "var(--brochure-price-saving, #ef4023)")
         }
         fontFamily="TSTAR"
@@ -374,7 +376,8 @@ export function RedReferenceSavings({
   style,
   children,
   variant = "default",
-}: RedReferenceSavingsProps) {
+  defaultTextColor,
+}: RedReferenceSavingsProps & { defaultTextColor?: string }) {
   const rotate = useBrochureRotation("product", product.code);
   const saving = artworkSaving(
     product.regular,
@@ -423,6 +426,7 @@ export function RedReferenceSavings({
         product={product}
         savingMode={savingMode}
         variant={variant}
+        defaultTextColor={defaultTextColor}
       />
       {children}
     </span>

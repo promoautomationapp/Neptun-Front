@@ -32,6 +32,27 @@
   background: transparent;
 }
 
+.brochure-page.cover-editable-elements .cover-element-payment-divider {
+  z-index: 8;
+}
+
+.cover-payment-dotted-line {
+  display: block;
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  border-top: .13cqw dotted #fff;
+}
+
+.brochure-page[data-drilonin-design="drilonin-gusht"] .brochure-product .brochure-brand-mark {
+  color: var(--brochure-brand-color, #343534);
+}
+
+.brochure-page[data-drilonin-design="drilonin-gusht"][data-smart-appearance="true"]
+  .brochure-product .brochure-brand-mark img {
+  filter: var(--brochure-brand-filter) !important;
+}
+
 .brochure-page[data-drilonin-design] > .brochure-apple-page-branding {
   top: 2.7%;
   right: auto;

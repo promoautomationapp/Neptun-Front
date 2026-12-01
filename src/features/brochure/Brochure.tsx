@@ -140,6 +140,7 @@ import {
   BROCHURE_LAYOUTS,
 } from "./brochureLayout";
 import { ReferencePriceCard } from "./ReferencePriceCard";
+import { ONLINE_SAVINGS_TEXT, usesOnlineSavingsCircle } from "./savingsBadgeAppearance";
 import {
   RedReferencePrice,
   RedReferenceSavings,
@@ -239,6 +240,7 @@ import {
 import { formatDates } from "./brochureDates";
 import {
   driloninDesign,
+  driloninCoverArtwork,
   driloninProductArtworks,
   isDriloninAppleArtwork,
   monthlyCoverArtwork,
@@ -950,6 +952,7 @@ function Price({
             installments={installments}
             showRegular={hasRegularPrice(product)}
             savingMode={savingMode}
+            showSaving={!usesOnlineSavingsCircle(campaign)}
             onEditSavings={onEditSavings}
             savingStyle={{
               ...savingRegionStyle(product.brochureContentPlacement?.saving),
@@ -1226,10 +1229,11 @@ function LargeBundleProductCard(props: ProductCardProps) {
       ) => onProductChange(product, field, value)
     : undefined;
   const savings =
-    validSale(product) && !usesBlueReferencePrice(product, campaign) ? (
+    validSale(product) && (!usesBlueReferencePrice(product, campaign) || usesOnlineSavingsCircle(campaign)) ? (
       <RedReferenceSavings
         product={product}
         savingMode={savingMode}
+        defaultTextColor={usesOnlineSavingsCircle(campaign) ? ONLINE_SAVINGS_TEXT : undefined}
         className="brochure-red-reference-saving"
         onEditSavings={onEditSavings}
         style={{
@@ -1562,7 +1566,8 @@ function StandardProductCard({
     : product.image;
   const [localCutout, setLocalCutout] = React.useState<{ source: string; image: string }>();
   const canUseLocalCutout = !hasApplePhotos(product) &&
-    !(product.skipAiCutout && product.aiReviewedImageSource === product.image);
+    (Boolean(driloninDesign(campaign)) ||
+      !(product.skipAiCutout && product.aiReviewedImageSource === product.image));
   const displayedPhoto = canUseLocalCutout && localCutout?.source === originalPhoto
     ? localCutout?.image
     : originalPhoto;
@@ -2265,13 +2270,14 @@ function StandardProductCard({
               Foto e produktit
             </div>
           ))}
-        {validSale(product) && usesRedReferencePrice(product, campaign) && (
+        {validSale(product) && (redReference || usesOnlineSavingsCircle(campaign)) && (
           <RedReferenceSavings
             variant={
               isBlackFridayBrochure(campaign) ? "black-friday" : "default"
             }
             product={product}
             savingMode={savingMode}
+            defaultTextColor={usesOnlineSavingsCircle(campaign) ? ONLINE_SAVINGS_TEXT : undefined}
             className="brochure-red-reference-saving"
             onEditSavings={onEditSavings}
             style={{
@@ -3072,6 +3078,11 @@ function CoverPageContent({
   campaign = repairAutomaticCollectionCoverLayout(campaign);
   const products = coverProducts(campaign);
   const drilonin = Boolean(driloninDesign(campaign));
+  const monthly = campaign.brochureReferenceDesign === "drilonin-shtator";
+  const coverArtworks = campaign.pageArtworks?.cover;
+  const coverArtworkCampaign = drilonin && coverArtworks
+    ? { ...campaign, pageArtworks: { ...campaign.pageArtworks, cover: coverArtworks.map(driloninCoverArtwork) } }
+    : campaign;
   const appleOnly = drilonin && products.length > 1 && allAppleProducts(products);
   const coverArtwork = monthlyCoverArtwork(campaign);
   const replacementIndex =
@@ -3319,11 +3330,23 @@ function CoverPageContent({
         </>
       )}
       <PageArtwork
-        campaign={campaign}
+        campaign={coverArtworkCampaign}
         pageKey="cover"
         onChange={onArtworkChange}
         onRemove={onArtworkRemove}
       />
+      {monthly && (
+        <CoverElement
+          campaign={campaign}
+          kind="payment-divider"
+          label={t("Cover payment divider")}
+          defaultPlacement={{ x: 2.6, y: 94.7, width: 94.8, height: 1.2 }}
+          onChange={onCoverElementChange}
+          onHide={onCoverElementHide}
+        >
+          <span className="cover-payment-dotted-line" />
+        </CoverElement>
+      )}
       {appleOnly && (
         <ApplePageBranding
           campaign={campaign}
@@ -3786,7 +3809,7 @@ function ProductPageContent({
   const referencePage = reference?.pages[page.index];
   const pageKey = `product-${page.index}`;
   const appleOnly = page.products.length > 1 && allAppleProducts(page.products);
-  const showApplePageMark = Boolean(reference) && appleOnly && pageConfig?.showHeader !== false;
+  const showApplePageMark = Boolean(reference) && appleOnly;
   const referenceArtworks = reference
     ? driloninProductArtworks(campaign, pageKey, showApplePageMark)
     : undefined;
@@ -3800,7 +3823,7 @@ function ProductPageContent({
       .filter((layer) => layer.id.startsWith("drilonin-") && !layer.hidden && layer.y < 6)
       .map((layer) => layer.y + (layer.height ?? 0)),
   );
-  const topWithHeadings = page.fitProductRows
+  const topWithHeadings = reference
     ? Math.max(page.products.length <= 4 ? 3.1 : 2.2, headerBottom + 1.2)
     : referencePage?.top ?? 10.9;
   const referenceTop = Math.max(topWithHeadings, showApplePageMark ? 10 : 0);

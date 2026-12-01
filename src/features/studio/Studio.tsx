@@ -3218,6 +3218,23 @@ export function BrochureEditor({
                   onUpdate={onUpdate}
                 />
               )}
+              {canEditCanvas && selected === pages.length && (
+                <label className="cs-canvas-stores-toggle">
+                  <input
+                    type="checkbox"
+                    checked={hasStoresPage}
+                    onChange={(event) => {
+                      const included = event.currentTarget.checked;
+                      onUpdate((draft) => {
+                        draft.includeStoresPage = included;
+                        draft.includeStoresFooter = false;
+                        draft.storesDisplayVersion = 1;
+                      });
+                    }}
+                  />
+                  {t("Include stores page")}
+                </label>
+              )}
               {canEditCanvas && (
                 <ActionMenu
                   label={

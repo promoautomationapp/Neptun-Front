@@ -3,21 +3,30 @@ import { visibleImageBoundsFromPixels } from "./screenGeometry";
 type Pixels = Uint8ClampedArray;
 
 function plainBackdrop(pixels: Pixels, width: number, height: number) {
-  const rgb = (index: number) => pixels.subarray(index * 4, index * 4 + 3);
   const corners = [0, width - 1, width * (height - 1), width * height - 1];
-  const matte = rgb(0);
-  const [red, green, blue] = matte;
-  const matches = (index: number) =>
-    pixels[index * 4 + 3]! >= 250 &&
-    Math.abs(red! - pixels[index * 4]!) <= 12 &&
-    Math.abs(green! - pixels[index * 4 + 1]!) <= 12 &&
-    Math.abs(blue! - pixels[index * 4 + 2]!) <= 12;
-  if (
-    Math.min(...matte) < 175 ||
-    Math.max(...matte) - Math.min(...matte) > 15 ||
-    !corners.every(matches)
-  )
-    return null;
+  if (width < 3 || height < 3) return null;
+  const neutralLight = (index: number) => {
+    const offset = index * 4;
+    const red = pixels[offset]!;
+    const green = pixels[offset + 1]!;
+    const blue = pixels[offset + 2]!;
+    const low = Math.min(red, green, blue);
+    return pixels[offset + 3]! >= 245 && low >= 160 &&
+      Math.max(red, green, blue) - low <= 22;
+  };
+  if (!corners.every(neutralLight)) return null;
+  const shade = (index: number) =>
+    (pixels[index * 4]! + pixels[index * 4 + 1]! + pixels[index * 4 + 2]!) / 3;
+  const [topLeft, topRight, bottomLeft, bottomRight] = corners.map(shade) as [number, number, number, number];
+  const matches = (index: number) => {
+    if (!neutralLight(index)) return false;
+    const x = (index % width) / (width - 1);
+    const y = Math.floor(index / width) / (height - 1);
+    const topShade = topLeft + (topRight - topLeft) * x;
+    const bottomShade = bottomLeft + (bottomRight - bottomLeft) * x;
+    const matte = topShade + (bottomShade - topShade) * y;
+    return shade(index) >= matte - 25;
+  };
   let top = 0;
   let bottom = 0;
   let left = 0;
@@ -30,15 +39,15 @@ function plainBackdrop(pixels: Pixels, width: number, height: number) {
     left += Number(matches(y * width));
     right += Number(matches(y * width + width - 1));
   }
-  return top >= width * 0.9 &&
-    bottom >= width * 0.9 &&
-    left >= height * 0.9 &&
-    right >= height * 0.9
+  return top >= width * 0.73 &&
+    bottom >= width * 0.73 &&
+    left >= height * 0.73 &&
+    right >= height * 0.73
     ? matches
     : null;
 }
 
-/** Remove only a flat studio matte connected to the outside of the frame.
+/** Remove a light studio matte connected to the outside of the frame.
  * Enclosed highlights, screens and light product surfaces retain their pixels. */
 export function clearPlainProductBackdrop(
   pixels: Pixels,
@@ -72,7 +81,7 @@ export function clearPlainProductBackdrop(
     if (index >= width) add(index - width);
     if (index + width < count) add(index + width);
   }
-  if (tail < count * 0.08 || tail > count * 0.92) return false;
+  if (tail < count * 0.08 || tail > count * 0.975) return false;
   for (let index = 0; index < tail; index++) pixels[queue[index]! * 4 + 3] = 0;
   return true;
 }
@@ -128,7 +137,7 @@ export function productPhotoWithoutPlainBackdrop(image: HTMLImageElement) {
   } catch {
     // A remote image without pixel access still uses the normal photo workflow.
   }
-  if (source.length <= 1500) {
+  if (source.length <= 2_000_000) {
     photoCache.set(source, result);
     if (photoCache.size > 24)
       photoCache.delete(photoCache.keys().next().value!);

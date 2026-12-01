@@ -21,9 +21,9 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
   // Apple uses a separate page/offer Authorised Reseller mark. A saved source logo
   // is not a request to repeat it on every offer; staff can explicitly restore it.
   if (
-    isBlackFridayBrochure(campaign) &&
     isAppleProduct(product) &&
-    product.hideBrandLogo !== false
+    (campaign.brochureReferenceDesign?.startsWith("drilonin-") ||
+      (isBlackFridayBrochure(campaign) && product.hideBrandLogo !== false))
   )
     return null;
   if (product.hideBrandLogo)

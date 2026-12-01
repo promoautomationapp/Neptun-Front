@@ -18,6 +18,7 @@ import { BLACK_FRIDAY_ID } from "../../src/features/brochure/blackFridayDesign";
 import { resolvedSavingsMode } from "../../src/features/settings/savingsPolicy";
 import {
   driloninDesign,
+  driloninPaymentArtwork,
   driloninProductArtworks,
   setDriloninValidity,
 } from "../../src/features/brochure/driloninPresets";
@@ -31,6 +32,23 @@ import { cardSize, layoutCapacity } from "../../src/features/brochure/brochureLa
 import { coverProductPlacement } from "../../src/features/brochure/coverElements";
 
 describe("independent brochure preset snapshots", () => {
+  it("fits three Online cover offers in one row below the artwork", () => {
+    const campaign: Campaign = { id: "online", name: "Online", products: [] };
+    const online = availableBrochurePresets(resolveSettings(null)).find(
+      ({ name }) => name === "Broshura Online",
+    )!;
+    applyBrochurePreset(campaign, online);
+    const frames = [0, 1, 2].map((index) => coverProductPlacement(campaign, index, 3));
+    expect(new Set(frames.map(({ y }) => y))).toEqual(new Set([61.926]));
+    expect(frames[0]!.x + frames[0]!.width).toBeLessThan(frames[1]!.x);
+    expect(frames[1]!.x + frames[1]!.width).toBeLessThan(frames[2]!.x);
+    expect(frames[2]!.x + frames[2]!.width).toBeLessThan(98);
+    const layer = campaign.pageArtworks?.cover?.find(({ id }) => id === "drilonin-eday-payment")!;
+    expect(driloninPaymentArtwork(layer).textRuns?.filter(({ fontWeight }) => fontWeight === 900).map(({ text }) => text)).toEqual([
+      "kufizuar.",
+      "12 këste me 0% interes",
+    ]);
+  });
   it("omits automatic interior dates on new and existing monthly brochures", () => {
     const campaign: Campaign = {
       id: "dates",
@@ -597,7 +615,7 @@ describe("Drilonin brochure presets", () => {
   });
 
   it.each([
-    ["Broshura Online", "neptun1080x1350", "current", 2, 6, false, false],
+    ["Broshura Online", "neptun1080x1350", "card", 2, 7, true, false],
     ["Broshura mujore", "neptun1080x1350", "current", 3, 11, true, false],
     ["Broshura BG", "neptun1080x1350", "card", 2, 31, true, true],
   ] as const)(

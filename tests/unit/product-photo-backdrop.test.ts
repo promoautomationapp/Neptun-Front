@@ -33,3 +33,19 @@ it("retains opaque white and already transparent product photos", () => {
   const transparent = new Uint8ClampedArray(30 * 30 * 4);
   expect(clearPlainProductBackdrop(transparent, 30, 30)).toBe(false);
 });
+
+it("clears a lightly shaded studio background behind a narrow product", () => {
+  const width = 100;
+  const height = 60;
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const tone = Math.round(252 - y * .66 - x * .13);
+      const foreground = y >= 27 && y <= 30 && x >= 6 && x <= 94;
+      pixels.set(foreground ? [225, 45, 120, 255] : [tone, tone, tone, 255], (y * width + x) * 4);
+    }
+  }
+  expect(clearPlainProductBackdrop(pixels, width, height)).toBe(true);
+  expect(pixels[(55 * width + 95) * 4 + 3]).toBe(0);
+  expect(pixels[(28 * width + 50) * 4 + 3]).toBe(255);
+});

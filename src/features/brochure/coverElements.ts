@@ -149,12 +149,25 @@ export function coverProductPlacement(
   const referenceSlots = driloninDesign(campaign)?.coverSlots;
   if (
     referenceSlots &&
-    index < referenceSlots.length &&
-    count <= referenceSlots.length &&
     campaign.coverProductLayoutManual !== true &&
     !campaign.coverBannerProductCode
-  )
-    return { ...referenceSlots[index]! };
+  ) {
+    const bottomRow = campaign.brochureReferenceDesign === "drilonin-eday" ||
+      campaign.brochureReferenceDesign === "drilonin-gusht";
+    if (bottomRow && count > 0 && count !== referenceSlots.length) {
+      const [left, right] = referenceSlots;
+      if (left && right) {
+        const area = { ...left, width: right.x + right.width - left.x };
+        if (count === 1) {
+          const width = area.width * .66;
+          return { ...area, x: area.x + (area.width - width) / 2, width };
+        }
+        return gridPlacement(area, index, count, Math.min(3, count));
+      }
+    }
+    if (index < referenceSlots.length && count <= referenceSlots.length)
+      return { ...referenceSlots[index]! };
+  }
   const band = isOctoberBrochure(campaign) || campaign.showCoverBand === true;
   const featuredCollection = !band && isFeaturedProductCollection(campaign);
   const mode = resolvedCoverProductLayout(campaign, count);

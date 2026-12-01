@@ -1,4 +1,4 @@
-import { activePagePriceStyle } from "./pageAppearance";
+import { activePagePriceStyle, resolvedPageAppearance } from "./pageAppearance";
 import { resolvedSavingsMode } from "../settings/savingsPolicy";
 import {
   productImageBackgroundContext,
@@ -29,6 +29,12 @@ export function offerStyleFor(
 ) {
   const activePrice = campaign && activePagePriceStyle(campaign);
   if (!product?.offerStyle && activePrice) return activePrice;
+  if (!product?.offerStyle && campaign?.brochureReferenceDesign === "drilonin-eday") {
+    const onCover = product?.brochurePage === 1;
+    return resolvedPageAppearance(campaign, onCover ? "cover" : "product",
+      product?.brochurePage && !onCover ? { index: product.brochurePage - 2 } : undefined,
+    ).priceStyle;
+  }
   const saved = product?.offerStyle || campaign?.offerStyle;
   const style =
     saved === "minimal" ? "current" : saved === "compact" ? "card" : saved;

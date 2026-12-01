@@ -9,6 +9,7 @@ import { t } from "./i18n";
 import {
   savingsBadgeColors,
   savingsBadgeDefaults,
+  usesOnlineSavingsCircle,
 } from "./savingsBadgeAppearance";
 import { SavingsCircleArtwork } from "./RedReferencePrice";
 import { ReferenceSavingArtwork } from "./ReferencePriceCard";
@@ -193,7 +194,7 @@ export function ProductPriceEditor({
               className="cs-savings-preview"
               aria-label={t("Savings badge preview")}
             >
-              {usesBlueReferencePrice(product, campaign) ? (
+              {usesBlueReferencePrice(product, campaign) && !usesOnlineSavingsCircle(campaign) ? (
                 <ReferenceSavingArtwork
                   product={previewProduct}
                   savingMode={savingMode}

@@ -137,7 +137,7 @@ function displayColorChoice(product: Product): Product {
  * color choices in every design without changing a stored campaign on load. */
 export function brochureColorVariantProducts(
   products: readonly Product[],
-  mergeLowerMonthlyCover = false,
+  coverColorSlots: false | "lower" | "all" = false,
 ): Product[] {
   const result: Product[] = [];
   const slots = new Map<string, number[]>();
@@ -148,9 +148,9 @@ export function brochureColorVariantProducts(
       legacyColorChoice(retainedColorSlot(source)),
     );
     const color = variantColor(product);
-    const onCover = mergeLowerMonthlyCover && product.brochurePage === 1;
-    const lowerCoverColor =
-      onCover && featuredCoverSeen && Boolean(product.excelSource);
+    const onCover = Boolean(coverColorSlots) && product.brochurePage === 1;
+    const canCombineCoverColors =
+      onCover && (coverColorSlots === "all" || featuredCoverSeen) && Boolean(product.excelSource);
     featuredCoverSeen ||= onCover;
     const slot =
       color && !product.bundleProducts?.length
@@ -159,7 +159,7 @@ export function brochureColorVariantProducts(
     let merged = false;
     if (slot) {
       const sameSlot = slots.get(slot) ?? [];
-      const candidates = lowerCoverColor
+      const candidates = canCombineCoverColors
         ? [...new Set([...sameSlot, ...lowerCover])]
         : sameSlot;
       for (const index of candidates) {
@@ -184,7 +184,7 @@ export function brochureColorVariantProducts(
     }
     if (merged) continue;
     if (slot) slots.set(slot, [...(slots.get(slot) || []), result.length]);
-    if (slot && lowerCoverColor) lowerCover.push(result.length);
+    if (slot && canCombineCoverColors) lowerCover.push(result.length);
     result.push(product);
   }
   return result;
@@ -195,7 +195,11 @@ export function brochureColorVariantCampaign(campaign: Campaign): Campaign {
   const source = campaign.products || [];
   const products = brochureColorVariantProducts(
     source,
-    campaign.brochureReferenceDesign === "drilonin-shtator",
+    campaign.brochureReferenceDesign === "drilonin-shtator"
+      ? "lower"
+      : ["drilonin-eday", "drilonin-gusht"].includes(campaign.brochureReferenceDesign || "")
+        ? "all"
+        : false,
   );
   const sameProducts =
     products.length === source.length &&

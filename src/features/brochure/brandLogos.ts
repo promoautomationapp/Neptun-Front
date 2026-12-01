@@ -1,6 +1,10 @@
 import type { Campaign } from "../../domain/models";
 import { request, resolveAsset } from "../../api/client";
 import { z } from "zod";
+const brochureBrandLogos: Readonly<Record<string, string>> = {
+  SONY: "/brochure-presets/drilonin/brands/sony.png",
+  TCL: "/brochure-presets/drilonin/brands/tcl.png",
+};
 export const BUILTIN_BRAND_LOGOS: Readonly<Record<string, string>> =
   Object.fromEntries(
     Object.entries({
@@ -12,7 +16,7 @@ export const BUILTIN_BRAND_LOGOS: Readonly<Record<string, string>> =
       LENOVO: "/api/assets/legacy/assets/brand-prepared/lenovo.png",
       PHILIPS: "/api/assets/legacy/assets/brand-prepared/philips.png",
       ROBOROCK: "/api/assets/legacy/assets/brand-logos/roborock.svg",
-      TCL: "/api/assets/legacy/assets/brand-prepared/tcl.png",
+      ...brochureBrandLogos,
       APPLE: "/api/assets/legacy/assets/brand-prepared/apple.png",
       BOSCH: "/api/assets/legacy/assets/brand-prepared/bosch.png",
       HP: "/api/assets/legacy/assets/brand-prepared/hp.png",
@@ -55,15 +59,21 @@ export function loadPreparedBrandLogos(): Promise<Record<string, string>> {
   return loading;
 }
 export function brandLogoFor(
-  campaign: Pick<Campaign, "brandLogos"> | null | undefined,
+  campaign: Pick<Campaign, "brandLogos" | "brochureReferenceDesign"> | null | undefined,
   brand: unknown,
 ): string {
   const key = normalizeBrandLogoName(brand);
-  if (campaign?.brandLogos && Object.hasOwn(campaign.brandLogos, key))
-    return campaign.brandLogos[key] ?? "";
+  const preferred = campaign?.brochureReferenceDesign?.startsWith("drilonin-")
+    ? brochureBrandLogos[key]
+    : undefined;
   const savedKey = Object.keys(campaign?.brandLogos || {}).find(
     (name) => normalizeBrandLogoName(name) === key,
   );
-  if (savedKey !== undefined) return campaign!.brandLogos![savedKey] ?? "";
-  return sharedLogos[key] ?? BUILTIN_BRAND_LOGOS[key] ?? "";
+  if (savedKey !== undefined) {
+    const saved = campaign!.brandLogos![savedKey] ?? "";
+    if (preferred && /\/legacy\/assets\/brand-prepared\/tcl\.png$/.test(saved))
+      return preferred;
+    return saved;
+  }
+  return preferred ?? sharedLogos[key] ?? BUILTIN_BRAND_LOGOS[key] ?? "";
 }

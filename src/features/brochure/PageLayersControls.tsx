@@ -422,6 +422,7 @@ export function PageLayersControls({
                 <option value="solid">{t("Solid tint")}</option>
                 <option value="top">{t("Fade from top")}</option>
                 <option value="bottom">{t("Fade from bottom")}</option>
+                <option value="right">{t("Fade to the right")}</option>
                 <option value="edges">{t("Soft edges / vignette")}</option>
               </SearchableSelect>
             </label>

@@ -676,6 +676,8 @@ const translations: Record<string, string> = {
   "Cover default": "Parazgjedhje për kopertinën",
   "Cover footer": "Fundi i kopertinës",
   "Cover logo": "Logoja e kopertinës",
+  "Cover payment divider": "Vija ndarëse e pagesës në kopertinë",
+  "Fade to the right": "Zbehje djathtas",
   "Cover only": "Vetëm kopertina",
   "Cover text colors": "Ngjyrat e tekstit të kopertinës",
   "Current NEPTUN cover logo": "Logoja aktuale NEPTUN e kopertinës",

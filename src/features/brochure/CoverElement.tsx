@@ -32,6 +32,7 @@ export interface CoverElementProps {
     "coverElementPlacements" | "showCoverBand" | "showCoverHeadline"
   >;
   kind: string;
+  label?: string;
   onChange?: (kind: string, placement: CoverPlacement) => void;
   onHide?: (kind: string) => void;
   onReplaceFile?: (file: File) => void;
@@ -44,6 +45,7 @@ export interface CoverElementProps {
 export function CoverElement({
   campaign,
   kind,
+  label: displayName,
   onChange,
   onHide,
   onReplaceFile,
@@ -217,13 +219,13 @@ export function CoverElement({
   if (placement.hidden) {
     if (!onChange) return null;
     const label =
-      kind === "campaign-photo"
+      displayName ?? (kind === "campaign-photo"
         ? t("Cover photograph")
         : kind === "october-hajde"
           ? "hajde!"
           : kind === "october-awards"
             ? t("Awards")
-            : kind.replace(/[-_]+/g, " ");
+            : kind.replace(/[-_]+/g, " "));
     return (
       <button
         type="button"
@@ -269,7 +271,7 @@ export function CoverElement({
       onClick={canManageImage ? () => setSelected(true) : undefined}
       {...rotate(
         kind,
-        t(kind === "campaign-photo" ? "Cover photograph" : kind.replace(/[-_]+/g, " ")),
+        displayName || t(kind === "campaign-photo" ? "Cover photograph" : kind.replace(/[-_]+/g, " ")),
         {
           "--cover-text-scale": placement.width / Math.max(0.01, textBaseWidth),
           left: `${placement.x}%`,
@@ -372,7 +374,7 @@ export function CoverElement({
           {onChange && (
             <button
               type="button"
-              aria-label={`Move cover ${kind}`}
+              aria-label={displayName ? `${t("Move")} ${displayName}` : `Move cover ${kind}`}
               {...handlers("move")}
             >
               <EditorIcon name="move" />
@@ -382,7 +384,7 @@ export function CoverElement({
           {onChange && onHide && (
             <button
               type="button"
-              aria-label={`Hide cover ${kind}`}
+              aria-label={displayName ? `${t("Remove")} ${displayName}` : `Hide cover ${kind}`}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation();

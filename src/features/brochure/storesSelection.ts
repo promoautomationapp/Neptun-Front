@@ -11,14 +11,13 @@ export function usesBlackFridayStoresFooter(campaign: Partial<Campaign>) {
   );
 }
 
-/** An earlier black-design release saved its forced footer as the default.
- * A version receipt distinguishes those drafts from later deliberate choices. */
+/** Earlier designs wrote their store selection before the user touched it. */
 export function needsStoresDisplayMigration(campaign: Partial<Campaign>) {
+  if ((campaign.storesDisplayVersion ?? 0) >= 1 || campaign.includeStoresPage !== false)
+    return false;
   return (
-    usesBlackFridayStoresFooter(campaign) &&
-    (campaign.storesDisplayVersion ?? 0) < 1 &&
-    campaign.includeStoresPage === false &&
-    campaign.includeStoresFooter === true
+    (usesBlackFridayStoresFooter(campaign) && campaign.includeStoresFooter === true) ||
+    (campaign.brochureReferenceDesign === "drilonin-eday" && campaign.includeStoresFooter !== true)
   );
 }
 

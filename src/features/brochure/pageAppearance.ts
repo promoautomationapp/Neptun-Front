@@ -58,6 +58,16 @@ export function hasPageAppearance(
     (kind === "product" && campaign.pageAppearances?.product),
   );
 }
+
+function oldOnlinePriceDefault(campaign: Partial<Campaign>, appearance: PageAppearance) {
+  return campaign.brochureReferenceDesign === "drilonin-eday" &&
+    campaign.offerStyle === "current" &&
+    appearance.priceStyle === "current" &&
+    appearance.textColor === "#174276" &&
+    appearance.brandColor === "#174276" &&
+    !appearance.screenLabelColor;
+}
+
 export function resolvedPageAppearance(
   campaign: Partial<Campaign>,
   kind: PageAppearanceKind,
@@ -68,11 +78,17 @@ export function resolvedPageAppearance(
   const textColor =
     validBackgroundColor(saved.textColor) ||
     (readability.light ? "#000000" : readability.foreground);
-  const nativePrice = ["card", "compact"].includes(campaign.offerStyle || "")
+  const defaultBgBrand = campaign.brochureReferenceDesign === "drilonin-gusht" &&
+    kind === "product" && saved.textColor === "#231f20" && saved.brandColor === "#174276";
+  const nativePrice = campaign.brochureReferenceDesign === "drilonin-eday" ||
+    ["card", "compact"].includes(campaign.offerStyle || "")
     ? "card"
     : "current";
   const priceStyle =
-    saved.priceStyle === "card" || saved.priceStyle === "current"
+    (kind === "cover" || (kind === "product" && !campaign.pageAppearances?.[pageAppearanceKey(kind, page?.index)])) &&
+    oldOnlinePriceDefault(campaign, saved)
+      ? "card"
+      : saved.priceStyle === "card" || saved.priceStyle === "current"
       ? saved.priceStyle
       : hasPageAppearance(campaign, kind, page)
         ? readability.light
@@ -82,7 +98,7 @@ export function resolvedPageAppearance(
   return {
     textColor,
     brandColor:
-      validBackgroundColor(saved.brandColor) ||
+      (!defaultBgBrand && validBackgroundColor(saved.brandColor)) ||
       validBackgroundColor(campaign.brandLogoColor) ||
       (readability.light ? "#343534" : "#ffffff"),
     screenLabelColor: validBackgroundColor(saved.screenLabelColor) || textColor,
@@ -108,6 +124,13 @@ export function setPageAppearance(
   scope: "page" | "all" = "page",
 ) {
   campaign.pageAppearances ||= {};
+  if (changes.priceStyle && campaign.brochureReferenceDesign === "drilonin-eday" && campaign.offerStyle === "current") {
+    for (const key of ["cover", "product"]) {
+      const saved = campaign.pageAppearances[key];
+      if (saved && oldOnlinePriceDefault(campaign, saved)) saved.priceStyle = "card";
+    }
+    campaign.offerStyle = "card";
+  }
   const keys =
     scope === "all"
       ? appearanceKinds(campaign)

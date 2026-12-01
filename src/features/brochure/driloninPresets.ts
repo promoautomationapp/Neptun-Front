@@ -116,6 +116,46 @@ export function isDriloninArtwork(artwork: Artwork) {
   return artwork.id.startsWith("drilonin-");
 }
 
+export function driloninPaymentArtwork(artwork: Artwork): Artwork {
+  if (artwork.textRuns || !artwork.text) return artwork;
+  const emphasis = ["drilonin-shtator-payment", "drilonin-gusht-payment"].includes(artwork.id)
+    ? /(12 këste|0% interes\.)/gi
+    : artwork.id === "drilonin-eday-payment"
+      ? /(kufizuar\.|12 këste me 0% interes)/gi
+      : null;
+  if (!emphasis) return artwork;
+  const parts = artwork.text.split(emphasis);
+  return parts.length <= 1 ? artwork : {
+    ...artwork,
+    ...(artwork.id === "drilonin-gusht-payment" && artwork.fontWeight === 700
+      ? { fontWeight: 400 }
+      : {}),
+    textRuns: parts.flatMap((text, index) => text ? [{
+      text,
+      fontScale: 1,
+      ...(index % 2 ? { fontWeight: 900 } : {}),
+    }] : []),
+  };
+}
+
+export function driloninCoverArtwork(artwork: Artwork): Artwork {
+  const original = originalArtworks.get(artwork.id);
+  if (artwork.id === "drilonin-gusht-date-band" && original && artwork.type === "shape" &&
+    artwork.fill === original.fill && artwork.shapePath === original.shapePath &&
+    artwork.x === original.x && artwork.width === original.width) {
+    return { ...artwork, type: "overlay", color: artwork.fill, width: 98, fade: "right" };
+  }
+  return driloninPaymentArtwork(artwork);
+}
+
+function centerCategoryTitle(artwork: Artwork, original?: Artwork) {
+  const number = /^drilonin-gusht-category-(\d+)$/.exec(artwork.id)?.[1];
+  const ribbon = number && originalArtworks.get(`drilonin-gusht-category-ribbon-${number}`);
+  if (!ribbon || !original || artwork.x !== original.x || artwork.width !== original.width ||
+    artwork.textAlign !== original.textAlign) return artwork;
+  return { ...artwork, x: ribbon.x, width: ribbon.width, textAlign: "center" as const };
+}
+
 function isSamplePromotion({ id }: Artwork) {
   return /^drilonin-(?:eday-(?:scooter|cycling)-banner|shtator-(?:electrolux|tefal|philips)(?:-|$))/.test(id);
 }
@@ -164,7 +204,7 @@ export function driloninProductArtworks(
       /^drilonin-(?:shtator-inside-date|eday-inside-mark)-\d+$/.test(artwork.id)
     )
       return [{ ...artwork, x: 23 }];
-    return [artwork];
+    return [centerCategoryTitle(artwork, original)];
   });
 }
 
@@ -199,7 +239,6 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
 })[] = editions.map(({ key, id, description }) => {
   const source = designs[key];
   const large = key === "shtator";
-  const card = key === "gusht";
   const photo = { automaticTvSizing: true };
   const productDesign = productDesignSchema.parse({
     photo,
@@ -214,7 +253,7 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
   });
   const coverInk = key === "eday" ? "#174276" : "#ffffff";
   const productInk = large ? "#ffffff" : key === "eday" ? "#174276" : "#231f20";
-  const priceStyle = card ? "card" : "current";
+  const priceStyle = large ? "current" : "card";
   return {
     id,
     name: source.name,
@@ -258,8 +297,9 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
         balfin: `/brochure-presets/october/balfin${large ? "-white" : ""}.svg`,
         service: `/brochure-presets/october/service${large ? "-white" : ""}.svg`,
       },
-      includeStoresPage: key !== "eday",
+      includeStoresPage: true,
       includeStoresFooter: false,
+      storesDisplayVersion: 1,
       showOnlineStore: true,
       showInteriorFooter: !large,
       showFooterPageNumber: !large,
@@ -275,18 +315,22 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
         product: {
           priceStyle,
           textColor: productInk,
-          brandColor: large ? "#ffffff" : "#174276",
+          brandColor: large ? "#ffffff" : key === "gusht" ? "#343534" : "#174276",
         },
       },
       pageArtworks: Object.fromEntries(
         Object.entries(source.pageArtworks).map(([page, artworks]) => [
           page,
-          artworks.filter(
-            (artwork) =>
-              !isSamplePromotion(artwork) &&
-              !isDriloninAppleArtwork(artwork) &&
-              !isAutomaticInteriorDate(artwork),
-          ),
+          artworks
+            .filter(
+              (artwork) =>
+                !isSamplePromotion(artwork) &&
+                !isDriloninAppleArtwork(artwork) &&
+                !isAutomaticInteriorDate(artwork),
+            )
+            .map((artwork) => page === "cover"
+              ? driloninCoverArtwork(artwork)
+              : centerCategoryTitle(artwork, originalArtworks.get(artwork.id))),
         ]),
       ),
       ...(source.storesElementPlacements
