@@ -8,6 +8,7 @@ import { SettingsEditor } from "../../src/features/settings/SettingsEditor";
 import { resolveSettings } from "../../src/features/settings/settings.schema";
 import type { WorkspaceSettings } from "../../src/features/settings/settings.schema";
 import { BrochureFormatPicker } from "../../src/features/brochure/BrochureFormatPicker";
+import { BrochureFormatFrame } from "../../src/features/brochure/BrochureFormatFrame";
 import { setLanguage } from "../../src/features/brochure/i18n";
 
 afterEach(() => cleanup());
@@ -89,3 +90,16 @@ it("keeps the brochure's saved size selectable after its workspace definition ch
 });
 
 beforeEach(() => setLanguage("en"));
+
+it("keeps both manual and automatic monthly grids at full width in the same print format", () => {
+  const campaign = { brochureReferenceDesign: "drilonin-shtator" as const };
+  const view = render(
+    <>
+      <BrochureFormatFrame campaign={campaign} kind="product" page={{ index: 0, fitProductRows: true }}><span>Automatic</span></BrochureFormatFrame>
+      <BrochureFormatFrame campaign={campaign} kind="product" page={{ index: 1, fitProductRows: false }}><span>Manual</span></BrochureFormatFrame>
+    </>,
+  );
+  const widths = Array.from(view.container.querySelectorAll<HTMLElement>(".brochure-output-page"),
+    (page) => page.style.getPropertyValue("--brochure-format-content-width"));
+  expect(widths).toEqual(["100%", "100%"]);
+});

@@ -3,6 +3,7 @@ import { ScreenSizeAnnotation } from "./ScreenSizeAnnotation";
 import { useBrochureRotation } from "./brochureRotation";
 import { t } from "./i18n";
 import {
+  photoAnchoredAnnotationStyle,
   resolveScreenAnnotationPlacement,
   screenAnnotationPlacementStyle,
 } from "./screenAnnotationGeometry";
@@ -17,6 +18,7 @@ interface EditableScreenAnnotationProps {
   product: { code?: string; name?: string; screenAnnotationPlacement?: ScreenAnnotationPlacement };
   inches: number | string | null;
   type: ScreenAnnotationType;
+  anchorToPhoto?: boolean;
   televisionVariant?: "default" | "black-friday";
   className?: string;
   style?: React.CSSProperties;
@@ -38,6 +40,7 @@ export function EditableScreenAnnotation({
   product,
   inches,
   type,
+  anchorToPhoto = false,
   televisionVariant = "default",
   className = "",
   style,
@@ -56,16 +59,24 @@ export function EditableScreenAnnotation({
   );
   const gesture = React.useRef<AnnotationGesture | null>(null);
   if (placement.hidden) return null;
+  const scale = placement.scale ?? 1;
+  const cornerResize = anchorToPhoto && type === "television";
+  const labelStyle = {
+    ...style,
+    ...(anchorToPhoto
+      ? photoAnchoredAnnotationStyle(type, scale, televisionVariant)
+      : screenAnnotationPlacementStyle(type, placement)),
+  };
   function begin(
     event: React.PointerEvent<HTMLElement>,
     mode: AnnotationGesture["mode"],
   ) {
     if (!onChange) return;
     const element = event.currentTarget.closest(".screen-size-annotation");
-    const page = element
-      ?.closest(".brochure-page,.social-canvas")
-      ?.getBoundingClientRect();
-    if (!page?.width) return;
+    const width = anchorToPhoto
+      ? (element?.getBoundingClientRect().width ?? 0) / scale
+      : element?.closest(".brochure-page,.social-canvas")?.getBoundingClientRect().width;
+    if (!width) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -73,7 +84,7 @@ export function EditableScreenAnnotation({
       mode,
       x: event.clientX,
       y: event.clientY,
-      width: page.width,
+      width,
       initial: resolveScreenAnnotationPlacement(type, placement),
     };
   }
@@ -82,6 +93,9 @@ export function EditableScreenAnnotation({
     if (!action) return;
     const dx = ((event.clientX - action.x) / action.width) * 100;
     const dy = ((event.clientY - action.y) / action.width) * 100;
+    const scaleChange = anchorToPhoto
+      ? ((cornerResize ? -dx : dx) + dy) / 200
+      : (dx + dy) / 10;
     action.next =
       action.mode === "move"
         ? {
@@ -93,7 +107,7 @@ export function EditableScreenAnnotation({
             ...action.initial,
             scale: Math.max(
               0.25,
-              Math.min(2.5, action.initial.scale + (dx + dy) / 10),
+              Math.min(2.5, action.initial.scale + scaleChange),
             ),
           };
     setPlacement(action.next);
@@ -114,13 +128,12 @@ export function EditableScreenAnnotation({
       televisionVariant={televisionVariant}
       inches={inches}
       type={type}
-      className={`${className} ${onChange ? "cs-editable-inch" : ""}`}
-      {...rotate("screen-size", `${t("Screen size label")} · ${product.name || inches}`, {
-        ...style,
-        ...screenAnnotationPlacementStyle(type, placement),
-      })}
+      className={`${className} ${onChange ? "cs-editable-inch" : ""} ${anchorToPhoto ? "cs-anchored-inch" : ""}`}
+      {...(anchorToPhoto
+        ? { style: labelStyle }
+        : rotate("screen-size", `${t("Screen size label")} · ${product.name || inches}`, labelStyle))}
       guideLengths={placement}
-      onPointerDown={onChange ? (event) => begin(event, "move") : undefined}
+      onPointerDown={onChange && !anchorToPhoto ? (event) => begin(event, "move") : undefined}
       onPointerMove={onChange ? move : undefined}
       onPointerUp={onChange ? end : undefined}
       onPointerCancel={onChange ? cancel : undefined}
@@ -130,13 +143,14 @@ export function EditableScreenAnnotation({
         <span className="cs-inch-handles" data-export-hide="true">
           <button
             aria-label="Resize inch label"
+            className={cornerResize ? "cs-inch-resize-left" : undefined}
             onPointerDown={(event) => begin(event, "resize")}
             onPointerMove={move}
             onPointerUp={end}
             onPointerCancel={cancel}
             onLostPointerCapture={cancel}
           >
-            ↘
+            {cornerResize ? "↙" : "↘"}
           </button>
           <button
             aria-label="Delete inch label"

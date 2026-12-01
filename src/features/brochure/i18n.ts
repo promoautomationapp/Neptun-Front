@@ -1641,6 +1641,10 @@ const translations: Record<string, string> = {
   "The product photo changed while fitting. Open the screen editor again.":
     "Fotografia e produktit ndryshoi gjatë përshtatjes. Hapni përsëri redaktuesin e ekranit.",
   "Eight offers · 3–2–3": "Tetë oferta · 3–2–3",
+  "Seven offers · 2–2–3": "Shtatë oferta · 2–2–3",
+  "Two offers in each upper row, three below": "Dy oferta në secilin rresht sipër, tri poshtë",
+  "Seven offers · 2–3–2": "Shtatë oferta · 2–3–2",
+  "Two offers above and below three in the middle": "Dy oferta sipër dhe poshtë, tri në mes",
   "Three offers above, two larger offers in the middle, three below":
     "Tri oferta sipër, dy më të mëdha në mes, tri poshtë",
   "Retrying photo": "Po përpunojmë fotografinë",

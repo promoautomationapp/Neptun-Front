@@ -20,7 +20,7 @@ export { hasApplePhotos } from "./productTypes";
 const CANONICAL_GAP = 3;
 const CANONICAL_PAGE_WIDTH = 1080;
 
-/** The default no-overlap pass must not counteract an intentional image edit. */
+/** Preserve the requested photo placement and measure it for overlap checks. */
 export function hasManualApplePhotoPlacement(product: Partial<Product>) {
   const placement = product.brochureImagePlacement;
   return Boolean(
@@ -125,6 +125,8 @@ export function ApplePhotoClearance({
           "src",
           "data-apple-photo-clearance",
           "data-apple-photo-manual",
+          "data-saving-manual",
+          "data-name-divider-manual",
         ],
         childList: true,
         characterData: true,
@@ -139,11 +141,6 @@ export function ApplePhotoClearance({
       mutations?.disconnect();
       try {
         for (const element of originals.keys()) {
-          if (element.dataset.applePhotoManual === "true") {
-            restore(element);
-            originals.delete(element);
-            continue;
-          }
           if (
             element.dataset.savingManual === "true" ||
             element.dataset.nameDividerManual === "true" ||
@@ -215,7 +212,7 @@ export function ApplePhotoClearance({
         };
         const targets: PhotoTarget[] = [];
         for (const element of card.querySelectorAll<HTMLElement>(
-          '[data-apple-photo-clearance="true"]:not([data-apple-photo-manual="true"])',
+          '[data-apple-photo-clearance="true"]',
         )) {
           const image = element.querySelector<HTMLImageElement>(
             "img:not(.bundle-screen-artwork):not(.brochure-screen-image)",
@@ -256,7 +253,8 @@ export function ApplePhotoClearance({
         const smallPhotoArea =
           areaBounds.width <= gap * 2 || areaBounds.height <= gap * 2;
         const targetBounds = (target: PhotoTarget) =>
-          smallPhotoArea && !area.contains(target.element)
+          !area.contains(target.element) &&
+          (smallPhotoArea || target.element.dataset.applePhotoManual === "true")
             ? cardBounds
             : photoBounds;
         const prices = [
@@ -427,6 +425,11 @@ export function ApplePhotoClearance({
             ".brochure-apple-offer-branding :is(.campaign-asset-artwork, .brochure-colors-above-brand)",
           ),
         ].filter(visibleArtwork);
+        const productCopy = [
+          ...card.querySelectorAll<HTMLElement>(
+            ".brochure-product-copy, .brochure-product-divider, .brochure-product-top-name, .brochure-specs",
+          ),
+        ].filter(visibleArtwork);
         for (const mark of resellerMarks) resize?.observe(mark);
         const applyFit = (
           element: HTMLElement,
@@ -473,6 +476,7 @@ export function ApplePhotoClearance({
           ...prices.flatMap(paintedRects),
           ...separateSavings.flatMap(paintedRects),
           ...resellerMarks.flatMap(paintedRects),
+          ...productCopy.map(box),
         ];
         let fits = targets.map((target) =>
           fitPhotoAroundArtwork(
@@ -569,7 +573,12 @@ export function ApplePhotoClearance({
         }
         targets.forEach((target, index) => {
           const fit = fits[index];
-          if (fit) applyFit(target.element, fit, () => photoRect(target.image));
+          if (
+            fit &&
+            (fit.scale < 0.999999 ||
+              Math.abs(fit.rect.x - target.requested.x) > 0.01 ||
+              Math.abs(fit.rect.y - target.requested.y) > 0.01)
+          ) applyFit(target.element, fit, () => photoRect(target.image));
         });
         if (limited) card.dataset.appleClearanceLimited = "true";
         else delete card.dataset.appleClearanceLimited;

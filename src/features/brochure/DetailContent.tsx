@@ -53,7 +53,7 @@ export function FittedDetailValue({
       const base = normalSize * (wrapped ? 0.95 : 1);
       if (wrapped) {
         value.style.fontSize = `${base}px`;
-        value.style.lineHeight = "1.25";
+        value.style.lineHeight = "1.45";
       }
       const blue = Boolean(value.closest(".blue-reference-offer"));
       const style = getComputedStyle(block);

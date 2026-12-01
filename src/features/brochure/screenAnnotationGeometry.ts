@@ -28,6 +28,8 @@ export const TV_ANNOTATION_INSET_PX = 2;
 export const SCREEN_ANNOTATION_CANONICAL_WIDTH = 1080;
 const otherAnnotationWidthRatio = 0.2147013;
 const otherAnnotationHeightRatio = 0.3067161428571429;
+const guideAnchorX = 33.3868950515 / 67.1693479534;
+const guideAnchorY = 30.1451137381 / 34.9477117807;
 // Keep the arrow clear of the hardware edge. This is 6px beside the reference
 // 400×280 photo; photo-relative sizing keeps the same breathing room at zoom.
 const otherAnnotationHorizontalGapRatio = 6 / 85.88052;
@@ -78,6 +80,24 @@ export function screenAnnotationPlacementStyle(
   };
 }
 
+export function photoAnchoredAnnotationStyle(
+  type: ScreenAnnotationType,
+  scale: number,
+  televisionVariant: "default" | "black-friday",
+): CSSProperties {
+  if (type === "television") {
+    const inset = televisionVariant === "black-friday" ? 3 : 1;
+    return {
+      transform: `translate(${-inset}%, ${inset}%) scale(${scale})`,
+      transformOrigin: "top right",
+    };
+  }
+  return {
+    transform: `scale(${scale})`,
+    transformOrigin: `${guideAnchorX * 100}% ${guideAnchorY * 100}%`,
+  };
+}
+
 // Callers measure the native screen in their own (possibly preview-scaled)
 // coordinates. The shared annotation applies its proportional adjustment once.
 export function televisionAnnotationBaseBox(
@@ -117,15 +137,16 @@ export function otherScreenAnnotationBaseBox(
   );
   const horizontalGap = width * otherAnnotationHorizontalGapRatio;
   const verticalGap = width * otherAnnotationVerticalGapRatio;
+  const height = width * (34.9477117807 / 67.1693479534);
   return {
     left:
       photo.left +
       photo.width +
       horizontalGap -
-      width * (33.3868950515 / 67.1693479534),
-    top: photo.top - verticalGap * 2 - width * (30.1451137381 / 67.1693479534),
+      width * guideAnchorX,
+    top: photo.top - verticalGap * 2 - height * guideAnchorY,
     width,
-    height: width * (34.9477117807 / 67.1693479534),
+    height,
   };
 }
 

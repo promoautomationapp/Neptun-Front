@@ -154,7 +154,7 @@ export function BlackFridayPage({
   const id = `bf-brand-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const color = pageBackgroundContrastColor(campaign, kind, page);
   const readability = pageBackgroundReadability(campaign, kind, page);
-  const frames = blackFridayFrames(number, products, campaign);
+  const frames = blackFridayFrames(number, products, campaign, page?.layout);
   const appleOnly = allAppleProducts(products);
   const top = Math.min(100, ...frames.map((frame) => frame.y));
   const bottom = Math.max(95, ...frames.map((frame) => frame.y + frame.height));

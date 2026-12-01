@@ -252,7 +252,7 @@ export function RedReferencePrice({
             width={width}
             height={parts.installmentBand.y - parts.saleBand.height}
           />
-          <path d={parts.installmentBand.path} fill={`url(#red-month-${id})`} />
+          <path data-offer-installment-band="true" d={parts.installmentBand.path} fill={`url(#red-month-${id})`} />
           <Amount
             runs={redInstallmentRuns(
               product.sale,

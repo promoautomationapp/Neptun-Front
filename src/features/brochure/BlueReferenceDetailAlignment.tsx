@@ -39,13 +39,29 @@ export function BlueReferenceDetailAlignment({
         subtree: true,
         childList: true,
         attributes: true,
-        attributeFilter: ["style", "class"],
+        attributeFilter: ["style", "class", "data-short-product-caption"],
       });
     const update = () => {
       frame = 0;
       if (disposed) return;
       mutations?.disconnect();
       try {
+        if (card.hasAttribute("data-short-product-caption")) {
+          if (offset) {
+            specs.style.translate = original;
+            if (colors) colors.style.translate = originalColors;
+            offset = 0;
+          }
+          if (copy && copyOffset) {
+            copy.style.translate = originalCopy;
+            copyOffset = 0;
+          }
+          if (photoHeight) card.style.setProperty("--blue-reference-photo-height", photoHeight);
+          else card.style.removeProperty("--blue-reference-photo-height");
+          if (photoCenter) card.style.setProperty("--blue-reference-photo-center", photoCenter);
+          else card.style.removeProperty("--blue-reference-photo-center");
+          return;
+        }
         const cardBox = card.getBoundingClientRect();
         const row = specs.getBoundingClientRect();
         const saving = badge.getBoundingClientRect();

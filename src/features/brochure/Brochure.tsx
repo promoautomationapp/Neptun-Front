@@ -140,6 +140,8 @@ import {
   cardSize,
   centeredProductRows,
   occupiedProductRows,
+  mixedProductRows,
+  PRODUCT_PAGE_SIDE_INSET,
   layoutGrid,
   BROCHURE_LAYOUTS,
 } from "./brochureLayout";
@@ -195,6 +197,7 @@ import { productPhotoWithoutPlainBackdrop } from "./productPhotoBackdrop";
 import {
   conditionerDetailEntries,
   defaultFilledDetail,
+  conditionerHeadlineDetails,
 } from "./conditionerDetails";
 import { applianceDetailEntries, isWashingMachine } from "./applianceDetails";
 import { prefersAngledCatalogPhoto } from "./applianceCatalogPhotos";
@@ -233,6 +236,7 @@ import {
   visibleImageBounds,
   televisionScreenBox,
   detectedTelevisionScreenBox,
+  televisionScreenForAnnotation,
 } from "./screenGeometry";
 import {
   televisionAnnotationBaseBox,
@@ -241,7 +245,7 @@ import {
   usesPhoneCornerAnnotation,
 } from "./screenAnnotationGeometry";
 import { normalize } from "./utils";
-import { brochureFormatStyle } from "./brochureFormat";
+import { brochureFormatStyle, CANONICAL_BROCHURE_RATIO } from "./brochureFormat";
 import {
   brochureColorVariantCampaign,
   brochureColorVariantProducts,
@@ -437,6 +441,14 @@ function savingRegionStyle(
 ): React.CSSProperties | undefined {
   if (!placement) return undefined;
   return { ...regionStyle(placement), height: "auto" };
+}
+
+function brochureProductName(product: Product) {
+  const brand = product.brand?.trim();
+  if (!brand || product.hideBrandLogo || isAppleProduct(product)) return product.name;
+  const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  const name = product.name.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, "gi"), "$1");
+  return name === product.name ? name : name.replace(/\s{2,}/g, " ").trim() || product.name;
 }
 
 function manualSaving(product: Product) {
@@ -1007,7 +1019,7 @@ function Price({
       ) : (
         <>
           <div className="brochure-price-top">
-            {hasRegularPrice(product) && <del>{money(product.regular)} €</del>}
+            {hasRegularPrice(product) && <del>{money(product.regular)} <span className="brochure-euro">€</span></del>}
             {confirmedHigherPrice(product) && (
               <span className="brochure-price-warning">
                 −
@@ -1026,13 +1038,13 @@ function Price({
             )}
             <strong>
               <span>{saleText}</span>
-              <small>€</small>
+              <small className="brochure-euro">€</small>
             </strong>
           </div>
           {style !== "minimal" && (
             <div className="brochure-price-month">
               <span>KËSTI </span>
-              {installments} × {money(Number(product.sale) / installments)} €
+              {installments} × {money(Number(product.sale) / installments)} <span className="brochure-euro">€</span>
             </div>
           )}
         </>
@@ -1529,11 +1541,10 @@ function LargeBundleProductCard(props: ProductCardProps) {
           </div>
         }
       />
-      <ApplePhotoClearance photoAreaRef={photoAreaRef} enabled={!hasManualApplePhotoPlacement(product)} />
+      <ApplePhotoClearance photoAreaRef={photoAreaRef} enabled={hasApplePhotos(product)} />
       <DefaultSavingsClearance
         photoAreaRef={photoAreaRef}
-        enabled={!contentPlacement.saving &&
-          (!hasApplePhotos(product) || hasManualApplePhotoPlacement(product))}
+        enabled={!contentPlacement.saving && !hasApplePhotos(product)}
       />
     </article>
   );
@@ -1584,7 +1595,7 @@ function StandardProductCard({
   const blueReference = usesBlueReferencePrice(product, campaign);
   const conditioner = isAirConditioner(product);
   const importedSpecs = Array.isArray(product.brochureDetails);
-  const allSpecs = importedSpecs
+  const sourceSpecs = importedSpecs
     ? savedDetailEntries(product) || []
     : (isMobilePhone(product) && !isAppleProduct(product)
         ? mobileDetailEntries(product, { includeFallback: false })
@@ -1598,6 +1609,11 @@ function StandardProductCard({
           (value || (blueReference && key)) &&
           !/garanc|warrant|ngjyr|colou?r/i.test(key),
       );
+  const headlineDetails = conditioner ? conditionerHeadlineDetails(sourceSpecs) : [];
+  const headlineKeys = new Set(headlineDetails.map(([key]) => key));
+  const allSpecs = conditioner && !product.autoSpecsDisabled && !product.brochureDetailOrderManual
+    ? [...headlineDetails, ...sourceSpecs.filter(([key]) => !headlineKeys.has(key))]
+    : sourceSpecs;
   const warranty = productWarranty(product);
   const redReference = usesRedReferencePrice(product, campaign);
   const largePhoto = !hasApplePhotos(product) && (
@@ -1635,14 +1651,13 @@ function StandardProductCard({
   const warrantyInStrip = referenceStrip && !blueReference;
   const printableSpecs = allSpecs.filter(
     ([key, value]) => /[\p{L}\p{N}]/u.test(detailPlainText(value || key)) && !isWarrantyDetail(key, value) &&
+      (product.autoSpecsDisabled || !/^\d[\d.,\s]*\s*€$/u.test(detailPlainText(value))) &&
       (blackFriday || manualDetails || product.autoSpecsDisabled ||
         !isScalarDetail(value) || Boolean(detailCountLabel(product, key, value))),
   );
   const preferredSpecs = visibleOptionalProductDetails(
     product,
-    importedSpecs
-      ? printableSpecs
-      : brochureDefaultDetailEntries(product, printableSpecs),
+    importedSpecs ? printableSpecs : brochureDefaultDetailEntries(product, printableSpecs),
   );
   const legacySpecs =
     product.autoSpecsDisabled || manualDetails
@@ -1676,12 +1691,12 @@ function StandardProductCard({
     : product.brochureContentPlacement || {};
   const nameAtTop =
     brandHeaderAtTop && isAppleProduct(product) && !contentPlacement.details;
-  const printedCode = String(product.brochureCode ?? product.code);
+  const printedName = brochureProductName(product);
+  const printedCode = product.brochureCode?.trim() ?? "";
   const showCode =
     printedCode.trim() !== "" &&
     normalize(printedCode).replace(/\W/g, "") !==
-      normalize(product.name).replace(/\W/g, "") &&
-    (!blueReference || Boolean(product.brochureCode?.trim()));
+      normalize(product.name).replace(/\W/g, "");
   const gesture = React.useRef<ImageGesture | CardGesture | null>(null);
   const [imageReady, setImageReady] = React.useState(0);
   const originalPhoto = product.image && isTelevision(product)
@@ -1954,9 +1969,8 @@ function StandardProductCard({
       setScreenOverlay(overlayBox ? inPhoto(overlayBox) : null);
       if (!inches) return;
       if (screenInches) {
-        setScreenCorner(televisionAnnotationBaseBox(
-          inPhoto(overlayBox ?? televisionScreenBox(product, image)),
-        ));
+        const panel = overlayBox ?? televisionScreenForAnnotation(product, image);
+        setScreenCorner(panel ? televisionAnnotationBaseBox(inPhoto(panel)) : null);
       } else {
         const visiblePhoto = containedPhotoBox(
           canvas, image.naturalWidth, image.naturalHeight, visibleImageBounds(image),
@@ -2121,8 +2135,7 @@ function StandardProductCard({
           : {}),
         ...(onResizeCard ||
         product.brochureCardSize ||
-        layout === "tv8" ||
-        layout === "balanced8" ||
+        (layout && mixedProductRows(layout)) ||
         layout === "feature3"
           ? { gridColumn: `span ${size.width}`, gridRow: `span ${size.height}` }
           : {}),
@@ -2224,6 +2237,11 @@ function StandardProductCard({
               data-apple-photo-clearance={
                 hasApplePhotos(product) ? "true" : undefined
               }
+              data-apple-photo-manual={
+                hasApplePhotos(product) && hasManualApplePhotoPlacement(product)
+                  ? "true"
+                  : undefined
+              }
             >
               <img
                 className="brochure-product-image"
@@ -2290,6 +2308,7 @@ function StandardProductCard({
                   !tvInchesEmbedded(product)) && (
                   <EditableScreenAnnotation
                     product={product}
+                    anchorToPhoto
                     televisionVariant={isBlackFridayBrochure(campaign) ? "black-friday" : "default"}
                     onChange={changeProduct}
                     inches={inches}
@@ -2501,12 +2520,12 @@ function StandardProductCard({
           )}
         </ActionMenu>
       )}
-      <ApplePhotoClearance photoAreaRef={wrapRef} enabled={!hasManualApplePhotoPlacement(product)} />
+      <ApplePhotoClearance photoAreaRef={wrapRef} enabled={hasApplePhotos(product)} />
       <DefaultSavingsClearance
         key={`${redReference}-${blueReference}-${validSale(product)}`}
         photoAreaRef={wrapRef}
         enabled={!contentPlacement.saving &&
-          (!hasApplePhotos(product) || hasManualApplePhotoPlacement(product))}
+          !hasApplePhotos(product)}
       />
       {colorsAboveDetails && colorsRow}
       <BlueReferenceDetailAlignment
@@ -2542,14 +2561,14 @@ function StandardProductCard({
               data-product-name="true"
               {...rotate("name", `${t("Product name")} · ${product.name}`)}
               {...inlineText(
-                product.name,
+                printedName,
                 t("Product name"),
                 changeProduct
                   ? (value) => changeProduct("name", value)
                   : undefined,
               )}
             >
-              {product.name}
+              {printedName}
             </span>
           )}
           {!nameAtTop && warrantyLine}
@@ -2608,6 +2627,8 @@ function StandardProductCard({
         <ProductNameDivider
           rowRef={priceRowRef}
           firstLine
+          compactCaption={!nameAtTop && !sideDetails && !manualDetails &&
+            !contentPlacement.details && !contentPlacement.price && !sourceFrame?.specs}
           alignName={
             (!isBlackFridayBrochure(campaign) || isBlackCollectionBrochure(campaign)) &&
             !contentPlacement.details
@@ -2643,7 +2664,7 @@ function StandardProductCard({
                   sourceFrame,
                   blackFridayDetail(sourceFrame, index),
                 )}
-                className={`${isMemoryDetail(key, value) ? "detail-memory" : ""} ${defaultDetailFill(campaign, conditioner && defaultFilledDetail(product, key, value, index)) ? "detail-filled" : ""}`}
+                className={`${isMemoryDetail(key, value) ? "detail-memory" : ""} ${defaultDetailFill(campaign, conditioner ? headlineKeys.has(key) : defaultFilledDetail(product, key, value, index)) ? "detail-filled" : ""}`}
                 onChange={changeProduct}
                 draggable={
                   Boolean(onReorderDetails) &&
@@ -3048,6 +3069,7 @@ function BlackFridayPageContent(
     page ? page.index + 2 : 1,
     products,
     campaign,
+    page?.layout,
   );
   const kind = closing ? "stores" : page ? "product" : "cover";
   const color = pageBackgroundContrastColor(campaign, kind, page);
@@ -3870,18 +3892,9 @@ function ProductPageContent({
   const headerBottom = Math.max(
     0,
     ...(referenceArtworks ?? [])
-      .filter((layer) => layer.id.startsWith("drilonin-") && !layer.hidden && layer.y < 6)
+      .filter((layer) => layer.id.startsWith("drilonin-") && !layer.hidden && layer.opacity !== 0 && layer.y < 6)
       .map((layer) => layer.y + (layer.height ?? 0)),
   );
-  const topWithHeadings = reference
-    ? Math.max(page.products.length <= 4 ? 3.1 : 2.2, headerBottom + 1.2)
-    : referencePage?.top ?? 10.9;
-  const referenceTop = Math.max(topWithHeadings, showApplePageMark ? 10 : 0);
-  const referenceBottom = page.fitProductRows
-    ? page.showFooter
-      ? Math.max(6.2, referencePage?.bottom ?? 0)
-      : page.products.length <= 4 ? 3.1 : 2.4
-    : referencePage?.bottom ?? 6.2;
   const grid = productDesignFor(campaign).grid;
   const useReferenceRowGap = page.fitProductRows &&
     page.spacing?.vertical === undefined &&
@@ -3899,11 +3912,10 @@ function ProductPageContent({
   const gridColumns = ["grid6portrait", "grid6", "grid9", "grid12"].includes(page.layout)
     ? layoutGrid(page.layout).columns
     : 0;
-  const sevenOffers = page.fitProductRows && page.layout === "grid9" && page.products.length === 7;
-  const tail = page.fitProductRows && gridColumns && !sevenOffers ? page.products.length % gridColumns : 0;
+  const tail = page.fitProductRows && gridColumns ? page.products.length % gridColumns : 0;
   const stackedPair = page.products.length === 2 && !pageConfig?.layout;
   const centeredGrid =
-    campaign.centerSingleProductRows === true && !sevenOffers && !stackedPair
+    campaign.centerSingleProductRows === true && !stackedPair
       ? centeredProductRows(page.products, page.layout, bannerOffer)
       : undefined;
   const categoryTitle =
@@ -3919,6 +3931,29 @@ function ProductPageContent({
       : {}),
     ...pageConfig,
   };
+  const hasPageDecorations = !reference && (october || bluePage);
+  const headerAsset = allAppleProducts(page.products) ? "apple-reseller" : "category-header";
+  const hasDecoratedHeader = hasPageDecorations && (
+    (footerConfig.showHeader !== false &&
+      !campaign.campaignAssets?.[`${pageKey}-${headerAsset}`]?.hidden) ||
+    (footerConfig.showOnlineLogo !== false &&
+      !campaign.campaignAssets?.[`${pageKey}-online`]?.hidden)
+  );
+  const hasAppleHeader = showApplePageMark && (customAppleMark
+    ? !customAppleMark.hidden && customAppleMark.opacity !== 0
+    : !campaign.campaignAssets?.[`${pageKey}-apple-reseller`]?.hidden);
+  const verticalInset = PRODUCT_PAGE_SIDE_INSET * CANONICAL_BROCHURE_RATIO;
+  const productTop = Math.max(
+    verticalInset,
+    headerBottom ? headerBottom + 1.2 : 0,
+    hasAppleHeader ? 10 : 0,
+    hasDecoratedHeader ? 11.5 : 0,
+  );
+  const productBottom = !page.showFooter
+    ? verticalInset
+    : reference
+      ? Math.max(6.2, referencePage?.bottom ?? 0)
+      : hasPageDecorations ? 8.7 : 6.5;
   return (
     <section
       ref={pageRef}
@@ -3928,7 +3963,6 @@ function ProductPageContent({
         reference ? campaign.brochureReferenceDesign : undefined
       }
       data-fit-last-row={tail && !centeredGrid ? `${gridColumns}-${tail}` : undefined}
-      data-fit-seven-offers={sevenOffers ? "true" : undefined}
       data-blue-reference-page={bluePage ? "true" : undefined}
       data-default-stacked-pair={stackedPair ? "true" : undefined}
       data-smart-appearance={
@@ -3981,7 +4015,7 @@ function ProductPageContent({
           onChange={onCampaignAssetChange}
         />
       )}
-      {!reference && (october || bluePage) && (
+      {hasPageDecorations && (
         <PageDecorations
           campaign={
             categoryTitle !== undefined && pageConfig?.headerText === undefined
@@ -4002,14 +4036,15 @@ function ProductPageContent({
       <div
         className="brochure-products"
         style={{
-          ...(reference && {
-            top: `${referenceTop}%`,
-            bottom: `${referenceBottom}%`,
-            ...(page.fitProductRows && { left: "2.25%", right: "2.25%" }),
-          }),
+          top: productTop === verticalInset ? `${PRODUCT_PAGE_SIDE_INSET}cqw` : `${productTop}%`,
+          bottom: page.showFooter ? `${productBottom}%` : `${PRODUCT_PAGE_SIDE_INSET}cqw`,
+          left: `${PRODUCT_PAGE_SIDE_INSET}%`,
+          right: `${PRODUCT_PAGE_SIDE_INSET}%`,
           gridTemplateRows: bannerOffer
             ? "12% repeat(3, minmax(0, 1fr))"
-            : sevenOffers
+            : page.layout === "grid7" && productRows === 3
+              ? "1.08fr 1.08fr 1fr"
+            : page.layout === "tv7" && productRows === 3
               ? "1.13fr 1fr 1.13fr"
               : !page.products.some((item) => item.brochureCardSize) &&
                 (page.layout === "tv8" || page.layout === "balanced8")
@@ -4027,7 +4062,7 @@ function ProductPageContent({
           ...pageBannerProductStyle(
             artworkCampaign,
             pageKey,
-            reference ? referenceTop : october ? 10 : 3,
+            productTop,
           ),
         }}
       >

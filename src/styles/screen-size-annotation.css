@@ -15,6 +15,12 @@
   height: 100%;
   overflow: visible;
 }
+.cs-editable-inch.cs-anchored-inch { cursor: default; }
+.cs-inch-handles button.cs-inch-resize-left {
+  left: -8px;
+  right: auto;
+  cursor: nesw-resize;
+}
 .screen-size-other,
 .screen-size-phone {
   width: 7.9519cqw;

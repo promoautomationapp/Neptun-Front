@@ -9,6 +9,8 @@ import { categorySegments } from "../settings/categoryHierarchy";
 import { driloninDesign } from "./driloninPresets";
 import { largeBundleRows } from "./largeBundleLayout";
 
+export const PRODUCT_PAGE_SIDE_INSET = 2.25;
+
 export const BROCHURE_LAYOUTS = [
   {
     id: "feature3",
@@ -31,6 +33,22 @@ export const BROCHURE_LAYOUTS = [
     name: "Eight offers · 3–2–3",
     detail: "Three offers above, two larger offers in the middle, three below",
     capacity: 8,
+    columns: 6,
+    rows: 3,
+  },
+  {
+    id: "grid7",
+    name: "Seven offers · 2–2–3",
+    detail: "Two offers in each upper row, three below",
+    capacity: 7,
+    columns: 6,
+    rows: 3,
+  },
+  {
+    id: "tv7",
+    name: "Seven offers · 2–3–2",
+    detail: "Two offers above and below three in the middle",
+    capacity: 7,
     columns: 6,
     rows: 3,
   },
@@ -105,6 +123,13 @@ const canonicalLayout = (layout: string) =>
 const isOctoberLayout = (campaign: Partial<Campaign>) =>
   campaign.brochureVisualStyle === "october" ||
   campaign.brochurePresetId === "neptun-october";
+
+export function mixedProductRows(layout: string) {
+  if (layout === "grid7") return [2, 2, 3];
+  if (layout === "tv7") return [2, 3, 2];
+  if (layout === "tv8" || layout === "balanced8") return [3, 2, 3];
+  return undefined;
+}
 
 export function layoutGrid(layout: string) {
   const option = BROCHURE_LAYOUTS.find(
@@ -353,6 +378,12 @@ export function cardSize(
   index?: number,
 ) {
   const { columns, rows } = layoutGrid(layout);
+  let remaining = index ?? 0;
+  const rowColumns = mixedProductRows(layout)?.find((count) => {
+    if (remaining < count) return true;
+    remaining -= count;
+    return false;
+  });
   return {
     width: Math.max(
       1,
@@ -362,13 +393,9 @@ export function cardSize(
           Number(product?.brochureCardSize?.width) ||
             ((product.bundleProducts?.length || 0) >= 3
               ? columns
-              : layout === "tv8" || layout === "balanced8"
-                ? index === 3 || index === 4
-                  ? 3
-                  : 2
-                : layout === "feature3" && index === 0
-                  ? 2
-                  : 1),
+              : rowColumns
+                ? columns / rowColumns
+                : layout === "feature3" && index === 0 ? 2 : 1),
         ),
       ),
     ),

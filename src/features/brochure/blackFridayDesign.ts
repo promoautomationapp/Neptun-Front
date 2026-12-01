@@ -4,6 +4,7 @@ import type { SourceDetail } from "./BlackFridayDetails";
 import { airConditionerFeatures } from "./productArtwork";
 import { getLanguage, t } from "./i18n";
 import { DEFAULT_BROCHURE_FORMAT } from "./brochureFormat";
+import { cardSize, layoutGrid, PRODUCT_PAGE_SIDE_INSET } from "./brochureLayout";
 
 export const BLACK_FRIDAY_ID = "neptun-black-friday";
 export const BLACK_COLLECTION_ID = "neptun-black-collection";
@@ -478,6 +479,7 @@ export function blackFridayFrames(
   number: number,
   products: readonly Product[],
   campaign: Partial<Campaign> = {},
+  layout?: string,
 ): BlackFridayFrame[] {
   const page = blackFridayPage(number);
   // The cover's products form one bottom row. Its upper area is available for
@@ -494,7 +496,10 @@ export function blackFridayFrames(
       model: product.name,
     }));
   }
+  const explicitLayout = layout && (layout === "grid7" || layout === "tv7" ||
+    campaign.pages?.[number - 2]?.layout === layout) ? layout : undefined;
   if (
+    !explicitLayout &&
     !isBlackCollectionBrochure(campaign) &&
     page?.frames.length === products.length
   )
@@ -512,8 +517,42 @@ export function blackFridayFrames(
           )
         : 9;
   const bottom = 98;
-  const width = (96 - (columns - 1) * 2) / columns;
+  const inset = PRODUCT_PAGE_SIDE_INSET;
+  const pageWidth = 100 - 2 * inset;
+  const width = (pageWidth - (columns - 1) * 2) / columns;
   const height = (bottom - top - (rows - 1) * 1.5) / Math.max(rows, 1);
+  if (explicitLayout) {
+    const { columns } = layoutGrid(explicitLayout);
+    const grouped: { product: Product; index: number; span: number }[][] = [[]];
+    let used = 0;
+    for (const [index, product] of products.entries()) {
+      const span = cardSize(product, explicitLayout, index).width;
+      if (used + span > columns) {
+        grouped.push([]);
+        used = 0;
+      }
+      grouped.at(-1)!.push({ product, index, span });
+      used += span;
+    }
+    const unit = (pageWidth + 2) / columns;
+    const rowHeight = (bottom - top - (grouped.length - 1) * 1.5) / grouped.length;
+    return grouped.flatMap((row, rowIndex) => {
+      const occupied = row.reduce((total, item) => total + item.span, 0);
+      let x = inset + (columns - occupied) * unit / 2;
+      return row.map(({ product, index, span }) => {
+        const frame = {
+          x,
+          y: top + rowIndex * (rowHeight + 1.5),
+          width: unit * span - 2,
+          height: rowHeight,
+          order: product.brochureOrder || index + 1,
+          model: product.name,
+        };
+        x += unit * span;
+        return frame;
+      });
+    });
+  }
   return fillBlackFridayRows(
     products.map((product, index) => ({
       x:
@@ -521,7 +560,7 @@ export function blackFridayFrames(
           ? count === 2
             ? 4
             : 15
-          : 2 + (index % columns) * (width + 2),
+          : inset + (index % columns) * (width + 2),
       y: top + Math.floor(index / columns) * (height + 1.5),
       width: columns === 1 ? (count === 2 ? 92 : 70) : width,
       height,

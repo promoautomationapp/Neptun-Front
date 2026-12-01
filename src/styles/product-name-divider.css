@@ -21,3 +21,66 @@
   > .brochure-product-bottom {
   border-bottom: 0 !important;
 }
+
+.brochure-page .brochure-product[data-short-product-caption]
+  > .brochure-product-bottom > .brochure-product-copy {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: .55cqw;
+  padding-bottom: 0;
+}
+.brochure-page .brochure-product[data-short-product-caption]
+  > .brochure-product-bottom > .brochure-product-copy
+  > :not([data-product-name], .brochure-product-code) {
+  grid-column: 1 / -1;
+}
+.brochure-page .brochure-product[data-short-product-caption]
+  > .brochure-product-bottom > .brochure-product-copy > .brochure-warranty-line {
+  order: 1;
+}
+.brochure-page .brochure-product[data-short-product-caption]
+  > .brochure-product-bottom > .brochure-product-copy
+  > :is([data-product-name], .brochure-product-code) {
+  width: auto;
+  margin-top: 0;
+  white-space: nowrap;
+}
+.brochure-page .brochure-product[data-short-product-caption]:not(.blue-reference-offer, .black-friday-offer)
+  > .brochure-product-bottom {
+  margin-block-start: -1.15cqw;
+}
+.brochure-page .brochure-product[data-short-product-caption]
+  > .brochure-specs[data-detail-layout="strip"] {
+  max-width: var(--caption-detail-width, 100%);
+}
+.brochure-page:is(.brochure-interior, .bf-interior)
+  .brochure-product[data-short-product-caption]:not(.blue-reference-offer)
+  > .brochure-specs[data-detail-layout="strip"] {
+  margin-block-start: -1.85cqw;
+}
+.brochure-page.brochure-interior
+  .brochure-product.blue-reference-offer[data-short-product-caption] {
+  padding-bottom: 0 !important;
+}
+.brochure-page.brochure-interior
+  .brochure-product.blue-reference-offer[data-short-product-caption]
+  > .brochure-product-bottom {
+  position: relative;
+  inset: auto;
+  order: 2;
+  height: 7.6cqw !important;
+  min-height: 0;
+}
+.brochure-page.brochure-interior
+  .brochure-product.blue-reference-offer[data-short-product-caption]
+  > .brochure-specs[data-detail-layout="strip"] {
+  order: 3;
+  width: 100%;
+  max-width: var(--caption-detail-width, 100%);
+  padding-top: .5cqw;
+}
+.brochure-page .brochure-price .brochure-euro {
+  font-family: TSTAR, Arial, sans-serif;
+  font-weight: 700;
+}

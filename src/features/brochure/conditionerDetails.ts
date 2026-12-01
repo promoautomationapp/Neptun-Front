@@ -176,23 +176,33 @@ export function conditionerDetailEntries(
   return result;
 }
 
-// Caller gates this by the current/orange strip style. Saved fill overrides
-// still win in ProductDetailBlock, so changing a fact never resets user styling.
+function headlineKind(key: string, value: unknown) {
+  const content = `${key} ${detailPlainText(value)}`;
+  const energyOnly =
+    /^\s*[A-G](?:\s*\+){0,3}(?:\s*[/\n ]\s*[A-G](?:\s*\+){0,3})*\s*$/i.test(
+      detailPlainText(value),
+    );
+  if (/\bBTU\b/i.test(content) && /\d/.test(detailPlainText(value))) return "btu";
+  if ((energyOnly || /energ|efficien/i.test(normalizedDetail(content))) &&
+      detailEnergyClasses(String(value)).length > 0) return "energy";
+  if (/\d/.test(detailPlainText(value)) && /temperatur|operativ|°\s*C/i.test(content))
+    return "temperature";
+  return undefined;
+}
+
+export function conditionerHeadlineDetails(entries: DetailEntry[]) {
+  return ["btu", "energy", "temperature"].flatMap((kind) => {
+    const entry = entries.find(([key, value]) => headlineKind(key, value) === kind);
+    return entry ? [entry] : [];
+  });
+}
+
+// Saved fill overrides in ProductDetailBlock still win over these defaults.
 export function defaultFilledDetail(
   product: Partial<Product>,
   key: string,
   value: unknown,
   index: number,
 ): boolean {
-  if (!isAirConditioner(product)) return index === 0;
-  const content = `${key} ${detailPlainText(value)}`;
-  const energyOnly =
-    /^\s*[A-G](?:\s*\+){0,3}(?:\s*[/\n ]\s*[A-G](?:\s*\+){0,3})*\s*$/i.test(
-      detailPlainText(value),
-    );
-  return (
-    /\bBTU\b|temperatur|operativ|°\s*C/i.test(content) ||
-    ((energyOnly || /energ|efficien/i.test(normalizedDetail(content))) &&
-      detailEnergyClasses(String(value)).length > 0)
-  );
+  return isAirConditioner(product) ? Boolean(headlineKind(key, value)) : index === 0;
 }

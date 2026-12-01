@@ -489,3 +489,17 @@ export function televisionScreenBox(
     height: height * 0.75,
   };
 }
+
+/** A wallpaper alone has no television corner to label. A detected screen
+ * can still be used when a portrait canvas contains an actual TV. */
+export function televisionScreenForAnnotation(
+  product: ProductPhoto,
+  image: HTMLImageElement,
+): Box | null {
+  const detected = detectedTelevisionScreenBox(product, image);
+  if (detected) return detected;
+  const fallback = televisionScreenBox(product, image);
+  return fallback.width * image.naturalWidth > fallback.height * image.naturalHeight
+    ? fallback
+    : null;
+}

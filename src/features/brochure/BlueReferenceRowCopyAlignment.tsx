@@ -41,7 +41,7 @@ export function BlueReferenceRowCopyAlignment({
         subtree: true,
         childList: true,
         attributes: true,
-        attributeFilter: ["style", "class", "data-default-bottom-row"],
+        attributeFilter: ["style", "class", "data-default-bottom-row", "data-short-product-caption"],
       });
     const update = () => {
       frame = 0;
@@ -54,7 +54,7 @@ export function BlueReferenceRowCopyAlignment({
           ...page.querySelectorAll<HTMLElement>(".brochure-product"),
         ].filter((card) => card.closest(".brochure-page") === page);
         const eligible = allCards.filter((card) =>
-          card.matches('.blue-reference-offer[data-default-bottom-row="true"]'),
+          card.matches('.blue-reference-offer[data-default-bottom-row="true"]:not([data-short-product-caption])'),
         );
         const current = new Set(eligible);
         for (const [card, values] of originals)

@@ -8,8 +8,6 @@
   grid-row: 1;
 }
 .brochure-interior[data-drilonin-design] > .brochure-interior-brand-footer {
-  left: 2.8%;
-  right: 3.2%;
   bottom: 2.15%;
   height: 3%;
   color: #174276;
@@ -36,11 +34,6 @@
   z-index: 8;
 }
 
-/* The supplied framed artwork includes a narrow backdrop outside the white trim. */
-.brochure-page img[src$="/brochure-presets/drilonin/shtator/framed-neptun.webp"] {
-  clip-path: inset(0.85% 1% 2.6% 0.48% round 1.3% / 4.7%);
-}
-
 .cover-payment-dotted-line {
   display: block;
   position: absolute;
@@ -63,7 +56,7 @@
 .brochure-page[data-drilonin-design] > .brochure-apple-page-branding {
   top: 2.7%;
   right: auto;
-  left: 3.6%;
+  left: 2.25%;
   width: 16%;
 }
 
@@ -139,18 +132,6 @@
 
 .brochure-interior[data-fit-last-row="3-2"] > .brochure-products > article:nth-last-child(-n + 2) {
   grid-column: span 3 !important;
-}
-
-.brochure-interior[data-fit-seven-offers] > .brochure-products {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-
-.brochure-interior[data-fit-seven-offers] > .brochure-products > article {
-  grid-column: span 3 !important;
-}
-
-.brochure-interior[data-fit-seven-offers] > .brochure-products > article:nth-child(n + 3):nth-child(-n + 5) {
-  grid-column: span 2 !important;
 }
 
 .brochure-page.brochure-interior[data-drilonin-design].layout-tv8

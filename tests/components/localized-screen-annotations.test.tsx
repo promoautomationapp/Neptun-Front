@@ -18,7 +18,7 @@ function rendered(product: Product) {
   return root;
 }
 
-it("uses the shared guide for localized tablets, monitors and notebooks while retaining saved placement", () => {
+it("anchors the shared guide for localized tablets, monitors and notebooks while retaining saved scale", () => {
   for (const subcategory of ["TABLETA", "EKRAN", "NOTEBOOK"]) {
     const root = rendered({
       code: "device",
@@ -36,8 +36,22 @@ it("uses the shared guide for localized tablets, monitors and notebooks while re
     );
     expect(label, subcategory).not.toBeNull();
     expect(label!.getAttribute("aria-label")).toBe("11 inch screen");
-    expect(label!.style.transform).toBe("translate(0cqw,1cqw) scale(1.2)");
+    expect(label!.style.transform).toBe("scale(1.2)");
   }
+});
+
+it("keeps a saved TV ribbon at the top-right instead of using its old page offset", () => {
+  const root = rendered({
+    code: "tv",
+    name: 'TV LED TCL 55"',
+    brand: "TCL",
+    image: "/tv.png",
+    screenAnnotationPlacement: { x: -25, y: 4, scale: 0.85 },
+  });
+  const label = root.querySelector<HTMLElement>(".screen-size-television")!;
+  expect(label.getAttribute("aria-label")).toBe("55 inch screen");
+  expect(label.style.transform).toBe("translate(-1%, 1%) scale(0.85)");
+  expect(label.style.transformOrigin).toBe("top right");
 });
 
 it("never renders inch artwork for iPhone or iPad with saved manual label settings", () => {

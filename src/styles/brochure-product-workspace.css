@@ -156,3 +156,6 @@
   flex: none;
   color: var(--np-accent, #367da8);
 }
+.brochure-page.brochure-interior:is(.layout-grid7, .layout-tv7) > .brochure-products {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}

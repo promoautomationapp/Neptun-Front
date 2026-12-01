@@ -95,11 +95,15 @@ function PriceText({ value, part, sale = false }: PriceTextProps) {
                 : 0
           }
         >
-          {run.text}
+          {withEuroGlyph(run.text)}
         </tspan>
       ))}
     </text>
   );
+}
+
+function withEuroGlyph(text: string) {
+  return text.endsWith("€") ? <>{text.slice(0, -1)}<tspan fontFamily="TSTAR" fontWeight={700}>€</tspan></> : text;
 }
 
 function priceCardSource(product: Product) {
@@ -176,7 +180,7 @@ export function ReferenceSavingArtwork({
           "bold",
         )}
       >
-        {saving.text}
+        {withEuroGlyph(saving.text)}
       </text>
     </svg>
   );
@@ -347,7 +351,7 @@ export function ReferencePriceCard({
             fill="#fff"
             textAnchor="middle"
           >
-            {monthly}
+            {withEuroGlyph(monthly)}
           </text>
         )}
       </svg>

@@ -16,8 +16,8 @@ import {
   pageBackgroundImage,
 } from "./pageBackground";
 
-// Fit fixed artwork to its authored ratio. Covers, stores and automatic
-// product pages use the full width of the default 4:5 output.
+// Fit fixed artwork to its authored ratio. Every page in a default 4:5
+// brochure uses the same content width, including grids with resized cards.
 export function BrochureFormatFrame({
   campaign,
   page,
@@ -38,7 +38,7 @@ export function BrochureFormatFrame({
   const format = resolveBrochureFormat(campaign);
   const reflowReferencePage = reference &&
     format.id === DEFAULT_BROCHURE_FORMAT &&
-    (kind === "cover" || kind === "stores" || (kind === "product" && page?.fitProductRows));
+    (kind === "cover" || kind === "stores" || kind === "product");
   const referenceRatio =
     campaign.brochureReferenceDesign === "drilonin-shtator" && !reflowReferencePage
       ? 297 / 420

@@ -2372,20 +2372,17 @@ export function BrochureEditor({
       const item = draft.products.find(
         (entry) => String(entry.code) === String(product.code),
       );
-      if (item)
-        Object.assign(
-          item,
-          rows
-            ? reorderDisplayedDetails(item, rows, from, to)
-            : {
-                brochureDetails: reorderDisplayedDetails(
-                  item,
-                  savedDetailEntries(item) || Object.entries(item.specs || {}),
-                  from,
-                  to,
-                ).brochureDetails,
-              },
-        );
+      if (!item) return;
+      const changes = reorderDisplayedDetails(
+        item,
+        rows || savedDetailEntries(item) || Object.entries(item.specs || {}),
+        from,
+        to,
+      );
+      if (changes.brochureDetails) {
+        Object.assign(item, changes);
+        item.brochureDetailOrderManual = true;
+      }
     });
   const layoutRegion = (product: Product, kind: string, value: Placement) =>
     onUpdate((draft: Campaign) => {
@@ -3252,6 +3249,20 @@ export function BrochureEditor({
                 >
                   <EditorIcon name="trash" />
                 </button>
+              )}
+              {canEditCanvas && page && (
+                <ActionMenu
+                  label={<EditorIcon name="layout" />}
+                  triggerLabel={t("Grid")}
+                  portal
+                >
+                  <BrochureGridPicker
+                    value={page.layout}
+                    onChange={(value) => onUpdate((draft) => {
+                      applyProductPageLayout(draft, selected, value);
+                    })}
+                  />
+                </ActionMenu>
               )}
               {canEditCanvas && (
                 <CampaignDatesMenu

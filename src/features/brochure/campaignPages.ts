@@ -100,6 +100,7 @@ function fittedReferenceLayout(products: Product[], preferred: string) {
   if (count <= 3) return "feature3";
   if (count === 4) return "duo4";
   if (count <= 6) return preferred === "grid6" ? preferred : "grid6portrait";
+  if (count === 7) return products.every(isTelevision) ? "tv7" : "grid7";
   if (count === 8) return products.every(isTelevision) ? "tv8" : "balanced8";
   return count <= 9 ? "grid9" : "grid12";
 }

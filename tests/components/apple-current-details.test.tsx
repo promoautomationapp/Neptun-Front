@@ -42,7 +42,7 @@ it("puts current Apple capacity and the one-year warranty in one compact details
   const row = card.querySelector(".brochure-specs");
   const capacity = row?.querySelector('[data-detail-key="Memorje"]');
   expect(capacity?.textContent).toBe("256 GB");
-  expect(capacity?.classList.contains("detail-filled")).toBe(false);
+  expect(capacity?.classList.contains("detail-filled")).toBe(true);
   expect(row?.querySelector('[data-detail-key="Lidhja"]')?.textContent).toBe(
     "Bluetooth 5.3",
   );
@@ -125,7 +125,7 @@ it("keeps the gray Apple card warranty below its top name, outside the detail st
   const { container, card } = page(apple, "card", "light");
   expect(container.querySelector(".brochure-page.light")).not.toBeNull();
   const row = card.querySelector(".brochure-specs");
-  expect(row?.querySelector(".detail-filled")).toBeNull();
+  expect(row?.querySelectorAll(".detail-filled")).toHaveLength(1);
   expect(
     row?.querySelector('[data-detail-key="Lidhja"] .detail-copy')?.textContent,
   ).toBe("Bluetooth 5.3");

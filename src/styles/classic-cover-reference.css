@@ -63,7 +63,7 @@
 .brochure-page.classic-reference-cover
   .cover-product-frame
   > .brochure-product.red-reference-offer[data-default-layout="true"]
-  > .brochure-specs
+  > .brochure-specs:not([data-compact-details="true"])
   > .brochure-warranty
   > b.detail-warranty-count {
   font-size: 3.15cqw;
@@ -72,7 +72,7 @@
 .brochure-page.classic-reference-cover
   .cover-product-frame
   > .brochure-product.red-reference-offer[data-default-layout="true"]
-  > .brochure-specs
+  > .brochure-specs:not([data-compact-details="true"])
   > .brochure-warranty
   > small {
   font-size: 0.62cqw;

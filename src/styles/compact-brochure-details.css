@@ -105,7 +105,14 @@
   > small {
   font-size: 10.5cqw;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.15;
+}
+
+.brochure-page
+  .brochure-product
+  > .brochure-specs[data-compact-details="true"]
+  > .product-detail-block > small.detail-strip-label {
+  margin-bottom: .25em;
 }
 
 .brochure-page

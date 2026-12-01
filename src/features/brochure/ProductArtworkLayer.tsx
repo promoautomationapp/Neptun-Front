@@ -12,7 +12,7 @@ import {
   normalizeScreenPhotoSource,
   detectedTelevisionScreenBox,
   screenPhotoSource,
-  televisionScreenBox,
+  televisionScreenForAnnotation,
   visibleImageBounds,
 } from "./screenGeometry";
 import { isTelevision, otherScreenInches, tvScreenInches } from "./tvSpecs";
@@ -196,7 +196,8 @@ export function bundleScreenAnnotationPlacement(
     height: (photo.height * height) / 100,
   };
   if (television) {
-    const screen = televisionScreenBox(member, image);
+    const screen = televisionScreenForAnnotation(member, image);
+    if (!screen) return null;
     return {
       inches,
       type: "television",
@@ -240,6 +241,7 @@ interface ArtworkPhotoProps {
   member: Product | null;
   label: string;
   fitPhoto?: boolean;
+  anchorScreenLabel?: boolean;
   onPointerDown?: React.PointerEventHandler<HTMLImageElement>;
   onMemberChange?: (
     field: "screenAnnotationPlacement",
@@ -252,6 +254,7 @@ function ArtworkPhoto({
   member,
   label,
   fitPhoto = false,
+  anchorScreenLabel = false,
   onPointerDown,
   onMemberChange,
 }: ArtworkPhotoProps) {
@@ -377,6 +380,7 @@ function ArtworkPhoto({
       {annotation && member && (
         <EditableScreenAnnotation
           product={member}
+          anchorToPhoto={anchorScreenLabel}
           inches={annotation.inches}
           type={annotation.type}
           className="bundle-inch-label"
@@ -802,6 +806,7 @@ export function ProductArtworkLayer({
                 artwork={artwork}
                 member={member}
                 label={label}
+                anchorScreenLabel={Boolean(photoAreaRef)}
                 fitPhoto={
                   "fitVisiblePhoto" in artwork &&
                   artwork.fitVisiblePhoto === true

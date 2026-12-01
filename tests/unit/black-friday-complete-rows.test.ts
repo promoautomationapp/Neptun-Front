@@ -4,6 +4,26 @@ import {
   blackFridayReference,
 } from "../../src/features/brochure/blackFridayDesign";
 import { productImageFit } from "../../src/features/brochure/productImageFit";
+import { cardSize, fittingProductCount } from "../../src/features/brochure/brochureLayout";
+
+it.each([
+  ["grid7", [2, 2, 3]],
+  ["tv7", [2, 3, 2]],
+] as const)("lays out seven offers in %s and keeps the same side margins per row", (layout, pattern) => {
+  const products = Array.from({ length: 8 }, (_, index) => ({ code: String(index), name: `Offer ${index}` }));
+  expect(fittingProductCount(products, layout)).toBe(7);
+  const frames = blackFridayFrames(2, products.slice(0, 7), {}, layout);
+  let start = 0;
+  for (const count of pattern) {
+    const row = frames.slice(start, start + count);
+    expect(row.every((frame) => frame.y === row[0]!.y)).toBe(true);
+    expect(row[0]!.x).toBeCloseTo(2.25);
+    const last = row.at(-1)!;
+    expect(last.x + last.width).toBeCloseTo(97.75);
+    expect(cardSize({}, layout, start).width).toBe(6 / count);
+    start += count;
+  }
+});
 
 it("expands the original eleven-offer page's last two products across the row", () => {
   const native = blackFridayReference.pages.find((page) => page.number === 11)!;
