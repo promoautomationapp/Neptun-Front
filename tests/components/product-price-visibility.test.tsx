@@ -210,5 +210,12 @@ it.each(["current", "card"])(
       ...item.savingsBadge,
       sizePercent: 145,
     });
+    fireEvent.click(
+      reopened.view.getByRole("button", { name: "Use design colors" }),
+    );
+    fireEvent.click(reopened.view.getByRole("button", { name: "Save price" }));
+    expect(reopened.save.mock.calls[1]![0].savingsBadge).toEqual({
+      sizePercent: 145,
+    });
   },
 );

@@ -92,6 +92,76 @@ it("groups colors listed as offer details in one position and keeps distinct mem
   expect(productColors(products[0]!).map(({ hex }) => hex)).toHaveLength(2);
 });
 
+it("recovers a saved cover offer with two color groups and equivalently formatted facts", () => {
+  const members = [
+    phone("cover-blue", "DARK BLUE", {
+      name: "A57 5G 8/128",
+      regular: 549,
+      sale: 359,
+      warranty: "2 vite",
+      brochureDetails: [
+        "Android 16",
+        'Ekran: 6.7" Super AMOLED + 120Hz',
+        "Kamera: Triple: 50MP+12MP+5MP,Front: 12MP",
+        "128 GB, 8 GB RAM",
+        "Bateria 5000 mAh",
+      ],
+      brochureVariants: [
+        { code: "cover-blue", color: { name: "dark blue", hex: "#243f75" } },
+        { code: "cover-violet", color: { name: "violet", hex: "#8c77b5" } },
+      ],
+      image: undefined,
+    }),
+    phone("cover-grey", "GREY", {
+      name: "A57 5G 8/128",
+      brochureOrder: 2,
+      regular: 549,
+      sale: 359,
+      warranty: "2",
+      brochureDetails: [
+        "Android · 16",
+        "KAMERA: Triple: 50MP+12MP+5MP · Front: 12MP",
+        "128GB · 8GB",
+        "Bateria: · 5000 mAh",
+      ],
+      brochureVariants: [
+        { code: "cover-grey", color: { name: "grey", hex: "#8d9398" } },
+        { code: "cover-light-blue", color: { name: "light blue", hex: "#9ac9e5" } },
+      ],
+    }),
+  ];
+  const bundle = {
+    ...createBundleOffer(members),
+    brochurePage: 1,
+    brochureOrder: 1,
+    regular: 549,
+    sale: 359,
+  };
+  const [result] = brochureColorVariantProducts([bundle]);
+  expect(result).toMatchObject({
+    code: "cover-blue",
+    brochureOrder: 1,
+    regular: 549,
+    sale: 359,
+    image: "/cover-grey.png",
+    brochureDetails: members[0]!.brochureDetails,
+  });
+  expect(result?.bundleProducts).toBeUndefined();
+  expect(productColors(result!).map(({ name }) => name)).toEqual([
+    "dark blue", "violet", "grey", "light blue",
+  ]);
+  const differentMemory = {
+    ...members[1]!,
+    brochureDetails: members[1]!.brochureDetails!.map((fact) =>
+      fact === "128GB · 8GB" ? "256GB · 8GB" : fact,
+    ),
+  };
+  const [separate] = brochureColorVariantProducts([{
+    ...bundle, bundleProducts: [members[0]!, differentMemory],
+  }]);
+  expect(separate?.bundleProducts).toHaveLength(2);
+});
+
 it("groups a non-phone model by its catalog finish in every brochure layout", () => {
   const kettle = {
     name: "Bosch TWK3P kettle 1.7 L",
@@ -538,13 +608,12 @@ it("recovers the workbook FIT3 color-only legacy bundle without losing its share
       },
     ])[0]?.bundleProducts,
   ).toHaveLength(2);
-  for (const conflictingSlot of [{ brochurePage: 12 }, { brochureOrder: 2 }])
-    expect(
-      brochureColorVariantProducts([
-        {
-          ...legacy,
-          bundleProducts: [members[0]!, { ...members[1]!, ...conflictingSlot }],
-        },
-      ])[0]?.bundleProducts,
-    ).toHaveLength(2);
+  expect(
+    brochureColorVariantProducts([
+      {
+        ...legacy,
+        bundleProducts: [members[0]!, { ...members[1]!, brochurePage: 12 }],
+      },
+    ])[0]?.bundleProducts,
+  ).toHaveLength(2);
 });

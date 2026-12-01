@@ -56,7 +56,7 @@ function sourcePrice(product: Product, field: "regular" | "sale") {
 
 /** Old imports sometimes represented interchangeable finishes as simultaneous
  * bundle members. A single-model group is recoverable only when the source
- * slot and shared one-item price agree; a true multi-unit bundle stays intact. */
+ * page and shared one-item price agree; a true multi-unit bundle stays intact. */
 function legacyColorChoice(product: Product): Product {
   const members = product.bundleProducts?.map(retainedColorSlot);
   const page =
@@ -86,9 +86,6 @@ function legacyColorChoice(product: Product): Product {
         (Number.isInteger(page) &&
           Number.isInteger(member.brochurePage) &&
           member.brochurePage !== page) ||
-        (Number.isInteger(order) &&
-          Number.isInteger(member.brochureOrder) &&
-          member.brochureOrder !== order) ||
         (sourcePrice(member, "regular") > 0
           ? sourcePrice(member, "regular") !== Number(product.regular)
           : !sharedRegular && Number(member.regular) > 0 && Number(member.regular) !== Number(product.regular)) ||

@@ -2,6 +2,7 @@ import type { Product } from "../../domain/models";
 import { importCode, isBundleOffer } from "./productBundles";
 import { isMobilePhone } from "./productTypes";
 import { normalize } from "./utils";
+import { warrantyDuration } from "./warranty";
 
 export interface ImportedColor {
   name: string;
@@ -191,6 +192,21 @@ export function productImportColor(product: Product, explicit?: unknown) {
   );
 }
 
+function comparableDetailText(value: string) {
+  const detail = normalize(value).trim();
+  // Some worksheets split the same storage and RAM values with a comma,
+  // slash or line break and label RAM on only one of the variant rows.
+  const memoryPair =
+    /^(?:memor\w*\s*[:·]\s*)?\d+\s*(?:gb|tb)[\s,;·/]+\d+\s*(?:gb|tb)(?:\s*ram)?$/i;
+  if (memoryPair.test(detail)) {
+    return detail.match(/\d+\s*(?:gb|tb)/g)!.map((part) =>
+      part.replace(/\s/g, ""),
+    ).join("/");
+  }
+  return detail.replace(/(\d),(?=\d)/g, "$1.")
+    .replace(/[\s"'“”’:,;·()[\]]/g, "");
+}
+
 function comparableDetails(product: Product) {
   const names = new Set([
     colorVariantName(product.name),
@@ -198,7 +214,7 @@ function comparableDetails(product: Product) {
       typeof variant.name === "string" ? [colorVariantName(variant.name)] : [],
     ),
   ]);
-  return (product.brochureDetails || [])
+  return new Set((product.brochureDetails || [])
     .filter((detail) => colorDetailValue(detail) === undefined)
     .map((detail) => (typeof detail === "string" ? detail : detail.text))
     .map((detail) => normalize(detail).replace(/\s+/g, " "))
@@ -206,8 +222,8 @@ function comparableDetails(product: Product) {
       detail && !names.has(colorVariantName(detail)) &&
       !/^(?:zbritj\w*|discount|cmim\w*|price|model i ri)\b/.test(detail),
     )
-    .sort()
-    .join("\n");
+    .map(comparableDetailText)
+    .filter(Boolean));
 }
 
 function variantSpecificFact(key: string) {
@@ -226,10 +242,7 @@ function comparableFact(product: Product, key: string, value: unknown) {
     normalize(String(value)),
     `${product.brand || ""} ${product.name}`,
   );
-  return (/model/i.test(key) ? colorVariantName(text) : text).replace(
-    /\s+/g,
-    " ",
-  );
+  return /model/i.test(key) ? colorVariantName(text) : comparableDetailText(text);
 }
 
 function matchesWorksheetModel(left: Product, right: Product) {
@@ -281,17 +294,25 @@ export function sameColorVariantModel(left: Product, right: Product, worksheet =
   if (
     left.warranty &&
     right.warranty &&
-    normalize(left.warranty) !== normalize(right.warranty)
+    (warrantyDuration(left.warranty)?.months ?? normalize(left.warranty)) !==
+      (warrantyDuration(right.warranty)?.months ?? normalize(right.warranty))
   )
     return false;
   const leftDetails = comparableDetails(left);
   const rightDetails = comparableDetails(right);
-  if (leftDetails && rightDetails && leftDetails !== rightDetails) return false;
-  const sharedWorksheetSpecs = worksheet && Boolean(leftDetails) && leftDetails === rightDetails;
   const family = colorVariantName(left.name);
-  const reconciledCaption = family !== colorVariantName(right.name) &&
+  const sameCaption = family === colorVariantName(right.name);
+  const [fewer, more] = leftDetails.size <= rightDetails.size
+    ? [leftDetails, rightDetails]
+    : [rightDetails, leftDetails];
+  const sameDetails = [...fewer].every((detail) => more.has(detail)) &&
+    (fewer.size === more.size || (worksheet && sameCaption && fewer.size >= 2));
+  if (fewer.size && !sameDetails) return false;
+  const sharedWorksheetSpecs = worksheet && fewer.size > 0 &&
+    fewer.size === more.size && sameDetails;
+  const reconciledCaption = !sameCaption &&
     sharedWorksheetSpecs && matchesWorksheetModel(left, right);
-  if (!family || (family !== colorVariantName(right.name) && !reconciledCaption))
+  if (!family || (!sameCaption && !reconciledCaption))
     return false;
   const compareKey = (key: string) => !variantSpecificFact(key) &&
     !(reconciledCaption && /^(?:model\b|ram\b|memor|storage|band\b|strap\b|\bcase color)/i.test(key));

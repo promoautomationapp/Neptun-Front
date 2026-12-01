@@ -274,7 +274,12 @@ export function ProductPriceEditor({
               type="button"
               className="cs-savings-reset"
               onClick={() =>
-                setSavingsBadge(badgeImage ? { image: badgeImage } : undefined)
+                setSavingsBadge((badge) => {
+                  const appearance = { ...badge };
+                  delete appearance.backgroundColor;
+                  delete appearance.textColor;
+                  return appearance;
+                })
               }
             >
               {t("Use design colors")}
