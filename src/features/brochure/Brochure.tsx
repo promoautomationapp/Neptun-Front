@@ -13,6 +13,11 @@ import {
   blackFridayDetailStyle,
 } from "./BlackFridayDetails";
 import { BlackFridayPage } from "./BlackFridayPage";
+import {
+  AppleOfferBranding,
+  ApplePageBranding,
+  allAppleProducts,
+} from "./ApplePageBranding";
 import { fitCoverBelowBanners, pageBannerProductStyle } from "./pageBanners";
 import {
   campaignForPageAppearance,
@@ -231,7 +236,12 @@ import {
   brochureColorVariantProducts,
 } from "./campaignColorVariants";
 import { formatDates } from "./brochureDates";
-import { driloninDesign, monthlyCoverArtwork } from "./driloninPresets";
+import {
+  driloninDesign,
+  driloninProductArtworks,
+  isDriloninAppleArtwork,
+  monthlyCoverArtwork,
+} from "./driloninPresets";
 import "../../styles/drilonin-brochures.css";
 import { BrochureFormatFrame } from "./BrochureFormatFrame";
 
@@ -1084,6 +1094,8 @@ interface ProductCardProps extends ProductEditingProps {
   hero?: boolean;
   classicCover?: boolean;
   brandHeaderAtTop?: boolean;
+  appleBranding?: "page" | "offer";
+  onCampaignAssetChange?: CampaignAssetChange;
   priceLogo: string;
   installments: number;
   layout?: string;
@@ -1191,6 +1203,8 @@ function LargeBundleProductCard(props: ProductCardProps) {
     draggingCode,
     dropCode,
     pageColor,
+    appleBranding,
+    onCampaignAssetChange,
   } = props;
   const rotate = useBrochureRotation("product", product.code);
   const photoAreaRef = React.useRef<HTMLDivElement>(null);
@@ -1248,6 +1262,9 @@ function LargeBundleProductCard(props: ProductCardProps) {
       onDragEnd={onProductDragEnd}
     >
       {quickEdit?.editor}
+      {appleBranding === "offer" && (
+        <AppleOfferBranding campaign={campaign} product={product} onChange={onCampaignAssetChange} />
+      )}
       <LargeBundleOffer
         product={product}
         editable={Boolean(onEditImage || onProductChange)}
@@ -1273,7 +1290,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
           />
         )}
         brand={
-          product.hideBrandLogo ? null : (
+          product.hideBrandLogo || appleBranding ? null : (
             <div
               className="large-bundle-brand-artwork brochure-brand-mark"
               {...rotate("brand", `${t("Brand logo")} · ${product.name}`, regionStyle(contentPlacement.brand))}
@@ -1411,6 +1428,8 @@ function StandardProductCard({
   hero = false,
   classicCover = false,
   brandHeaderAtTop = false,
+  appleBranding,
+  onCampaignAssetChange,
   appearanceTextColor,
   priceLogo,
   installments,
@@ -1924,13 +1943,15 @@ function StandardProductCard({
     );
     return index < 0 ? allSpecs.length : index;
   };
+  const colorsBelowCopy =
+    Boolean(driloninDesign(campaign)) && !product.detailBlockPlacements?.__colors;
   const colorsAboveDetails =
-    blueReference && !product.detailBlockPlacements?.__colors;
+    blueReference && !colorsBelowCopy && !product.detailBlockPlacements?.__colors;
   const colorsRow = colors.length > 0 && product.hideColors !== true && (
     <ProductDetailBlock
       product={product}
       detailKey="__colors"
-      className={`brochure-colors ${blueReference ? "blue-reference-colors" : ""}`}
+      className={`brochure-colors ${blueReference ? "blue-reference-colors" : ""} ${colorsBelowCopy ? "brochure-colors-below-copy" : ""}`}
       onChange={changeProduct}
       onRemove={
         changeProduct ? () => changeProduct("hideColors", true) : undefined
@@ -2043,6 +2064,9 @@ function StandardProductCard({
       }}
     >
       {quickEdit?.editor}
+      {appleBranding === "offer" && (
+        <AppleOfferBranding campaign={campaign} product={product} onChange={onCampaignAssetChange} />
+      )}
       {nameAtTop && (
         <span
           className="brochure-product-top-name"
@@ -2425,9 +2449,9 @@ function StandardProductCard({
               : undefined
           }
         >
-          {!colorsAboveDetails && colorsRow}
+          {!colorsAboveDetails && !colorsBelowCopy && colorsRow}
           {isBundleOffer(product) && <BundleVariantColors product={product} />}
-          {(!brandHeaderAtTop ||
+          {!appleBranding && (!brandHeaderAtTop ||
             !isAppleProduct(product) ||
             product.hideBrandLogo === false ||
             product.brandLogo) && (
@@ -2471,6 +2495,7 @@ function StandardProductCard({
               {String(product.brochureCode ?? product.code)}
             </small>
           )}
+          {colorsBelowCopy && colorsRow}
           {onEditDetails && (
             <button
               type="button"
@@ -3025,6 +3050,8 @@ function CoverPageContent({
   const chooseImage = useImagePicker();
   campaign = repairAutomaticCollectionCoverLayout(campaign);
   const products = coverProducts(campaign);
+  const drilonin = Boolean(driloninDesign(campaign));
+  const appleOnly = drilonin && products.length > 1 && allAppleProducts(products);
   const coverArtwork = monthlyCoverArtwork(campaign);
   const replacementIndex =
     coverArtwork?.image && !coverArtwork.hidden && (coverArtwork.opacity ?? 1) > 0
@@ -3142,7 +3169,7 @@ function CoverPageContent({
       ref={pageRef}
       className={`brochure-page brochure-cover cover-editable-elements ${classicCover ? "classic-reference-cover" : ""} ${october ? "brochure-october" : ""} ${campaign.brochureFooter?.style === "reference" ? "reference-ready-preset" : ""} ${campaign.showCoverBand === true ? "cover-with-uuu" : ""} ${campaign.coverBandVariant ? `cover-branding-${campaign.coverBandVariant}` : ""} has-background-readability ${readability.needsSurface ? "needs-contrast-surfaces" : ""} ${dark ? "blue" : "light"} cover-template-${template} ${coverArt ? "has-cover-art" : ""} ${backgroundColor ? "has-custom-background" : ""}`}
       data-drilonin-design={
-        driloninDesign(campaign) ? campaign.brochureReferenceDesign : undefined
+        drilonin ? campaign.brochureReferenceDesign : undefined
       }
       data-brand-logo-mode={brandLogoRenderMode(campaign)}
       data-smart-appearance={
@@ -3276,6 +3303,14 @@ function CoverPageContent({
         onChange={onArtworkChange}
         onRemove={onArtworkRemove}
       />
+      {appleOnly && (
+        <ApplePageBranding
+          campaign={campaign}
+          products={products}
+          pageKey="cover"
+          onChange={onCampaignAssetChange}
+        />
+      )}
       <div className="cover-photo" aria-hidden="true" />
       {campaign.showCoverGradient === true && (
         <CoverElement
@@ -3575,6 +3610,12 @@ function CoverPageContent({
                 key={product.code}
                 campaign={campaign}
                 product={product}
+                appleBranding={
+                  drilonin && isAppleProduct(product)
+                    ? appleOnly ? "page" : "offer"
+                    : undefined
+                }
+                onCampaignAssetChange={onCampaignAssetChange}
                 photoReplaced={productIndex === replacementIndex}
                 classicCover={classicCover}
                 hero={isFeaturedCoverProduct(
@@ -3722,9 +3763,27 @@ function ProductPageContent({
   const pageConfig = campaign.pages?.[page.index];
   const reference = driloninDesign(campaign);
   const referencePage = reference?.pages[page.index];
+  const pageKey = `product-${page.index}`;
+  const appleOnly = page.products.length > 1 && allAppleProducts(page.products);
+  const showApplePageMark = Boolean(reference) && appleOnly && pageConfig?.showHeader !== false;
+  const referenceArtworks = reference
+    ? driloninProductArtworks(campaign, pageKey, showApplePageMark)
+    : undefined;
+  const customAppleMark = referenceArtworks?.find(isDriloninAppleArtwork);
+  const artworkCampaign = referenceArtworks
+    ? { ...campaign, pageArtworks: { ...campaign.pageArtworks, [pageKey]: referenceArtworks } }
+    : campaign;
+  const referenceTop = Math.max(
+    referencePage?.top ?? 10.9,
+    showApplePageMark ? 10 : 0,
+  );
   const bannerOffer =
     page.layout === "banner10" &&
     !page.products.some((product) => product.brochureCardSize);
+  const gridColumns = ["grid6portrait", "grid6", "grid9", "grid12"].includes(page.layout)
+    ? layoutGrid(page.layout).columns
+    : 0;
+  const tail = page.fitProductRows && gridColumns ? page.products.length % gridColumns : 0;
   const categoryTitle =
     typeof pageConfig?.title === "string"
       ? pageConfig.title
@@ -3746,6 +3805,7 @@ function ProductPageContent({
       data-drilonin-design={
         reference ? campaign.brochureReferenceDesign : undefined
       }
+      data-fit-last-row={tail ? `${gridColumns}-${tail}` : undefined}
       data-blue-reference-page={bluePage ? "true" : undefined}
       data-default-stacked-pair={
         page.products.length === 2 && !pageConfig?.layout ? "true" : undefined
@@ -3786,11 +3846,19 @@ function ProductPageContent({
         />
       )}
       <PageArtwork
-        campaign={campaign}
-        pageKey={`product-${page.index}`}
+        campaign={artworkCampaign}
+        pageKey={pageKey}
         onChange={onArtworkChange}
         onRemove={onArtworkRemove}
       />
+      {showApplePageMark && !customAppleMark && (
+        <ApplePageBranding
+          campaign={campaign}
+          products={page.products}
+          pageKey={pageKey}
+          onChange={onCampaignAssetChange}
+        />
+      )}
       {!reference && (october || bluePage) && (
         <PageDecorations
           campaign={
@@ -3813,11 +3881,11 @@ function ProductPageContent({
         className="brochure-products"
         style={{
           ...(reference && {
-            top: `${referencePage?.top ?? 10.9}%`,
+            top: `${referenceTop}%`,
             bottom: `${referencePage?.bottom ?? 6.2}%`,
           }),
           gridTemplateRows: bannerOffer
-            ? `${page.index === 8 && campaign.brochureReferenceDesign === "drilonin-shtator" ? "19" : "12"}% repeat(3, minmax(0, 1fr))`
+            ? "12% repeat(3, minmax(0, 1fr))"
             : !page.products.some((item) => item.brochureCardSize) &&
                 (page.layout === "tv8" || page.layout === "balanced8")
               ? page.layout === "tv8"
@@ -3826,9 +3894,9 @@ function ProductPageContent({
               : `repeat(${occupiedProductRows(page.products, page.layout)}, minmax(0, 1fr))`,
           ...productGridStyle(campaign, page.spacing),
           ...pageBannerProductStyle(
-            campaign,
-            `product-${page.index}`,
-            referencePage?.top ?? (reference ? 10.9 : october ? 10 : 3),
+            artworkCampaign,
+            pageKey,
+            reference ? referenceTop : october ? 10 : 3,
           ),
         }}
       >
@@ -3837,6 +3905,12 @@ function ProductPageContent({
             key={product.code}
             campaign={campaign}
             product={product}
+            appleBranding={
+              reference && isAppleProduct(product)
+                ? showApplePageMark ? "page" : !appleOnly ? "offer" : undefined
+                : undefined
+            }
+            onCampaignAssetChange={onCampaignAssetChange}
             light={light}
             pageColor={backgroundColor}
             appearanceTextColor={

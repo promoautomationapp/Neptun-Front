@@ -16,7 +16,10 @@ import {
 } from "../../src/features/brochure/brochurePresets";
 import { BLACK_FRIDAY_ID } from "../../src/features/brochure/blackFridayDesign";
 import { resolvedSavingsMode } from "../../src/features/settings/savingsPolicy";
-import { driloninDesign } from "../../src/features/brochure/driloninPresets";
+import {
+  driloninDesign,
+  driloninProductArtworks,
+} from "../../src/features/brochure/driloninPresets";
 import {
   coverProducts,
   packMonthlyTvPage,
@@ -533,11 +536,6 @@ describe("Drilonin brochure presets", () => {
   it("keeps archived product photography hidden until a team member chooses to use it", () => {
     const presets = availableBrochurePresets(resolveSettings(null));
     const archivePhotos = [
-      "drilonin-eday-scooter-banner",
-      "drilonin-eday-cycling-banner",
-      "drilonin-shtator-electrolux",
-      "drilonin-shtator-tefal-banner",
-      "drilonin-shtator-philips-photo",
       "drilonin-gusht-cover-photo",
       "drilonin-gusht-back-photo",
     ];
@@ -549,6 +547,31 @@ describe("Drilonin brochure presets", () => {
         hidden: true,
         image: expect.any(String),
       });
+  });
+
+  it("keeps promotional banners optional and honors an enabled banner from an older draft", () => {
+    const presets = availableBrochurePresets(resolveSettings(null)).slice(0, 3);
+    const allLayers = presets.flatMap(({ design }) =>
+      Object.values(design.pageArtworks ?? {}).flat(),
+    );
+    expect(allLayers.map(({ id }) => id)).not.toContain(
+      "drilonin-shtator-electrolux-message",
+    );
+    expect(allLayers.some(({ layoutRole }) => layoutRole === "banner")).toBe(false);
+    const design = presets.find(({ name }) => name === "Broshura mujore")!.design;
+    const reference = driloninDesign(design)!;
+    const legacy = {
+      ...design,
+      pageArtworks: structuredClone(reference.pageArtworks),
+    };
+    expect(driloninProductArtworks(legacy, "product-4", false)).toEqual([]);
+    const banner = legacy.pageArtworks["product-4"]!.find(
+      ({ id }) => id === "drilonin-shtator-electrolux",
+    )!;
+    banner.hidden = false;
+    expect(driloninProductArtworks(legacy, "product-4", false)).toEqual([banner]);
+    expect(reference.pages[4]?.top).toBeLessThan(12);
+    expect(reference.pages.some(({ layout }) => layout === "banner10")).toBe(false);
   });
 
   it.each([
@@ -570,7 +593,10 @@ describe("Drilonin brochure presets", () => {
         ),
       ].map((brochurePage, index) => ({
         code: String(index),
-        name: `Sample ${index}`,
+        name:
+          source.pages[brochurePage - 2]?.layout === "tv8"
+            ? `TV LED Sample ${index}`
+            : `Sample ${index}`,
         brochurePage,
         regular: 349.99,
         sale: 279.99,

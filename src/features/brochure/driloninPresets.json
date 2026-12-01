@@ -754,7 +754,7 @@
       },
       {
         "layout": "grid6",
-        "top": 32.6,
+        "top": 6.8,
         "bottom": 2.2,
         "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-5.webp"
       },
@@ -771,14 +771,14 @@
         "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-8.webp"
       },
       {
-        "layout": "banner10",
-        "top": 0,
+        "layout": "grid9",
+        "top": 6.8,
         "bottom": 2.2,
         "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-8.webp"
       },
       {
-        "layout": "banner10",
-        "top": 0,
+        "layout": "grid9",
+        "top": 6.8,
         "bottom": 2.2,
         "backgroundImage": "/brochure-presets/drilonin/shtator/blue-background-4.webp"
       }

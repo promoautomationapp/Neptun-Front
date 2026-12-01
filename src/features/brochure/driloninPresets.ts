@@ -37,6 +37,11 @@ interface DriloninDesign {
 }
 
 const designs = source as Record<keyof typeof source, DriloninDesign>;
+const originalArtworks = new Map(
+  Object.values(designs)
+    .flatMap((design) => Object.values(design.pageArtworks).flat())
+    .map((artwork) => [artwork.id, artwork]),
+);
 const editions = [
   {
     key: "shtator",
@@ -109,6 +114,44 @@ export function monthlyCoverPhotoTemplate() {
 
 export function isDriloninArtwork(artwork: Artwork) {
   return artwork.id.startsWith("drilonin-");
+}
+
+function isSamplePromotion({ id }: Artwork) {
+  return /^drilonin-(?:eday-(?:scooter|cycling)-banner|shtator-(?:electrolux|tefal|philips)(?:-|$))/.test(id);
+}
+
+export function isDriloninAppleArtwork({ id }: Artwork) {
+  return /^drilonin-gusht-apple-\d+$/.test(id);
+}
+
+/** Previously seeded examples can still be used if someone edited or enabled them. */
+export function driloninProductArtworks(
+  campaign: Partial<Campaign>,
+  pageKey: string,
+  hasApplePageMark: boolean,
+) {
+  return (campaign.pageArtworks?.[pageKey] ?? []).flatMap((artwork) => {
+    const original = originalArtworks.get(artwork.id);
+    const replacedCategory =
+      hasApplePageMark && /^drilonin-gusht-category-(?:ribbon-)?\d+$/.test(artwork.id);
+    if (
+      (isSamplePromotion(artwork) || isDriloninAppleArtwork(artwork) || replacedCategory) &&
+      original &&
+      Object.keys(original).length === Object.keys(artwork).length &&
+      Object.entries(original).every(
+        ([key, value]) => value === artwork[key as keyof Artwork],
+      )
+    )
+      return [];
+    if (
+      hasApplePageMark &&
+      original?.x === artwork.x &&
+      original.y === artwork.y &&
+      /^drilonin-(?:shtator-inside-date|eday-inside-mark)-\d+$/.test(artwork.id)
+    )
+      return [{ ...artwork, x: 23 }];
+    return [artwork];
+  });
 }
 
 /** Campaign dates are copied into the editable source layers when applying a design. */
@@ -221,7 +264,15 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
           brandColor: large ? "#ffffff" : "#174276",
         },
       },
-      pageArtworks: source.pageArtworks,
+      pageArtworks: Object.fromEntries(
+        Object.entries(source.pageArtworks).map(([page, artworks]) => [
+          page,
+          artworks.filter(
+            (artwork) =>
+              !isSamplePromotion(artwork) && !isDriloninAppleArtwork(artwork),
+          ),
+        ]),
+      ),
       ...(source.storesElementPlacements
         ? {
             storesElementPlacements: source.storesElementPlacements,

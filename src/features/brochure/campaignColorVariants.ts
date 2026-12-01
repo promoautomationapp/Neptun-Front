@@ -137,22 +137,40 @@ function displayColorChoice(product: Product): Product {
  * color choices in every design without changing a stored campaign on load. */
 export function brochureColorVariantProducts(
   products: readonly Product[],
+  mergeLowerMonthlyCover = false,
 ): Product[] {
   const result: Product[] = [];
   const slots = new Map<string, number[]>();
+  const lowerCover: number[] = [];
+  let featuredCoverSeen = false;
   for (const source of products) {
     const product = displayColorChoice(
       legacyColorChoice(retainedColorSlot(source)),
     );
     const color = variantColor(product);
+    const onCover = mergeLowerMonthlyCover && product.brochurePage === 1;
+    const lowerCoverColor =
+      onCover && featuredCoverSeen && Boolean(product.excelSource);
+    featuredCoverSeen ||= onCover;
     const slot =
       color && !product.bundleProducts?.length
         ? `${product.brochurePage ?? "unassigned"}:${product.brochureOrder ?? "unassigned"}`
         : null;
     let merged = false;
     if (slot) {
-      for (const index of slots.get(slot) || []) {
+      const sameSlot = slots.get(slot) ?? [];
+      const candidates = lowerCoverColor
+        ? [...new Set([...sameSlot, ...lowerCover])]
+        : sameSlot;
+      for (const index of candidates) {
         const parent = result[index]!;
+        // Across the two lower cover slots, require a genuinely different
+        // finish. The featured offer and interior slots keep their own order.
+        if (
+          !sameSlot.includes(index) &&
+          variantColor(parent)?.hex === color?.hex
+        )
+          continue;
         const choices = collapseImportedColorVariants([
           { product: parent, color: variantColor(parent) },
           { product, color },
@@ -166,6 +184,7 @@ export function brochureColorVariantProducts(
     }
     if (merged) continue;
     if (slot) slots.set(slot, [...(slots.get(slot) || []), result.length]);
+    if (slot && lowerCoverColor) lowerCover.push(result.length);
     result.push(product);
   }
   return result;
@@ -174,7 +193,10 @@ export function brochureColorVariantProducts(
 /** Map saved cover/featured choices to the first SKU of a color-choice offer. */
 export function brochureColorVariantCampaign(campaign: Campaign): Campaign {
   const source = campaign.products || [];
-  const products = brochureColorVariantProducts(source);
+  const products = brochureColorVariantProducts(
+    source,
+    campaign.brochureReferenceDesign === "drilonin-shtator",
+  );
   const sameProducts =
     products.length === source.length &&
     products.every((product, index) => product === source[index]);

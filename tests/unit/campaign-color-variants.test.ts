@@ -96,6 +96,46 @@ it("keeps different slots, capacities, prices, facts and genuine bundles separat
   ).toHaveLength(2);
 });
 
+it("puts separately positioned monthly cover colors on one lower card at the first Excel slot", () => {
+  const coverPhone = (code: string, color: string, order: number) =>
+    phone(code, color, {
+      brochureOrder: order,
+      excelSource: { row: 11 + order, cells: { "Brochure Position": `1.${order}` } },
+    });
+  const campaign: Campaign = {
+    id: "monthly-colors",
+    name: "Monthly",
+    brochureReferenceDesign: "drilonin-shtator",
+    products: [
+      { code: "tv", name: "TV LED BEKO", brochurePage: 1, brochureOrder: 1 },
+      coverPhone("84066096", "GREEN", 2),
+      coverPhone("84066097", "GREY", 3),
+      { ...coverPhone("interior", "WHITE", 1), brochurePage: 2 },
+    ],
+  };
+  const source = structuredClone(campaign);
+  const display = brochureColorVariantCampaign(campaign);
+  const cover = coverProducts(display);
+  expect(cover.map(({ code }) => code)).toEqual(["tv", "84066096"]);
+  expect(cover[1]).toMatchObject({
+    brochureOrder: 2,
+    regular: 449,
+    sale: 299,
+    brochureVariants: [{ code: "84066096" }, { code: "84066097" }],
+  });
+  expect(productColors(cover[1]!).map(({ name }) => name)).toEqual(["green", "grey"]);
+  expect(splitPages(display)[0]?.products.map(({ code }) => code)).toEqual(["interior"]);
+  expect(campaign).toEqual(source);
+  expect(
+    coverProducts({
+      ...campaign,
+      products: campaign.products.map((product) =>
+        product.code === "84066097" ? { ...product, sale: 279 } : product,
+      ),
+    }),
+  ).toHaveLength(3);
+});
+
 it("recovers interchangeable colors in old slotless and page-only snapshots without crossing known assignments", () => {
   for (const assignment of [
     { brochurePage: undefined, brochureOrder: undefined },

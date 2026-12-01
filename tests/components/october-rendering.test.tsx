@@ -4,7 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Campaign, Product } from "../../src/domain/models";
 import { ProductPage } from "../../src/features/brochure/Brochure";
 import { PageDecorations } from "../../src/features/brochure/PageDecorations";
-import type { BrochurePage } from "../../src/features/brochure/campaignPages";
+import {
+  splitPages,
+  type BrochurePage,
+} from "../../src/features/brochure/campaignPages";
 import { OfferStyleControls } from "../../src/features/brochure/OfferStyleControls";
 import { OFFER_STYLES } from "../../src/features/brochure/offerStyles";
 import { OCTOBER_ASSETS } from "../../src/features/brochure/octoberDesign";
@@ -73,6 +76,55 @@ it("puts Apple product names above their photos when the page carries the brand 
     expect(card.querySelector(".brochure-product-copy [data-product-name]")).toBeNull();
   }
 });
+
+it.each(["Broshura mujore", "Broshura Online", "Broshura BG"])(
+  "uses a 2 × 2 grid and one reseller header on Apple pages in %s",
+  (name) => {
+    const offers = ["15", "16", "17 Air", "17 Pro"].map((model, index) =>
+      product(String(index), {
+        brand: "Apple",
+        name: `iPhone ${model}`,
+        image: `/iphone-${index}.png`,
+        brandLogo: "/single-apple-icon.svg",
+        brochurePage: 6,
+        brochureOrder: index + 1,
+        brochureVariants: [
+          { code: String(index), color: { name: "silver", hex: "#c0c0c0" } },
+          { code: `${index}-blue`, color: { name: "blue", hex: "#366992" } },
+        ],
+      }),
+    );
+    const value: Campaign = { id: "reference-apple", name, products: offers };
+    const preset = availableBrochurePresets(resolveSettings(null)).find(
+      (item) => item.name === name,
+    )!;
+    applyBrochurePreset(value, preset);
+    const renderedPage = splitPages(value)[4]!;
+    expect(renderedPage.layout).toBe("duo4");
+    const view = render(<ProductPage campaign={value} page={renderedPage} />);
+    expect(view.getByAltText("Apple Authorised Reseller").closest(".brochure-apple-page-branding")).toBeTruthy();
+    expect(view.container.querySelectorAll(".brochure-brand-mark")).toHaveLength(0);
+    expect(
+      [...view.container.querySelectorAll(".brochure-product-image")].map(
+        (image) => image.getAttribute("src"),
+      ),
+    ).toEqual(offers.map(({ image }) => image));
+    expect(view.container.querySelectorAll(".brochure-product-copy > .brochure-colors-below-copy")).toHaveLength(4);
+    expect(view.container.querySelector(".brochure-product-top-name")).toBeNull();
+
+    for (const products of [
+      offers.slice(0, 1),
+      [offers[0]!, product("beko", { name: "TV LED BEKO" })],
+    ]) {
+      view.rerender(<ProductPage campaign={value} page={{ ...renderedPage, products }} />);
+      expect(view.getByAltText("Apple Authorised Reseller").closest(".brochure-apple-offer-branding")).toBeTruthy();
+      expect(view.container.querySelector('img[src="/single-apple-icon.svg"]')).toBeNull();
+    }
+
+    value.pages = { 4: { layout: "grid9" } };
+    expect(splitPages(value)[4]?.layout).toBe("grid9");
+  },
+);
 
 it("prints the shared category as editable text, leaves mixed-category ribbons blank and uses Apple artwork on Apple pages", () => {
   const products = [

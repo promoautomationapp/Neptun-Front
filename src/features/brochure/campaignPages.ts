@@ -24,6 +24,7 @@ export interface BrochurePage {
   spacing: Record<string, JsonValue> | null;
   title: string;
   products: Product[];
+  fitProductRows?: boolean;
 }
 
 export function isFeaturedProductCollection(campaign: Campaign) {
@@ -93,6 +94,16 @@ export function packMonthlyTvPage(campaign: Campaign, products: Product[]) {
   });
 }
 
+function fittedReferenceLayout(products: Product[], preferred: string) {
+  const count = products.length;
+  if (count === 2) return "pair2";
+  if (count <= 3) return "feature3";
+  if (count === 4) return "duo4";
+  if (count <= 6) return preferred === "grid6" ? preferred : "grid6portrait";
+  if (count === 8) return products.every(isTelevision) ? "tv8" : "balanced8";
+  return count <= 9 ? "grid9" : "grid12";
+}
+
 function buildPages(campaign: Campaign) {
   campaign = brochureColorVariantCampaign(campaign);
   const pages: BrochurePage[] = [];
@@ -121,13 +132,24 @@ function buildPages(campaign: Campaign) {
       !config.backgroundGradient &&
       config.backgroundImage === undefined &&
       campaign.productBackgroundImage === reference?.productBackground;
+    const fitProductRows =
+      Boolean(reference) &&
+      !config.layout &&
+      campaign.autoProductLayout !== false &&
+      products.length > 0 &&
+      products.every(
+        (product) =>
+          !product.brochureCardSize && (product.bundleProducts?.length || 0) < 3,
+      );
     sourceIndexes.push(sourceIndex);
     pages.push({
       index,
       layout:
-        products.length === 2 && !config.layout && !referencePage
-          ? "pair2"
-          : layout,
+        fitProductRows
+          ? fittedReferenceLayout(products, layout)
+          : products.length === 2 && !config.layout && !referencePage
+            ? "pair2"
+            : layout,
       image: config.image || "",
       backgroundColor: config.backgroundColor || "",
       backgroundGradient: config.backgroundGradient || null,
@@ -144,6 +166,7 @@ function buildPages(campaign: Campaign) {
       spacing: config.spacing || null,
       title,
       products,
+      ...(fitProductRows ? { fitProductRows } : {}),
     });
   };
   const appendChunks = (products: Product[], sourceIndex?: number) => {

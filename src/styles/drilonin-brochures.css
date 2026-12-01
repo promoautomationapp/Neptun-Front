@@ -32,6 +32,58 @@
   background: transparent;
 }
 
+.brochure-page[data-drilonin-design] > .brochure-apple-page-branding {
+  top: 2.7%;
+  right: auto;
+  left: 3.6%;
+  width: 16%;
+}
+
+.brochure-page[data-drilonin-design] .brochure-product-copy > .brochure-colors-below-copy {
+  position: relative;
+  inset: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.45cqw;
+  width: max-content;
+  max-width: 100%;
+  margin: 0.45cqw 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.brochure-interior[data-drilonin-design].layout-duo4.count-4:not(.custom-card-layout)
+  .brochure-product[data-default-photo="true"]:not([data-apple-product], .details-left, .details-right)
+  > .brochure-product-image-wrap {
+  flex: 0 0 auto;
+  height: calc(100% - 17.1cqw);
+}
+
+.brochure-interior[data-drilonin-design].layout-duo4.count-4:not(.custom-card-layout)
+  .brochure-product.has-screen-annotation[data-default-photo="true"]:not([data-apple-product], .details-left, .details-right)
+  .brochure-product-image {
+  height: 96%;
+  max-height: 96%;
+}
+
+.brochure-interior[data-fit-last-row$="-1"] > .brochure-products > article:last-child {
+  grid-column: 1 / -1 !important;
+}
+
+.brochure-interior[data-fit-last-row="3-2"] > .brochure-products {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.brochure-interior[data-fit-last-row="3-2"] > .brochure-products > article {
+  grid-column: span 2 !important;
+}
+
+.brochure-interior[data-fit-last-row="3-2"] > .brochure-products > article:nth-last-child(-n + 2) {
+  grid-column: span 3 !important;
+}
+
 @font-face {
   font-family: "Gotham";
   src: url("/brochure-presets/drilonin/fonts/Gotham-Medium.otf")
