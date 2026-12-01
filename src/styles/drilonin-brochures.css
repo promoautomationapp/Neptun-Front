@@ -41,7 +41,9 @@
   position: absolute;
   top: 50%;
   width: 100%;
-  border-top: .13cqw dotted #fff;
+  height: .22cqw;
+  background: radial-gradient(circle at center, #fff .075cqw, transparent .11cqw)
+    left center / .64cqw .22cqw repeat-x;
 }
 
 .brochure-page[data-drilonin-design="drilonin-gusht"] .brochure-product .brochure-brand-mark {
@@ -60,7 +62,25 @@
   width: 16%;
 }
 
-.brochure-page[data-drilonin-design] .brochure-product-copy > .brochure-colors-below-copy {
+.brochure-page[data-drilonin-design] .brochure-apple-offer-branding {
+  width: min(25%, 13cqw);
+}
+
+.brochure-page[data-drilonin-design] .brochure-apple-offer-branding.apple-reseller-with-copy {
+  position: relative;
+  inset: auto;
+  width: min(46%, 10.5cqw);
+  margin-bottom: .35cqw;
+}
+
+.brochure-page[data-drilonin-design]
+  .brochure-brand-mark[data-fuego-default-size="true"] img {
+  width: auto;
+  max-width: 9.3cqw;
+  max-height: 1.95cqw;
+}
+
+.brochure-page[data-drilonin-design] .brochure-colors-above-brand {
   position: relative;
   inset: auto;
   display: flex;
@@ -68,7 +88,7 @@
   gap: 0.45cqw;
   width: max-content;
   max-width: 100%;
-  margin: 0.45cqw 0 0;
+  margin: 0 0 0.45cqw;
   padding: 0;
   border: 0;
   background: none;
@@ -76,14 +96,14 @@
 }
 
 .brochure-interior[data-drilonin-design].layout-duo4.count-4:not(.custom-card-layout)
-  .brochure-product[data-default-photo="true"]:not([data-apple-product], .details-left, .details-right)
+  .brochure-product[data-fitted-photo-frame="true"]:not([data-apple-product], .details-left, .details-right)
   > .brochure-product-image-wrap {
   flex: 0 0 auto;
   height: calc(100% - 17.1cqw);
 }
 
 .brochure-interior[data-drilonin-design].layout-duo4.count-4:not(.custom-card-layout)
-  .brochure-product.has-screen-annotation[data-default-photo="true"]:not([data-apple-product], .details-left, .details-right)
+  .brochure-product.has-screen-annotation[data-fitted-photo-frame="true"]:not([data-apple-product], .details-left, .details-right)
   .brochure-product-image {
   height: 96%;
   max-height: 96%;
@@ -118,7 +138,7 @@
 }
 
 .brochure-page.brochure-interior[data-drilonin-design].layout-tv8
-  .brochure-product.has-tv-inch-ribbon[data-default-photo="true"]:not(.details-left, .details-right)
+  .brochure-product.has-tv-inch-ribbon[data-fitted-photo-frame="true"]:not(.details-left, .details-right)
   .brochure-product-image {
   width: 100%;
   max-width: 100%;
@@ -127,20 +147,20 @@
 }
 
 .brochure-page.brochure-interior[data-drilonin-design].layout-tv8
-  .brochure-product.red-reference-offer.has-tv-inch-ribbon[data-default-layout="true"][data-default-photo="true"]
+  .brochure-product.red-reference-offer.has-tv-inch-ribbon[data-default-layout="true"][data-fitted-photo-frame="true"]
   > .brochure-product-bottom > .brochure-price {
   position: relative;
   inset: auto;
 }
 
 .brochure-page.brochure-interior[data-drilonin-design].layout-tv8
-  .brochure-product.red-reference-offer.has-tv-inch-ribbon[data-default-layout="true"][data-default-photo="true"]
+  .brochure-product.red-reference-offer.has-tv-inch-ribbon[data-default-layout="true"][data-fitted-photo-frame="true"]
   > .brochure-product-bottom > .brochure-product-copy {
   flex: 1 1 0;
 }
 
 .brochure-page.brochure-interior[data-drilonin-design].layout-tv8
-  .brochure-product.red-reference-offer.has-tv-inch-ribbon[data-default-layout="true"][data-default-photo="true"]
+  .brochure-product.red-reference-offer.has-tv-inch-ribbon[data-default-layout="true"][data-fitted-photo-frame="true"]
   > .brochure-product-image-wrap {
   flex: 1 1 auto;
   height: auto;
@@ -220,7 +240,9 @@
 }
 
 .brochure-page.brochure-stores[data-drilonin-design] .stores-heading-text-element .stores-heading {
-  padding: 0 3.5%;
+  justify-content: center;
+  padding: 0;
+  text-align: center;
 }
 
 .brochure-page.brochure-stores.stores-blue[data-drilonin-design] .stores-members-note {

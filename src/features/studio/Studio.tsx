@@ -143,6 +143,7 @@ import { BackCoverPage } from "../brochure/BackCoverPage";
 import {
   MONTHLY_COVER_MESSAGE_ID,
   setMonthlyCoverMessage,
+  withoutInheritedMonthlyDates,
 } from "../brochure/driloninPresets";
 import { ReviewPanel } from "../brochure/ReviewPanel";
 import { BrochureComments } from "../brochure/BrochureComments";
@@ -4911,7 +4912,7 @@ export default function App({
   const campaign = useMemo(
     () =>
       storedCampaign
-        ? brochureColorVariantCampaign(storedCampaign)
+        ? withoutInheritedMonthlyDates(brochureColorVariantCampaign(storedCampaign))
         : undefined,
     [storedCampaign],
   );

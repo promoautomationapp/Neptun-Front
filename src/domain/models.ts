@@ -515,6 +515,7 @@ export interface Product {
 }
 
 export interface ProductBrochureImagePlacement {
+  fittedFrame?: boolean;
   scale?: number;
   x?: number;
   y?: number;

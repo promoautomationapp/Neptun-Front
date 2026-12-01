@@ -9,6 +9,7 @@ import {
   otherScreenInches,
 } from "../brochure/tvSpecs";
 import { hasApplePhotos } from "../brochure/productTypes";
+import { tvScreenInches } from "../brochure/tvSpecs";
 
 const baseline = productDesignSchema.parse({});
 
@@ -37,9 +38,15 @@ export function defaultPhotoPlacement(
     /\b(?:kufje|headphones?|earphones?|earbuds?|buds)\b/i.test(
       `${product.name || ""} ${product.subcategory || ""}`,
     );
-  const scale = audioAccessory
+  const fittedScale = audioAccessory
     ? 0.89
     : photo.automaticTvSizing ? defaultProductImageScale(product) : 1;
+  const scale =
+    campaign.brochureReferenceDesign?.startsWith("drilonin-") &&
+    photo.automaticTvSizing &&
+    tvScreenInches(product)
+      ? 1 - (1 - fittedScale) * 0.38
+      : fittedScale;
   return {
     x:
       detailPlacement === "left"

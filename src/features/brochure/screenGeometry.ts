@@ -1,4 +1,27 @@
 import type { Box, Bounds, Product, ScreenArtwork } from "../../domain/models";
+import type { AnnotationBox } from "./screenAnnotationGeometry";
+
+/** Image elements can be wider than the painted pixels because of object-fit
+ * or transparent margins in the source. Keep both in the same coordinates. */
+export function containedPhotoBox(
+  frame: AnnotationBox,
+  naturalWidth: number,
+  naturalHeight: number,
+  bounds: Bounds | null = null,
+): AnnotationBox {
+  if (!naturalWidth || !naturalHeight) return frame;
+  const scale = Math.min(frame.width / naturalWidth, frame.height / naturalHeight);
+  const width = naturalWidth * scale;
+  const height = naturalHeight * scale;
+  const left = bounds?.left ?? 0;
+  const top = bounds?.top ?? 0;
+  return {
+    left: frame.left + (frame.width - width) / 2 + left * width,
+    top: frame.top + (frame.height - height) / 2 + top * height,
+    width: width * ((bounds?.right ?? 1) - left),
+    height: height * ((bounds?.bottom ?? 1) - top),
+  };
+}
 
 type Pixels = ArrayLike<number>;
 type ProductPhoto = Pick<

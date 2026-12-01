@@ -126,19 +126,21 @@ export function isMobilePhone(product: Partial<Product> = {}) {
   // Imported products can have a generic or missing category. Require both a
   // phone-sized screen and an explicit mobile OS/network fact in this case.
   const specs = Object.entries(product.specs || {});
-  const screen = specs.find(([key]) =>
-    /EKRAN|DISPLAY|SCREEN|DIAGONAL/.test(normalized(key)),
+  const imported = (product.brochureDetails || []).map((detail) =>
+    typeof detail === "string" ? detail : detail.text,
   );
-  const inches = String(screen?.[1] || "").match(
-    /\b(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:["″”]|inch|inç)/i,
-  );
-  const size = inches ? Number((inches[1] ?? "").replace(",", ".")) : 0;
-  const facts = specs
-    .map(([key, value]) => `${normalized(key)} ${normalized(value)}`)
-    .join(" ");
+  const hasPhoneSize = [
+    ...specs.filter(([key]) => /EKRAN|DISPLAY|SCREEN|DIAGONAL/.test(normalized(key)))
+      .map(([, value]) => value),
+    ...imported,
+  ].some((value) => {
+    const inches = String(value || "").match(/\b(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:["″”]|inch|inç)/i);
+    const size = inches ? Number(inches[1]!.replace(",", ".")) : 0;
+    return size >= 3 && size <= 8.5;
+  });
+  const facts = normalized([...specs.flat(), ...imported].join(" "));
   return (
-    size >= 3 &&
-    size <= 8.5 &&
+    hasPhoneSize &&
     /\b(?:ANDROID|IOS|SIM|4G|5G|LTE)\b/.test(facts) &&
     /\b(?:KAMERA|CAMERA|CPU|RAM)\b/.test(facts)
   );

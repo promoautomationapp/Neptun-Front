@@ -79,6 +79,12 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
       <strong
         className="brochure-brand-mark"
         data-logo-image={source ? "true" : undefined}
+        data-fuego-default-size={
+          product.brand?.trim().toUpperCase() === "FUEGO" &&
+          !product.detailBlockPlacements?.__brand
+            ? "true"
+            : undefined
+        }
       >
         {source ? (
           <img

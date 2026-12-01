@@ -109,7 +109,7 @@ it.each(["Broshura mujore", "Broshura Online", "Broshura BG"])(
         (image) => image.getAttribute("src"),
       ),
     ).toEqual(offers.map(({ image }) => image));
-    expect(view.container.querySelectorAll(".brochure-product-copy > .brochure-colors-below-copy")).toHaveLength(4);
+    expect(view.container.querySelectorAll(".brochure-product-copy > .brochure-colors-above-brand")).toHaveLength(4);
     expect(view.container.querySelector(".brochure-product-top-name")).toBeNull();
 
     for (const products of [
@@ -117,7 +117,8 @@ it.each(["Broshura mujore", "Broshura Online", "Broshura BG"])(
       [offers[0]!, product("beko", { name: "TV LED BEKO" })],
     ]) {
       view.rerender(<ProductPage campaign={value} page={{ ...renderedPage, products }} />);
-      expect(view.getByAltText("Apple Authorised Reseller").closest(".brochure-apple-offer-branding")).toBeTruthy();
+      const mark = view.getByAltText("Apple Authorised Reseller").closest(".brochure-apple-offer-branding");
+      expect(mark?.firstElementChild?.classList.contains("brochure-colors-above-brand")).toBe(true);
       expect(view.container.querySelector('img[src="/single-apple-icon.svg"]')).toBeNull();
     }
 

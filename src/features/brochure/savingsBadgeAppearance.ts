@@ -1,12 +1,12 @@
 import { resolveAsset } from "../../api/client";
 import type { Campaign, Product } from "../../domain/models";
 import { isBlackFridayBrochure } from "./blackFridayDesign";
+import { coverProducts } from "./campaignPages";
 import { usesBlueReferencePrice } from "./priceDesign";
 
 export const ONLINE_SAVINGS_TEXT = "#202d53";
 export const MIN_SAVINGS_BADGE_SIZE = 50;
 export const MAX_SAVINGS_BADGE_SIZE = 200;
-const DEFAULT_CIRCLE_SIZE = 110;
 
 export function usesOnlineSavingsCircle(campaign: Partial<Campaign>) {
   return campaign.brochureReferenceDesign === "drilonin-eday";
@@ -49,9 +49,12 @@ export function savingsBadgeDefaults(campaign: Campaign, product: Product) {
   const manualPlacement = Object.keys(
     product.brochureContentPlacement?.saving || {},
   ).some((key) => key !== "hidden");
+  const onCover = coverProducts(campaign).some(
+    (offer) => String(offer.code) === String(product.code),
+  );
   const sizePercent = savingsBadgeImage(product) || manualPlacement
     ? 100
-    : DEFAULT_CIRCLE_SIZE;
+    : onCover ? 110 : 104;
   if (usesOnlineSavingsCircle(campaign)) {
     return {
       backgroundColor: "#ffffff",

@@ -821,6 +821,16 @@ html[data-theme="dark"]
 .cs-image-corner {
   z-index: 30;
 }
+.cs-image-corner-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+.brochure-product:is(:hover, :focus-within) > .cs-image-corner-layer .cs-image-corner {
+  opacity: 1;
+  pointer-events: auto;
+}
 .cover-element-tools {
   gap: 5px;
 }

@@ -1,4 +1,5 @@
 import type { Campaign, Product } from "../../domain/models";
+import type { ReactNode } from "react";
 import {
   CampaignAssetArtwork,
   type CampaignAssetChange,
@@ -72,14 +73,19 @@ export function AppleOfferBranding({
   campaign,
   product,
   onChange,
+  colors,
+  inCopy = false,
 }: {
   campaign: Campaign;
   product: Product;
   onChange?: CampaignAssetChange;
+  colors?: ReactNode;
+  inCopy?: boolean;
 }) {
   if (!isAppleProduct(product)) return null;
   return (
-    <div className="brochure-apple-offer-branding">
+    <div className={`brochure-apple-offer-branding${inCopy ? " apple-reseller-with-copy" : ""}`}>
+      {colors}
       <AppleResellerArtwork
         campaign={campaign}
         assetKey={appleOfferResellerAssetKey(product)}

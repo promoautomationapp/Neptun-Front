@@ -232,7 +232,7 @@
   .brochure-product.blue-reference-offer:is(
     .details-left,
     .details-right
-  )[data-default-photo="true"]
+  )[data-fitted-photo-frame="true"]
   .brochure-product-image {
   width: 66%;
   max-width: 66%;
@@ -275,18 +275,18 @@
 }
 /* First-row cover artwork uses the wider hero frame, not a secondary tile's
    image cap. Manual photo positions and scales remain untouched. */
-.brochure-page.brochure-cover
+.brochure-page.brochure-cover:not([data-drilonin-design])
   .cover-product-frame.cover-featured-product
-  > .brochure-product.hero[data-default-photo="true"]
+  > .brochure-product.hero[data-fitted-photo-frame="true"]
   .brochure-product-image {
   width: 82%;
   max-width: 82%;
   height: 96%;
   max-height: 26cqw;
 }
-.brochure-page.brochure-cover
+.brochure-page.brochure-cover:not([data-drilonin-design])
   .cover-product-frame:not(.cover-featured-product)
-  > .brochure-product[data-default-photo="true"]
+  > .brochure-product[data-fitted-photo-frame="true"]
   .brochure-product-image {
   max-height: 18cqw;
 }
@@ -361,7 +361,7 @@
   min-height: 0;
 }
 .brochure-page
-  .brochure-product.details-right[data-default-photo="true"]
+  .brochure-product.details-right[data-fitted-photo-frame="true"]
   .brochure-product-image {
   width: 66%;
   max-width: 66%;
@@ -379,11 +379,16 @@
 .brochure-page
   .brochure-product.blue-reference-offer:not(.details-left):not(
     .details-right
-  )[data-default-photo="true"]
+  )[data-fitted-photo-frame="true"]
   .brochure-product-image {
-  top: var(--blue-reference-photo-center, 50%) !important;
   height: var(--blue-reference-photo-height, 96%);
   max-height: var(--blue-reference-photo-height, 96%);
+}
+
+.brochure-page
+  .brochure-product.blue-reference-offer:not(.details-left, .details-right)[data-default-photo="true"]
+  .brochure-product-image {
+  top: var(--blue-reference-photo-center, 50%) !important;
 }
 
 /* One row owns its shared clearance, keeping peer copy and color lines aligned. */

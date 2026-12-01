@@ -384,7 +384,7 @@ export function ApplePhotoClearance({
         };
         const paintedRects = (element: HTMLElement): ArtworkRect[] => {
           const nativeBody = element.querySelector<SVGSVGElement>(
-            ":scope > .reference-price-svg,:scope > .red-reference-price-svg",
+            ":scope > .reference-price-svg,:scope > .red-reference-price-svg,:scope > .savings-circle-artwork",
           );
           const rects = nativeBody ? nativePartRects(nativeBody) : [];
           for (const part of [
@@ -424,7 +424,7 @@ export function ApplePhotoClearance({
           unionArtworkRects(paintedRects(price));
         const resellerMarks = [
           ...scope.querySelectorAll<HTMLElement>(
-            ".brochure-apple-offer-branding .campaign-asset-artwork",
+            ".brochure-apple-offer-branding :is(.campaign-asset-artwork, .brochure-colors-above-brand)",
           ),
         ].filter(visibleArtwork);
         for (const mark of resellerMarks) resize?.observe(mark);
@@ -455,12 +455,15 @@ export function ApplePhotoClearance({
             continue;
           const requested = groupRect(saving);
           const bounds = area.contains(saving) ? photoBounds : cardBounds;
+          const priceRects = prices.flatMap(paintedRects);
+          const priceTop = Math.min(bounds.y + bounds.height, ...priceRects.map(({ y }) => y));
+          const abovePrice = { ...bounds, height: Math.max(0, priceTop - gap - bounds.y) };
           const fit =
             requested &&
             fitSavingsBesidePhotos(
               requested,
-              bounds,
-              prices.flatMap(paintedRects),
+              abovePrice.height >= gap * 2 ? abovePrice : bounds,
+              priceRects,
               targets.map((target) => target.requested),
               gap,
             );

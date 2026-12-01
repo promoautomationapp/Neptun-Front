@@ -94,7 +94,7 @@ export function BlueReferenceDetailAlignment({
           copy.style.translate = originalCopy;
         }
         const photo = photoAreaRef.current?.getBoundingClientRect();
-        if (photo && card.dataset.defaultPhoto === "true") {
+        if (photo && (card.dataset.fittedPhotoFrame === "true" || card.dataset.defaultPhoto === "true")) {
           const gap =
             (4 *
               (card.closest(".brochure-page")?.getBoundingClientRect().width ||

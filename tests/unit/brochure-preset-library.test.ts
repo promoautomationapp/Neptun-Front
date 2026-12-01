@@ -21,6 +21,7 @@ import {
   driloninPaymentArtwork,
   driloninProductArtworks,
   setDriloninValidity,
+  withoutInheritedMonthlyDates,
 } from "../../src/features/brochure/driloninPresets";
 import {
   coverProducts,
@@ -68,6 +69,46 @@ describe("independent brochure preset snapshots", () => {
     const date = campaign.pageArtworks["product-0"]![0]!;
     date.color = "#ff0000";
     expect(driloninProductArtworks(campaign, "product-0", false)).toEqual([date]);
+  });
+
+  it("filters retired seasonal artwork from a saved cover and its product pages", () => {
+    const leaf = {
+      type: "image" as const,
+      image: "/brochure-presets/drilonin/shtator/autumn-badge.webp",
+      x: 5, y: 2, width: 12, height: 6,
+    };
+    const date = {
+      type: "text" as const,
+      text: "10 nëntor", x: 5, y: 2, width: 12, height: 6,
+    };
+    const customImage = {
+      ...leaf, id: "manual-image", image: "/api/assets/custom.png",
+      referenceSource: "campaign-date-layer",
+    };
+    const customText = { ...date, id: "manual-text", referenceSource: "campaign-date-layer" };
+    const saved: Campaign = {
+      id: "monthly-dates",
+      name: "Monthly",
+      products: [],
+      brochureReferenceDesign: "drilonin-shtator",
+      pageArtworks: {
+        cover: [
+          { ...leaf, id: "drilonin-shtator-badge" },
+          { ...date, id: "drilonin-shtator-date" },
+          customImage, customText,
+        ],
+        "product-0": [
+          { ...leaf, id: "drilonin-shtator-inside-badge-0" },
+          { ...date, id: "drilonin-shtator-inside-date-0", rotation: -11 },
+          customImage, customText,
+        ],
+      },
+    };
+    expect(withoutInheritedMonthlyDates(saved).pageArtworks).toEqual({
+      cover: [customImage, customText],
+      "product-0": [customImage, customText],
+    });
+    expect(saved.pageArtworks?.cover).toHaveLength(4);
   });
 
   it("packs the two opening monthly TV groups into a 3–2–3 page and retains worksheet positions", () => {
@@ -667,7 +708,7 @@ describe("Drilonin brochure presets", () => {
         campaign.pageArtworks?.cover?.some((layer) =>
           layer.text?.includes("3 – 5 dhjetor"),
         ),
-      ).toBe(true);
+      ).toBe(name !== "Broshura mujore");
       expect(
         campaignSchema.parse(JSON.parse(JSON.stringify(campaign))).pageArtworks,
       ).toEqual(campaign.pageArtworks);

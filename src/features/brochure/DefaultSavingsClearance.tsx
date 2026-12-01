@@ -45,7 +45,10 @@ export function DefaultSavingsClearance({
         const cardBox = card.getBoundingClientRect();
         const scale = cardBox.width / (card.offsetWidth || cardBox.width);
         if (!scale || !cardBox.width) return;
-        const badgeBox = badge.getBoundingClientRect();
+        const artwork = card.dataset.appleProduct === "true"
+          ? badge.querySelector(".savings-circle-artwork")?.getBoundingClientRect()
+          : null;
+        const badgeBox = artwork?.width ? artwork : badge.getBoundingClientRect();
         const photoBox = photoAreaRef.current?.getBoundingClientRect();
         if (!photoBox) return;
         const priceBox = price.getBoundingClientRect();

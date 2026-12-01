@@ -1006,7 +1006,7 @@ const translations: Record<string, string> = {
   "Date text on every page": "Datat si tekst në çdo faqe",
   "Date image on this page": "Datat si imazh në këtë faqe",
   "Date image on every page": "Datat si imazh në çdo faqe",
-  "Apply this date layer to every page": "Kopjo këtë shtresë datash në çdo faqe",
+  "Apply these dates to every page": "Zbato këto data në çdo faqe",
   "Place another image over this product. Move and resize it without replacing the product photo.":
     "Vendosni një imazh tjetër mbi këtë produkt. Lëvizeni dhe ndryshoni madhësinë pa e zëvendësuar fotografinë e produktit.",
   "Update incomplete": "Përditësimi nuk u përfundua",

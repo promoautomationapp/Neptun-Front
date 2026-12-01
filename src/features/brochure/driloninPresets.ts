@@ -6,7 +6,7 @@ import type {
   Gradient,
 } from "../../domain/models";
 import { productDesignSchema } from "../settings/settings.schema";
-import { formatDates } from "./brochureDates";
+import { CAMPAIGN_DATE_LAYER, formatDates } from "./brochureDates";
 import { DEFAULT_BROCHURE_FORMAT } from "./brochureFormat";
 import source from "./driloninPresets.json";
 
@@ -164,6 +164,28 @@ function isAutomaticInteriorDate({ id }: Artwork) {
   return /^drilonin-shtator-inside-date-\d+$/.test(id);
 }
 
+function inheritedMonthlyDate(artwork: Artwork) {
+  if (artwork.referenceSource === CAMPAIGN_DATE_LAYER) return false;
+  if (/^drilonin-shtator-(?:inside-)?badge(?:-\d+)?$/.test(artwork.id))
+    return !artwork.image || /\/shtator\/autumn-badge\.webp(?:[?#]|$)/.test(artwork.image);
+  return artwork.id === "drilonin-shtator-date" ||
+    (isAutomaticInteriorDate(artwork) &&
+      (artwork.rotation === -11 || artwork.referenceSource === "campaign-validity"));
+}
+
+/** Older snapshots can contain the seasonal art and its rotated date. */
+export function withoutInheritedMonthlyDates(campaign: Campaign): Campaign {
+  const pages = Object.entries(campaign.pageArtworks || {});
+  if (!pages.some(([, layers]) => layers.some(inheritedMonthlyDate)))
+    return campaign;
+  return {
+    ...campaign,
+    pageArtworks: Object.fromEntries(
+      pages.map(([key, layers]) => [key, layers.filter((layer) => !inheritedMonthlyDate(layer))]),
+    ),
+  };
+}
+
 export function isDriloninAppleArtwork({ id }: Artwork) {
   return /^drilonin-gusht-apple-\d+$/.test(id);
 }
@@ -175,6 +197,7 @@ export function driloninProductArtworks(
   hasApplePageMark: boolean,
 ) {
   return (campaign.pageArtworks?.[pageKey] ?? []).flatMap((artwork) => {
+    if (inheritedMonthlyDate(artwork)) return [];
     const original = originalArtworks.get(artwork.id);
     if (original && isAutomaticInteriorDate(artwork)) {
       const { referenceSource: _source, text: originalText, ...design } = original;
@@ -325,6 +348,7 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
               (artwork) =>
                 !isSamplePromotion(artwork) &&
                 !isDriloninAppleArtwork(artwork) &&
+                !inheritedMonthlyDate(artwork) &&
                 !isAutomaticInteriorDate(artwork),
             )
             .map((artwork) => page === "cover"

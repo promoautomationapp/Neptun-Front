@@ -26,14 +26,15 @@ const campaign = (positioned = false): Campaign => ({
   layout: "classic8",
 });
 
-it("centers a lone monthly cover offer only in newly created brochures", () => {
+it("centers a lone lower offer on two-product monthly covers, including existing brochures", () => {
   const saved = { ...campaign(), brochureReferenceDesign: "drilonin-shtator" as const };
   const fresh = { ...saved, centerSingleProductRows: true };
   const previous = coverProductPlacement(saved, 1, 2);
   const centered = coverProductPlacement(fresh, 1, 2);
 
-  expect(previous.x).toBe(2.138);
-  expect(centered).toEqual({ ...previous, x: (100 - previous.width) / 2 });
+  expect(previous.width).toBeGreaterThan(47);
+  expect(previous.x + previous.width / 2).toBe(50);
+  expect(centered).toEqual(previous);
   expect(coverProductPlacement(fresh, 1, 3)).toEqual(coverProductPlacement(saved, 1, 3));
   expect(coverProductPlacement(fresh, 2, 3)).toEqual(coverProductPlacement(saved, 2, 3));
 });

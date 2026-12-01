@@ -64,7 +64,7 @@
   > :is(b, small) {
   font-family: SkolaSans, Arial, sans-serif;
   font-size: 17cqw;
-  font-weight: 700;
+  font-weight: 900;
   line-height: 1.05;
   overflow-wrap: anywhere;
 }
@@ -84,11 +84,12 @@
   > .brochure-warranty
   > small {
   font-size: 10.5cqw;
+  font-weight: 700;
   line-height: 1;
 }
 
 .brochure-page
-  .brochure-product[data-default-photo="true"]:has(
+  .brochure-product[data-fitted-photo-frame="true"]:has(
     > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"]
   )
   > .brochure-product-image-wrap {
@@ -98,7 +99,7 @@
 }
 
 .brochure-page
-  .brochure-product[data-default-photo="true"]:not(.black-friday-offer, .details-left, .details-right)
+  .brochure-product[data-fitted-photo-frame="true"]:not(.black-friday-offer, .details-left, .details-right)
   > .brochure-product-image-wrap
   .brochure-product-image {
   width: 96%;
@@ -108,7 +109,7 @@
 }
 
 .brochure-page
-  .brochure-product.blue-reference-offer[data-default-photo="true"]:is(.details-left, .details-right)
+  .brochure-product.blue-reference-offer[data-fitted-photo-frame="true"]:is(.details-left, .details-right)
   > .brochure-product-image-wrap
   .brochure-product-image {
   width: 70%;
@@ -123,4 +124,10 @@
   > .savings-circle-artwork:not(:has(> image)) {
   scale: 1.1;
   transform-origin: right center;
+}
+
+.brochure-page.brochure-interior
+  :is(.brochure-red-reference-saving, .brochure-saving):not([data-saving-manual="true"])
+  > .savings-circle-artwork:not(:has(> image)) {
+  scale: 1.04;
 }

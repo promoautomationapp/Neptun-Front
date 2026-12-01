@@ -1,5 +1,6 @@
 import { subscribeCampaignSaveOwner } from "./campaignDraftRecovery";
 import { materializeCampaignColorVariants } from "./campaignColorVariants";
+import { withoutInheritedMonthlyDates } from "./driloninPresets";
 import type { Campaign, CampaignMutator } from "../../domain/models";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
@@ -118,7 +119,7 @@ export function useCampaignEditHistory({
         (campaign) => campaign.id === id,
       );
       if (!before || before.disabledAt) return null;
-      const after = structuredClone(before);
+      const after = structuredClone(withoutInheritedMonthlyDates(before));
       materializeCampaignColorVariants(after);
       mutator(after);
       const interaction = interactionRef.current;

@@ -19,26 +19,20 @@ export function CampaignDatesMenu({
   onUpdate: (mutate: CampaignMutator) => void;
 }) {
   const chooseImage = useImagePicker();
-  const current = campaign.pageArtworks?.[pageKey]?.find(
+  const current = campaign.pageArtworks?.[pageKey]?.filter(
     (layer) => layer.referenceSource === CAMPAIGN_DATE_LAYER,
-  );
-  const apply = (keys: string[], image?: string, copy?: Artwork) =>
+  ) || [];
+  const apply = (keys: string[], image?: string, copies?: Artwork[]) =>
     onUpdate((draft) => {
       const start = draft.startDate || draft.endDate;
       const end = draft.endDate || start;
       for (const key of keys) {
         materializeBlackCollectionPageArtworks(draft, key);
         const layers = ((draft.pageArtworks ??= {})[key] ??= []);
-        const index = layers.findIndex(
-          (layer) => layer.referenceSource === CAMPAIGN_DATE_LAYER,
-        );
-        const id = layers[index]?.id || crypto.randomUUID();
         const productPage = key.startsWith("product-");
-        const layer = copy
-          ? { ...structuredClone(copy), id, hidden: false }
-          : {
+        const defaults = {
               ...createPageBanner(image ? "image" : "text", draft, key, {
-                id,
+                id: crypto.randomUUID(),
                 name: t("Campaign dates"),
                 text: image
                   ? undefined
@@ -58,12 +52,22 @@ export function CampaignDatesMenu({
                 ? "left"
                 : "right") as Artwork["textAlign"],
               referenceSource: CAMPAIGN_DATE_LAYER,
-              zIndex: 12,
+              zIndex: image ? 12 : 13,
             };
-        if (productPage) layer.layoutRole = "banner";
-        else delete layer.layoutRole;
-        if (index >= 0) layers[index] = layer;
-        else layers.push(layer);
+        for (const source of copies || [defaults]) {
+          const index = layers.findIndex(
+            (layer) => layer.referenceSource === CAMPAIGN_DATE_LAYER && layer.type === source.type,
+          );
+          const layer = {
+            ...structuredClone(source),
+            id: layers[index]?.id || crypto.randomUUID(),
+            hidden: false,
+          };
+          if (productPage) layer.layoutRole = "banner";
+          else delete layer.layoutRole;
+          if (index >= 0) layers[index] = layer;
+          else layers.push(layer);
+        }
       }
     });
   const pick = (keys: string[]) =>
@@ -96,7 +100,7 @@ export function CampaignDatesMenu({
       <button type="button" onClick={() => pick(pageKeys)}>
         {t("Date image on every page")}
       </button>
-      {current && (
+      {current.length > 0 && (
         <button
           type="button"
           onClick={() =>
@@ -107,7 +111,7 @@ export function CampaignDatesMenu({
             )
           }
         >
-          {t("Apply this date layer to every page")}
+          {t("Apply these dates to every page")}
         </button>
       )}
     </ActionMenu>

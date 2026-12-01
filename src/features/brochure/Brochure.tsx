@@ -225,6 +225,7 @@ import {
 import { BlueReferenceDetailAlignment } from "./BlueReferenceDetailAlignment";
 import { BlueReferenceRowCopyAlignment } from "./BlueReferenceRowCopyAlignment";
 import {
+  containedPhotoBox,
   visibleImageBounds,
   televisionScreenBox,
   detectedTelevisionScreenBox,
@@ -235,6 +236,7 @@ import {
   otherScreenAnnotationBaseBox,
   usesPhoneCornerAnnotation,
 } from "./screenAnnotationGeometry";
+import { normalize } from "./utils";
 import { brochureFormatStyle } from "./brochureFormat";
 import {
   brochureColorVariantCampaign,
@@ -247,6 +249,7 @@ import {
   driloninProductArtworks,
   isDriloninAppleArtwork,
   monthlyCoverArtwork,
+  withoutInheritedMonthlyDates,
 } from "./driloninPresets";
 import "../../styles/drilonin-brochures.css";
 import "../../styles/compact-brochure-details.css";
@@ -1102,6 +1105,7 @@ interface ProductCardProps extends ProductEditingProps {
   hero?: boolean;
   brandHeaderAtTop?: boolean;
   appleBranding?: "page" | "offer";
+  appleResellerWithCopy?: boolean;
   onCampaignAssetChange?: CampaignAssetChange;
   priceLogo: string;
   installments: number;
@@ -1145,6 +1149,7 @@ export interface ProductPageProps extends BrochurePageProps {
 interface ImageGesture {
   corner?: ResizeCorner;
   imageRect?: DOMRect;
+  visibleRect?: ReturnType<typeof containedPhotoBox>;
   type: "move" | "scale";
   x: number;
   y: number;
@@ -1422,7 +1427,8 @@ function LargeBundleProductCard(props: ProductCardProps) {
       <ApplePhotoClearance photoAreaRef={photoAreaRef} enabled={!hasManualApplePhotoPlacement(product)} />
       <DefaultSavingsClearance
         photoAreaRef={photoAreaRef}
-        enabled={!contentPlacement.saving && !hasApplePhotos(product)}
+        enabled={!contentPlacement.saving &&
+          (!hasApplePhotos(product) || hasManualApplePhotoPlacement(product))}
       />
     </article>
   );
@@ -1438,6 +1444,7 @@ function StandardProductCard({
   hero = false,
   brandHeaderAtTop = false,
   appleBranding,
+  appleResellerWithCopy = false,
   onCampaignAssetChange,
   appearanceTextColor,
   priceLogo,
@@ -1509,15 +1516,6 @@ function StandardProductCard({
     detailPlacement,
     hero,
   );
-  if (
-    layout === "tv8" &&
-    driloninDesign(campaign) &&
-    screenInches &&
-    productDesign.photo.mode === "automatic" &&
-    productDesign.photo.automaticTvSizing
-  ) {
-    photoBase.scale = 0.61 + photoBase.scale * 0.36;
-  }
   // Apple's orange price uses HTML, but its current design still uses the
   // same compact warranty/detail row shown in the brochure reference.
   const referenceStrip = redReference || style === "current";
@@ -1563,6 +1561,12 @@ function StandardProductCard({
     : product.brochureContentPlacement || {};
   const nameAtTop =
     brandHeaderAtTop && isAppleProduct(product) && !contentPlacement.details;
+  const printedCode = String(product.brochureCode ?? product.code);
+  const showCode =
+    printedCode.trim() !== "" &&
+    normalize(printedCode).replace(/\W/g, "") !==
+      normalize(product.name).replace(/\W/g, "") &&
+    (!blueReference || Boolean(product.brochureCode?.trim()));
   const gesture = React.useRef<ImageGesture | CardGesture | null>(null);
   const [imageReady, setImageReady] = React.useState(0);
   const originalPhoto = product.image && isTelevision(product)
@@ -1571,6 +1575,7 @@ function StandardProductCard({
   const [localCutout, setLocalCutout] = React.useState<{ source: string; image: string }>();
   const canUseLocalCutout = !hasApplePhotos(product) &&
     (Boolean(driloninDesign(campaign)) ||
+      Boolean(product.aiOriginalImage || product.imageSearch) ||
       !(product.skipAiCutout && product.aiReviewedImageSource === product.image));
   const displayedPhoto = canUseLocalCutout && localCutout?.source === originalPhoto
     ? localCutout?.image
@@ -1591,6 +1596,8 @@ function StandardProductCard({
   );
   const manualPhoto = Boolean(placement &&
     (placement.x !== 50 || placement.y !== 50 || placement.scale !== 1));
+  const fittedPhotoFrame = productDesign.photo.mode !== "custom" &&
+    (!product.brochureImagePlacement || product.brochureImagePlacement.fittedFrame === true);
   const fittedImagePlacement = useProductImageFit({
     imageRef,
     wrapRef,
@@ -1626,6 +1633,9 @@ function StandardProductCard({
     event.currentTarget.setPointerCapture(event.pointerId);
     if (!wrapRef.current) return;
     const rect = wrapRef.current.getBoundingClientRect();
+    const imageRect = photoCanvasBounds();
+    const image = imageRef.current;
+    if (!imageRect || !image || !rect.width || !rect.height) return;
     gesture.current = {
       type,
       x: event.clientX,
@@ -1634,10 +1644,13 @@ function StandardProductCard({
       rotation: photoRotation["data-rotation-angle"] || 0,
       corner: (event.currentTarget.dataset.resizeCorner ||
         "bottom-right") as ResizeCorner,
-      imageRect: photoCanvasBounds(),
+      imageRect,
+      visibleRect: containedPhotoBox(
+        imageRect, image.naturalWidth, image.naturalHeight, visibleImageBounds(image),
+      ),
       initial: {
-        x: fittedImagePlacement.x ?? 50,
-        y: fittedImagePlacement.y ?? 50,
+        x: ((imageRect.left - rect.left + imageRect.width / 2) / rect.width) * 100,
+        y: ((imageRect.top - rect.top + imageRect.height / 2) / rect.height) * 100,
         scale: fittedImagePlacement.scale ?? 1,
       },
     };
@@ -1663,8 +1676,9 @@ function StandardProductCard({
             y: action.initial.y + (dy / action.rect.height) * 100,
           }
         : (() => {
-            const frame = action.imageRect;
-            if (!frame?.width || !frame.height) return action.initial;
+            const frame = action.visibleRect;
+            const image = action.imageRect;
+            if (!frame?.width || !frame.height || !image) return action.initial;
             const next = resizeFromCorner(
               {
                 x: frame.left - action.rect.left,
@@ -1681,19 +1695,19 @@ function StandardProductCard({
                 maxWidth: (frame.width * 20) / action.initial.scale,
               },
             );
+            const scale = next.width / frame.width;
+            const offsetX = image.left + image.width / 2 - frame.left - frame.width / 2;
+            const offsetY = image.top + image.height / 2 - frame.top - frame.height / 2;
             return {
-              x: ((next.x + next.width / 2) / action.rect.width) * 100,
-              y: ((next.y + next.height / 2) / action.rect.height) * 100,
-              scale: (action.initial.scale * next.width) / frame.width,
+              x: ((next.x + next.width / 2 + offsetX * scale) / action.rect.width) * 100,
+              y: ((next.y + next.height / 2 + offsetY * scale) / action.rect.height) * 100,
+              scale: action.initial.scale * scale,
             };
           })();
     setPlacement(action.next);
   }
   function endImageGesture(
-    event:
-      | React.PointerEvent<HTMLButtonElement>
-      | React.PointerEvent<HTMLImageElement>
-      | React.PointerEvent<HTMLDivElement>,
+    event: React.PointerEvent<HTMLElement>,
     cancelled = false,
   ) {
     if (!gesture.current || gesture.current.type === "card") return;
@@ -1704,7 +1718,11 @@ function StandardProductCard({
       ?.classList.remove("dragging-guides");
     gesture.current = null;
     if (cancelled) setPlacement(product.brochureImagePlacement || null);
-    else if (next) onPlaceImage?.(product, next);
+    else if (next)
+      onPlaceImage?.(product, {
+        ...next,
+        ...(fittedPhotoFrame ? { fittedFrame: true } : {}),
+      });
   }
   function beginCardGesture(event: React.PointerEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -1785,183 +1803,80 @@ function StandardProductCard({
     [],
   );
   React.useLayoutEffect(() => {
-    if (
-      !allowScreenArtwork ||
-      !product.screenArtwork?.image ||
-      !wrapRef.current ||
-      !imageRef.current
-    ) {
+    const area = wrapRef.current;
+    const image = imageRef.current;
+    const showScreen = allowScreenArtwork && Boolean(product.screenArtwork?.image);
+    if (!area || !image || (!inches && !showScreen)) {
+      setScreenCorner(null);
       setScreenOverlay(null);
       return;
     }
     const update = () => {
-      const area = wrapRef.current;
-      const wrap = area?.getBoundingClientRect();
-      const image = imageRef.current;
-      if (!area || !wrap || !image?.naturalWidth || !image?.naturalHeight)
-        return;
-      const visualScale = wrap.width / (area.offsetWidth || wrap.width) || 1;
-      const rect = photoCanvasBounds();
-      if (!rect) return;
-      const width = Math.min(
-        rect.width,
-        (rect.height * image.naturalWidth) / image.naturalHeight,
-      );
-      const height = Math.min(
-        rect.height,
-        (rect.width * image.naturalHeight) / image.naturalWidth,
-      );
-      const left = rect.left - wrap.left + (rect.width - width) / 2;
-      const top = rect.top - wrap.top + (rect.height - height) / 2;
-      const b = isTelevision(product)
-        ? detectedTelevisionScreenBox(product, image)
-        : televisionScreenBox(product, image);
-      if (!b) {
-        setScreenOverlay(null);
-        return;
-      }
-      setScreenOverlay({
-        left: (left + b.x * width) / visualScale,
-        top: (top + b.y * height) / visualScale,
-        width: (b.width * width) / visualScale,
-        height: (b.height * height) / visualScale,
+      const wrap = area.getBoundingClientRect();
+      const frame = photoCanvasBounds();
+      if (!frame?.width || !frame.height || !wrap.width || !wrap.height ||
+          !image.naturalWidth || !image.naturalHeight) return;
+      const scaleX = wrap.width / (area.offsetWidth || wrap.width);
+      const scaleY = wrap.height / (area.offsetHeight || wrap.height);
+      const canvas = {
+        left: (frame.left - wrap.left) / scaleX,
+        top: (frame.top - wrap.top) / scaleY,
+        width: frame.width / scaleX,
+        height: frame.height / scaleY,
+      };
+      const photo = containedPhotoBox(canvas, image.naturalWidth, image.naturalHeight);
+      const inPhoto = (box: { x: number; y: number; width: number; height: number }) => ({
+        left: photo.left + box.x * photo.width,
+        top: photo.top + box.y * photo.height,
+        width: box.width * photo.width,
+        height: box.height * photo.height,
       });
+      const overlayBox = showScreen
+        ? isTelevision(product)
+          ? detectedTelevisionScreenBox(product, image)
+          : televisionScreenBox(product, image)
+        : null;
+      setScreenOverlay(overlayBox ? inPhoto(overlayBox) : null);
+      if (!inches) return;
+      if (screenInches) {
+        setScreenCorner(televisionAnnotationBaseBox(
+          inPhoto(overlayBox ?? televisionScreenBox(product, image)),
+        ));
+      } else {
+        const visiblePhoto = containedPhotoBox(
+          canvas, image.naturalWidth, image.naturalHeight, visibleImageBounds(image),
+        );
+        setScreenCorner(phoneCorner
+          ? phoneAnnotationBaseBox(visiblePhoto)
+          : otherScreenAnnotationBaseBox(visiblePhoto));
+      }
     };
-    const area = wrapRef.current;
     const card = area.closest(".brochure-product");
     area.addEventListener("brochure-photo-clearance", update);
     card?.addEventListener("brochure-photo-clearance", update);
-    const observer = new ResizeObserver(update);
-    observer.observe(wrapRef.current);
-    observer.observe(imageRef.current);
-    if (imageRef.current.complete) update();
+    image.addEventListener("load", update);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    observer?.observe(area);
+    observer?.observe(image);
+    update();
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       area.removeEventListener("brochure-photo-clearance", update);
       card?.removeEventListener("brochure-photo-clearance", update);
+      image.removeEventListener("load", update);
     };
   }, [
     allowScreenArtwork,
-    product.screenArtwork,
-    product.image,
-    imageReady,
-    placement,
-    fittedImagePlacement,
-    photoCanvasBounds,
-  ]);
-  React.useLayoutEffect(() => {
-    if (!inches || !wrapRef.current || !imageRef.current) return;
-    const update = () => {
-      const area = wrapRef.current;
-      const wrap = area?.getBoundingClientRect();
-      const image = imageRef.current;
-      if (!area || !wrap || !image?.naturalWidth || !image?.naturalHeight)
-        return;
-      const visualScale = wrap.width / (area.offsetWidth || wrap.width) || 1;
-      const box = photoCanvasBounds();
-      if (!box) return;
-      const contentWidth = Math.min(
-        box.width,
-        (box.height * image.naturalWidth) / image.naturalHeight,
-      );
-      const contentHeight = Math.min(
-        box.height,
-        (box.width * image.naturalHeight) / image.naturalWidth,
-      );
-      if (screenInches) {
-        const screen = televisionScreenBox(product, image);
-        setScreenCorner(
-          televisionAnnotationBaseBox({
-            left:
-              (box.left -
-                wrap.left +
-                (box.width - contentWidth) / 2 +
-                screen.x * contentWidth) /
-              visualScale,
-            top:
-              (box.top -
-                wrap.top +
-                (box.height - contentHeight) / 2 +
-                screen.y * contentHeight) /
-              visualScale,
-            width: (contentWidth * screen.width) / visualScale,
-            height: (contentHeight * screen.height) / visualScale,
-          }),
-        );
-        return;
-      }
-      const visible = visibleImageBounds(image);
-      const contentTop =
-        box.top -
-        wrap.top +
-        (box.height - contentHeight) / 2 +
-        (visible?.top || 0) * contentHeight;
-      if (phoneCorner) {
-        setScreenCorner(
-          phoneAnnotationBaseBox({
-            left:
-              (box.left -
-                wrap.left +
-                (box.width - contentWidth) / 2 +
-                (visible?.left || 0) * contentWidth) /
-              visualScale,
-            top: contentTop / visualScale,
-            width:
-              (contentWidth * (visible ? visible.right - visible.left : 1)) /
-              visualScale,
-            height:
-              (contentHeight * (visible ? visible.bottom - visible.top : 1)) /
-              visualScale,
-          }),
-        );
-        return;
-      }
-      const pageWidth =
-        area.closest(".brochure-page")?.getBoundingClientRect().width ||
-        wrap.width;
-      setScreenCorner(
-        otherScreenAnnotationBaseBox(
-          {
-            left:
-              (box.left -
-                wrap.left +
-                (box.width - contentWidth) / 2 +
-                (visible?.left || 0) * contentWidth) /
-              visualScale,
-            top: contentTop / visualScale,
-            width:
-              (contentWidth * (visible ? visible.right - visible.left : 1)) /
-              visualScale,
-            height:
-              (contentHeight * (visible ? visible.bottom - visible.top : 1)) /
-              visualScale,
-          },
-          pageWidth / visualScale,
-        ),
-      );
-    };
-    const area = wrapRef.current;
-    const card = area.closest(".brochure-product");
-    area.addEventListener("brochure-photo-clearance", update);
-    card?.addEventListener("brochure-photo-clearance", update);
-    const observer = new ResizeObserver(update);
-    observer.observe(wrapRef.current);
-    if (imageRef.current.complete) update();
-    return () => {
-      observer.disconnect();
-      area.removeEventListener("brochure-photo-clearance", update);
-      card?.removeEventListener("brochure-photo-clearance", update);
-    };
-  }, [
     inches,
     screenInches,
     phoneCorner,
     product.screenArtwork,
-    product.image,
+    displayedPhoto,
     imageReady,
-    placement,
     fittedImagePlacement,
     photoCanvasBounds,
+    setScreenCorner,
+    setScreenOverlay,
   ]);
   const detailRowOrder = (key: React.Key | null | undefined) => {
     const index = allSpecs.findIndex(([sourceKey, value]) =>
@@ -1971,15 +1886,16 @@ function StandardProductCard({
     );
     return index < 0 ? allSpecs.length : index;
   };
-  const colorsBelowCopy =
+  const colorsWithBrand =
     Boolean(driloninDesign(campaign)) && !product.detailBlockPlacements?.__colors;
+  const colorsWithReseller = colorsWithBrand && appleBranding === "offer";
   const colorsAboveDetails =
-    blueReference && !colorsBelowCopy && !product.detailBlockPlacements?.__colors;
+    blueReference && !colorsWithBrand && !product.detailBlockPlacements?.__colors;
   const colorsRow = colors.length > 0 && product.hideColors !== true && (
     <ProductDetailBlock
       product={product}
       detailKey="__colors"
-      className={`brochure-colors ${blueReference ? "blue-reference-colors" : ""} ${colorsBelowCopy ? "brochure-colors-below-copy" : ""}`}
+      className={`brochure-colors ${blueReference ? "blue-reference-colors" : ""} ${colorsWithBrand ? "brochure-colors-above-brand" : ""}`}
       onChange={changeProduct}
       onRemove={
         changeProduct ? () => changeProduct("hideColors", true) : undefined
@@ -2013,6 +1929,15 @@ function StandardProductCard({
         {warranty.count} {warranty.unit} GARANCION
       </ProductDetailBlock>
     ) : null;
+  const appleReseller = appleBranding === "offer" && (
+    <AppleOfferBranding
+      campaign={campaign}
+      product={product}
+      onChange={onCampaignAssetChange}
+      colors={colorsWithReseller ? colorsRow : undefined}
+      inCopy={appleResellerWithCopy}
+    />
+  );
   return (
     <article
       {...quickEdit?.events}
@@ -2023,10 +1948,9 @@ function StandardProductCard({
       }
       data-blue-reference-defaults={blueReference ? "true" : undefined}
       data-default-photo={
-        !product.brochureImagePlacement && productDesign.photo.mode !== "custom"
-          ? "true"
-          : undefined
+        !placement && fittedPhotoFrame ? "true" : undefined
       }
+      data-fitted-photo-frame={fittedPhotoFrame ? "true" : undefined}
       data-default-bottom-row={
         blueReference &&
         !contentPlacement.price &&
@@ -2094,9 +2018,7 @@ function StandardProductCard({
       }}
     >
       {quickEdit?.editor}
-      {appleBranding === "offer" && (
-        <AppleOfferBranding campaign={campaign} product={product} onChange={onCampaignAssetChange} />
-      )}
+      {!appleResellerWithCopy && appleReseller}
       {nameAtTop && (
         <span
           className="brochure-product-top-name"
@@ -2366,16 +2288,19 @@ function StandardProductCard({
             <span>{t("Change image")}</span>
           </button>
         )}
-        {onPlaceImage && product.image && !isBundleOffer(product) && (
-          <ImageCornerHandles
-            imageRef={imageRef}
-            areaRef={wrapRef}
-            revision={fittedImagePlacement}
-            label={`${t("Image")}: ${product.name}`}
-            onStart={(event) => beginImageGesture(event, "scale")}
-          />
-        )}
       </div>
+      {onPlaceImage && product.image && !photoReplaced && !isBundleOffer(product) && (
+        <ImageCornerHandles
+          imageRef={imageRef}
+          areaRef={wrapRef}
+          revision={`${photoRotation["data-rotation-angle"]}:${JSON.stringify(fittedImagePlacement)}`}
+          label={`${t("Image")}: ${product.name}`}
+          onStart={(event) => beginImageGesture(event, "scale")}
+          onMove={moveImageGesture}
+          onEnd={endImageGesture}
+          onCancel={(event) => endImageGesture(event, true)}
+        />
+      )}
       {(onEditImage || onEditDetails || onMove) && (
         <ActionMenu
           portal
@@ -2464,7 +2389,8 @@ function StandardProductCard({
       <DefaultSavingsClearance
         key={`${redReference}-${blueReference}-${validSale(product)}`}
         photoAreaRef={wrapRef}
-        enabled={!contentPlacement.saving && !hasApplePhotos(product)}
+        enabled={!contentPlacement.saving &&
+          (!hasApplePhotos(product) || hasManualApplePhotoPlacement(product))}
       />
       {colorsAboveDetails && colorsRow}
       <BlueReferenceDetailAlignment
@@ -2482,7 +2408,8 @@ function StandardProductCard({
               : undefined
           }
         >
-          {!colorsAboveDetails && !colorsBelowCopy && colorsRow}
+          {!colorsAboveDetails && !colorsWithReseller && colorsRow}
+          {appleResellerWithCopy && appleReseller}
           {isBundleOffer(product) && <BundleVariantColors product={product} />}
           {!appleBranding && (!brandHeaderAtTop ||
             !isAppleProduct(product) ||
@@ -2510,7 +2437,7 @@ function StandardProductCard({
             </span>
           )}
           {!nameAtTop && warrantyLine}
-          {(!blueReference || Boolean(product.brochureCode?.trim())) && (
+          {showCode && (
             <small
               className="brochure-product-code"
               {...rotate("code", `${t("Product code in brochure")} · ${product.name}`)}
@@ -2518,17 +2445,16 @@ function StandardProductCard({
                 product.brochureCode?.trim() ? "true" : undefined
               }
               {...inlineText(
-                String(product.brochureCode ?? product.code),
+                printedCode,
                 t("Product code in brochure"),
                 changeProduct
                   ? (value) => changeProduct("brochureCode", value)
                   : undefined,
               )}
             >
-              {String(product.brochureCode ?? product.code)}
+              {printedCode}
             </small>
           )}
-          {colorsBelowCopy && colorsRow}
           {onEditDetails && (
             <button
               type="button"
@@ -2978,7 +2904,7 @@ export function CoverPage(props: BrochurePageProps) {
   props = {
     ...props,
     campaign: campaignForPageAppearance(
-      brochureColorVariantCampaign(props.campaign),
+      withoutInheritedMonthlyDates(brochureColorVariantCampaign(props.campaign)),
       "cover",
     ),
   };
@@ -3632,7 +3558,7 @@ function CoverPageContent({
               key={product.code}
               campaign={campaign}
               kind={`product-${product.code}`}
-              className={`cover-product-frame ${isFeaturedCoverProduct(campaign, product.code, productIndex, products.length) ? "cover-featured-product" : ""} ${!october && campaign.showCoverBand !== true && !campaign.coverElementPlacements?.[`product-${product.code}`] && !product.brochureImagePlacement && productPlacements[productIndex]!.width >= 88 ? "cover-product-wide-default" : ""}`}
+              className={`cover-product-frame ${isFeaturedCoverProduct(campaign, product.code, productIndex, products.length) ? "cover-featured-product" : ""} ${!october && campaign.showCoverBand !== true && !campaign.coverElementPlacements?.[`product-${product.code}`] && (!product.brochureImagePlacement || product.brochureImagePlacement.fittedFrame) && productPlacements[productIndex]!.width >= 88 ? "cover-product-wide-default" : ""}`}
               defaultPlacement={fitCoverBelowBanners(
                 productPlacements[productIndex]!,
                 campaign,
@@ -3736,7 +3662,7 @@ export function ProductPage(props: ProductPageProps) {
   props = {
     ...props,
     campaign: campaignForPageAppearance(
-      brochureColorVariantCampaign(props.campaign),
+      withoutInheritedMonthlyDates(brochureColorVariantCampaign(props.campaign)),
       "product",
       props.page,
     ),
@@ -3983,6 +3909,7 @@ function ProductPageContent({
                 ? showApplePageMark ? "page" : !appleOnly ? "offer" : undefined
                 : undefined
             }
+            appleResellerWithCopy={Boolean(reference) && page.products.length > 1}
             onCampaignAssetChange={onCampaignAssetChange}
             light={light}
             pageColor={backgroundColor}

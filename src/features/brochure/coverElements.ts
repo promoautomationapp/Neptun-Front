@@ -165,6 +165,10 @@ function defaultCoverProductPlacement(
         return gridPlacement(area, index, count, Math.min(3, count));
       }
     }
+    if (!bottomRow && count === 2 && index === 1 && referenceSlots[index]) {
+      const width = 68;
+      return { ...referenceSlots[index]!, x: (100 - width) / 2, width };
+    }
     if (index < referenceSlots.length && count <= referenceSlots.length)
       return { ...referenceSlots[index]! };
   }
@@ -348,6 +352,23 @@ export function resetDefaultCoverProductPositions(campaign: Campaign) {
 export function repairAutomaticCollectionCoverLayout(
   campaign: Campaign,
 ): Campaign {
+  if (
+    campaign.brochureReferenceDesign === "drilonin-shtator" &&
+    campaign.coverProductLayoutManual !== true &&
+    !campaign.coverBannerProductCode
+  ) {
+    const products = coverProducts(campaign);
+    if (products.length !== 2) return campaign;
+    const key = `product-${products[1]!.code}`;
+    const saved = campaign.coverElementPlacements?.[key];
+    const oldSlots = driloninDesign(campaign)!.coverSlots.slice(1);
+    if (!saved || ![saved.x, saved.y, saved.width, saved.height].every(Number.isFinite) ||
+        !oldSlots.some((slot) => matchesAutomaticFrame(saved, slot)))
+      return campaign;
+    const placements = { ...campaign.coverElementPlacements };
+    delete placements[key];
+    return { ...campaign, coverElementPlacements: placements };
+  }
   if (!usesAutomaticCollectionCoverLayout(campaign)) return campaign;
   const products = coverProducts(campaign);
   if (
