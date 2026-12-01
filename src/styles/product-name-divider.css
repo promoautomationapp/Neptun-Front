@@ -2,7 +2,7 @@
   .brochure-product-name-divider[data-active="true"]
 ) {
   position: relative;
-  border-bottom: 0 !important;
+  border-bottom-color: transparent !important;
 }
 
 .brochure-product-name-divider {

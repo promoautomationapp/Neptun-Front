@@ -53,7 +53,7 @@ export function ProductNameDivider({
     const originalPriceTranslate = price?.style.translate ?? "";
     if (!alignName) delete copy.dataset.nameDividerManual;
     let disposed = false;
-    let queued = false;
+    let frame: number | undefined;
     let nameCorrection = 0;
     let mutations: MutationObserver | undefined;
     const observe = () =>
@@ -67,7 +67,7 @@ export function ProductNameDivider({
         ],
       });
     const update = () => {
-      queued = false;
+      frame = undefined;
       if (disposed) return;
       mutations?.disconnect();
       try {
@@ -235,10 +235,8 @@ export function ProductNameDivider({
       }
     };
     const queueUpdate = () => {
-      if (!queued && !disposed) {
-        queued = true;
-        queueMicrotask(update);
-      }
+      if (frame === undefined && !disposed)
+        frame = requestAnimationFrame(update);
     };
     const resize =
       typeof ResizeObserver === "function"
@@ -258,6 +256,7 @@ export function ProductNameDivider({
     update();
     return () => {
       disposed = true;
+      if (frame !== undefined) cancelAnimationFrame(frame);
       resize?.disconnect();
       mutations?.disconnect();
       row

@@ -1090,8 +1090,10 @@ it("settles both observers after live price/name edits and keeps photos clear", 
     .querySelector(".brochure-product-bottom")
     ?.getBoundingClientRect();
   if (!boundary || !row) throw new Error("Missing boundary");
-  expect(Number.parseFloat(line.style.top)).toBeCloseTo(
-    (boundary.top - row.top) / 0.5,
+  await waitFor(() =>
+    expect(Number.parseFloat(line.style.top)).toBeCloseTo(
+      (boundary.top - row.top) / 0.5,
+    ),
   );
 
   const alignedStyle = copy.style.cssText;

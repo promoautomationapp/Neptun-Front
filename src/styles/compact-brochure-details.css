@@ -19,7 +19,7 @@
 .brochure-page
   .brochure-product
   > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"] {
-  --compact-detail-size: 5.8cqw;
+  --compact-detail-size: 5.25cqw;
   --compact-detail-gap: min(.7cqw, calc(9% / var(--detail-strip-columns, 5)));
   flex: none;
   align-items: flex-start;
