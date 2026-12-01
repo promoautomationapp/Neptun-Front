@@ -5,7 +5,11 @@ import {
   BlackFridayPrice,
   BlackFridaySavings,
 } from "../../src/features/brochure/BlackFridayPrice";
-import { RedReferencePrice } from "../../src/features/brochure/RedReferencePrice";
+import {
+  RedReferencePrice,
+  RedReferenceSavings,
+} from "../../src/features/brochure/RedReferencePrice";
+import tstarMetrics from "../../src/features/brochure/tstarFontMetrics.json";
 import { savingsBadgeDefaults } from "../../src/features/brochure/savingsBadgeAppearance";
 
 afterEach(cleanup);
@@ -52,6 +56,37 @@ it("leaves the earlier orange artwork unchanged", () => {
       .querySelectorAll("linearGradient")[1]!
       .firstElementChild?.getAttribute("stop-color"),
   ).toBe("#01a2dd");
+});
+
+it("fits and centers four-digit TSTAR prices in the same sale band", () => {
+  const view = render(<RedReferencePrice product={product} />);
+  const readPrice = (amount: string) => {
+    const svg = view.container.querySelector("svg")!;
+    const sale = [...svg.querySelectorAll("text")].find((text) =>
+      text.textContent?.trim() === `${amount} €`,
+    )!;
+    const digitSize = Number(sale.firstElementChild?.getAttribute("font-size"));
+    const euroSize = Number(sale.lastElementChild?.getAttribute("font-size"));
+    const capHeight = Math.max(digitSize, euroSize) * tstarMetrics.bold.capHeight;
+    const bandEnd = Number(svg.querySelector("[data-offer-price-divider]")?.getAttribute("y"));
+    expect(sale.getAttribute("font-family")).toBe("TSTAR");
+    expect(sale.getAttribute("font-weight")).toBe("700");
+    expect(Number(sale.getAttribute("y")) - capHeight / 2).toBeCloseTo(bandEnd / 2);
+    return { digitSize, frame: svg.getAttribute("viewBox") };
+  };
+  const short = readPrice("799");
+  view.rerender(<RedReferencePrice product={{ ...product, sale: 1399, regular: 1699 }} />);
+  const long = readPrice("1399");
+  expect(long.frame).toBe(short.frame);
+  expect(long.digitSize).toBeLessThan(short.digitSize);
+});
+
+it("sets the savings label in TSTAR Regular and the amount in Bold", () => {
+  const view = render(<RedReferenceSavings product={product} />);
+  const [label, amount] = view.container.querySelectorAll("svg text");
+  expect(label?.textContent).toBe("KURSENI");
+  expect(label?.getAttribute("font-weight")).toBe("400");
+  expect(amount?.getAttribute("font-weight")).toBe("700");
 });
 
 it("preserves the exact displayed source installment while the source offer price applies", () => {

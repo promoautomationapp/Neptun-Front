@@ -6,6 +6,7 @@ import {
   savingsBadgeImage,
 } from "./savingsBadgeAppearance";
 import geometry from "./priceCardGeometry.json";
+import skolaMetrics from "./priceCardFontMetrics.json";
 import { productInstallmentAmount } from "./productInstallment";
 import { useBrochureRotation } from "./brochureRotation";
 import { t } from "./i18n";
@@ -59,11 +60,12 @@ const width = (bounds: readonly number[]) =>
 function PriceText({ value, part, sale = false }: PriceTextProps) {
   const prefix = sale ? "" : "Çmimi i rregullt: ";
   const runs = priceRuns(value, sale);
+  const weight = sale ? "black" : "bold";
   const fontSize = fittedPriceFont(
     runs,
     part.pointSize,
     width(part.bounds),
-    sale ? "black" : "bold",
+    weight,
     prefix,
   );
   return (
@@ -72,7 +74,7 @@ function PriceText({ value, part, sale = false }: PriceTextProps) {
         sale ? "reference-offer-price-text" : "reference-regular-price-text"
       }
       x={sale ? part.bounds[0] : center(part.bounds)}
-      y={part.baseline}
+      y={part.baseline - (part.pointSize - fontSize) * skolaMetrics[weight].capHeight / 2}
       textAnchor={sale ? "start" : "middle"}
       fontSize={fontSize}
       fontWeight={sale ? 900 : 700}
@@ -111,7 +113,8 @@ function priceCardSource(product: Product) {
 export function ReferenceSavingArtwork({
   product,
   savingMode = "amount",
-}: Pick<ReferencePriceCardProps, "product" | "savingMode">) {
+  standardFrame = false,
+}: Pick<ReferencePriceCardProps, "product" | "savingMode" | "standardFrame">) {
   const saving = artworkSaving(
     product.regular,
     product.sale,
@@ -119,7 +122,7 @@ export function ReferenceSavingArtwork({
     product.brochureSavings,
   );
   if (!saving) return null;
-  const { parts } = priceCardSource(product);
+  const { parts } = standardFrame ? geometry.iphone : priceCardSource(product);
   const tab = parts.savingTab.bounds;
   const tabWidth = width(tab);
   const tabHeight = -bound(tab, 1);
@@ -150,12 +153,12 @@ export function ReferenceSavingArtwork({
         y={parts.savingLabel.baseline}
         textAnchor="middle"
         fill={colors.textColor || "#fff"}
-        fontWeight={700}
+        fontWeight={400}
         fontSize={fittedArtworkFont(
           saving.label,
           parts.savingLabel.pointSize,
           tabWidth - 7,
-          "bold",
+          "regular",
         )}
       >
         {saving.label}
@@ -258,7 +261,7 @@ export function ReferencePriceCard({
             }
           >
             {savingControls}
-            <ReferenceSavingArtwork product={product} savingMode={savingMode} />
+            <ReferenceSavingArtwork product={product} savingMode={savingMode} standardFrame={standardFrame} />
           </span>
         )}
       <svg

@@ -1547,6 +1547,7 @@ function StandardProductCard({
   quickEdit,
   light = false,
   hero = false,
+  interior,
   brandHeaderAtTop = false,
   appleBranding,
   appleResellerWithCopy = false,
@@ -1627,7 +1628,6 @@ function StandardProductCard({
     campaign,
     detailPlacement,
     hero,
-  interior,
   );
   // Apple's orange price uses HTML, but its current design still uses the
   // same compact warranty/detail row shown in the brochure reference.

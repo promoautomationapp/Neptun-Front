@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Product } from "../../domain/models";
 import geometry from "./redPriceGeometry.json";
 import blackFridayGeometry from "./blackFridayPriceGeometry.json";
+import tstarMetrics from "./tstarFontMetrics.json";
 import {
   artworkPrice,
   artworkSaving,
@@ -39,6 +40,7 @@ interface AmountProps {
   runs: readonly RedPriceRun[];
   frame: AmountFrame;
   className?: string;
+  centerY?: number;
 }
 
 export interface RedReferencePriceProps {
@@ -69,13 +71,18 @@ function savingBaseline(
   return baseline;
 }
 
-function Amount({ runs, frame, className }: AmountProps) {
+function Amount({ runs, frame, className, centerY }: AmountProps) {
   const fitted = redSvgRuns(fittedRedRuns(runs, frame.width));
+  const baseline = centerY === undefined
+    ? frame.baseline
+    : centerY + Math.max(
+        ...fitted.map((run) => run.size * tstarMetrics.bold.capHeight + (run.rise || 0)),
+      ) / 2;
   return (
     <text
       className={className}
       x={frame.x + frame.width}
-      y={frame.baseline}
+      y={baseline}
       textAnchor="end"
       fontFamily="TSTAR"
       fontWeight={700}
@@ -113,7 +120,7 @@ export function RedReferencePrice({
     product.sale,
     redReferenceRunSize(parts.sale.runs, 0),
     redReferenceRunSize(parts.sale.runs, 1),
-    -0.09,
+    -0.035,
   );
   // The source has a narrow space before the euro on the sale, but none on the old price.
   const saleEuroRun = saleRuns.at(-1);
@@ -181,7 +188,11 @@ export function RedReferencePrice({
       {showRegular && (
         <g fill={regularColor}>
           <path d={parts.oldBand.path} fill={`url(#red-old-${id})`} />
-          <Amount runs={regularRuns} frame={parts.old} />
+          <Amount
+            runs={regularRuns}
+            frame={parts.old}
+            centerY={parts.oldBand.y + parts.oldBand.height / 2}
+          />
           <path
             d={parts.oldStrike.openPath}
             fill="none"
@@ -230,7 +241,7 @@ export function RedReferencePrice({
         </g>
       )}
       <g fill="#fff">
-        <Amount runs={saleRuns} frame={parts.sale} />
+        <Amount runs={saleRuns} frame={parts.sale} centerY={parts.saleBand.height / 2} />
       </g>
       {showInstallments && (
         <g fill="#fff">
@@ -311,15 +322,15 @@ export function SavingsCircleArtwork({
     saving.label,
     redReferenceRunSize(parts.saving.runs, 0),
     textWidth,
-    blackFriday ? "regular" : "bold",
-    -0.06,
+    "regular",
+    -0.02,
   );
   const amountSize = fittedRedText(
     amountText,
     redReferenceRunSize(parts.saving.runs, 2),
     textWidth,
     "bold",
-    -0.06,
+    -0.035,
   );
   return (
     <svg
@@ -351,8 +362,8 @@ export function SavingsCircleArtwork({
           x={labelBaseline[0]}
           y={labelBaseline[1]}
           fontSize={labelSize}
-          fontWeight={blackFriday ? 400 : 700}
-          letterSpacing={labelSize * -0.06}
+          fontWeight={400}
+          letterSpacing={labelSize * -0.02}
           transform={`rotate(-1 ${labelBaseline.join(" ")})`}
         >
           {saving.label}
@@ -363,7 +374,7 @@ export function SavingsCircleArtwork({
           y={amountBaseline[1]}
           fontSize={amountSize}
           fontWeight={700}
-          letterSpacing={amountSize * -0.06}
+          letterSpacing={amountSize * -0.035}
           transform={`rotate(-1 ${amountBaseline.join(" ")})`}
         >
           {amountText}

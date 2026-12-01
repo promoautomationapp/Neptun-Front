@@ -88,16 +88,17 @@ export function redInstallmentRuns(
   if (decimal === undefined) throw new Error("Invalid red installment amount.");
   const prefixSize = redReferenceRunSize(runs, 0);
   const priceSize = redReferenceRunSize(runs, 1);
+  const tracking = -0.035;
   return [
-    { text: `${count}x`, size: prefixSize, tracking: -0.07 },
-    { text: `${whole}.`, size: priceSize, tracking: -0.07 },
+    { text: `${count}x`, size: prefixSize, tracking },
+    { text: `${whole}.`, size: priceSize, tracking },
     {
       text: decimal,
       size: priceSize * 0.583,
       rise: priceSize * 0.333,
-      tracking: -0.07,
+      tracking,
     },
-    { text: "€", size: priceSize, tracking: -0.07 },
+    { text: "€", size: priceSize, tracking },
   ];
 }
 

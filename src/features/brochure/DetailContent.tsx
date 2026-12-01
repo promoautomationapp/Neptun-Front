@@ -47,12 +47,13 @@ export function FittedDetailValue({
       const textStyle = getComputedStyle(value);
       const normalSize = parseFloat(textStyle.fontSize);
       const lineHeight = parseFloat(textStyle.lineHeight) || normalSize * 1.15;
-      const twoLines = Boolean(block.closest(".brochure-page .brochure-specs")) &&
-        Math.round(value.scrollHeight / lineHeight) === 2;
-      const base = normalSize * (twoLines ? 0.95 : 1);
-      if (twoLines) {
+      const wrapped =
+        Boolean(block.closest(".brochure-page .brochure-specs")) &&
+        Math.round(value.scrollHeight / lineHeight) > 1;
+      const base = normalSize * (wrapped ? 0.95 : 1);
+      if (wrapped) {
         value.style.fontSize = `${base}px`;
-        value.style.lineHeight = "1.16";
+        value.style.lineHeight = "1.25";
       }
       const blue = Boolean(value.closest(".blue-reference-offer"));
       const style = getComputedStyle(block);
