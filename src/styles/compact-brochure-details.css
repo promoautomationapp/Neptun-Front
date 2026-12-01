@@ -6,7 +6,14 @@
       .brochure-product-top-name) {
   font-family: TSTAR, Arial, sans-serif !important;
   font-weight: 700;
-  line-height: 1.08;
+}
+
+.brochure-page
+  .brochure-product[data-brochure-product-font="true"]
+  :is(.brochure-product-copy > [data-product-name], .brochure-product-top-name) {
+  font-kerning: normal;
+  letter-spacing: 0;
+  line-height: 1.2;
 }
 
 .brochure-page
@@ -147,7 +154,7 @@
 
 /* The printed price width stays constant across column counts and prices. */
 .brochure-page:is(.brochure-interior, .bf-interior) {
-  --brochure-interior-price-width: 13.75cqw;
+  --brochure-interior-price-width: 14.2cqw;
 }
 
 .brochure-page.brochure-interior .brochure-product
