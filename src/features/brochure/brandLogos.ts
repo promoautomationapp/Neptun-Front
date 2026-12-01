@@ -2,6 +2,10 @@ import type { Campaign } from "../../domain/models";
 import { request, resolveAsset } from "../../api/client";
 import { z } from "zod";
 const brochureBrandLogos: Readonly<Record<string, string>> = {
+  GARMIN: "/brochure-presets/drilonin/brands/garmin.png",
+  HUAWEI: "/brochure-presets/drilonin/brands/huawei.png",
+  JBL: "/brochure-presets/drilonin/brands/jbl.png",
+  RAPID: "/brochure-presets/drilonin/brands/rapid.png",
   SONY: "/brochure-presets/drilonin/brands/sony.png",
   TCL: "/brochure-presets/drilonin/brands/tcl.png",
 };

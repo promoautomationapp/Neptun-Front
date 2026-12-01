@@ -41,6 +41,54 @@ it("groups colors listed as offer details in one position and keeps distinct mem
   expect(productColors(products[0]!).map(({ hex }) => hex)).toHaveLength(2);
 });
 
+it("groups a non-phone model by its catalog finish in every brochure layout", () => {
+  const kettle = {
+    name: "Bosch TWK3P kettle 1.7 L",
+    brand: "BOSCH",
+    brochurePage: 2,
+    brochureOrder: 1,
+    regular: 79,
+    sale: 59,
+  };
+  const products = [
+    {
+      ...kettle,
+      code: "kettle-black",
+      specs: { Finish: "Black", Capacity: "1.7 L" },
+    },
+    {
+      ...kettle,
+      code: "kettle-white",
+      specs: { Finish: "White", Capacity: "1.7 L" },
+    },
+    {
+      ...kettle,
+      code: "kettle-green",
+      specs: { Finish: "Green", Capacity: "1.7 L" },
+      sale: 54,
+    },
+  ];
+  for (const brochureReferenceDesign of [
+    "drilonin-shtator",
+    "drilonin-eday",
+    "drilonin-gusht",
+  ] as const) {
+    const campaign: Campaign = {
+      id: "other-product",
+      name: "Kettle",
+      products,
+      brochureReferenceDesign,
+    };
+    const [grouped, separate] = brochureColorVariantCampaign(campaign).products;
+    expect(grouped?.brochureVariants?.map(({ code }) => code)).toEqual([
+      "kettle-black",
+      "kettle-white",
+    ]);
+    expect(productColors(grouped!).map(({ name }) => name)).toEqual(["black", "white"]);
+    expect(separate?.code).toBe("kettle-green");
+  }
+});
+
 it("displays legacy same-slot colors as one first-SKU offer on cover and interior without changing the source", () => {
   const products = [phone("green", "GREEN"), phone("grey", "GREY")];
   const campaign: Campaign = {
