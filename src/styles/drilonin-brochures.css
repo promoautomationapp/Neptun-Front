@@ -19,11 +19,11 @@
   .neptun-wordmark {
   width: 15cqw;
 }
-.brochure-stores[data-drilonin-design="drilonin-shtator"] .store-spot {
+.brochure-stores.stores-blue[data-drilonin-design="drilonin-shtator"] .store-spot {
   background: transparent;
   color: #fff;
 }
-.brochure-stores[data-drilonin-design="drilonin-gusht"] .store-spot {
+.brochure-stores.stores-gray[data-drilonin-design="drilonin-gusht"] .store-spot {
   background: #cfcfcf;
   color: #174276;
 }
@@ -84,6 +84,47 @@
   grid-column: span 3 !important;
 }
 
+.brochure-interior[data-fit-seven-offers] > .brochure-products {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.brochure-interior[data-fit-seven-offers] > .brochure-products > article {
+  grid-column: span 3 !important;
+}
+
+.brochure-interior[data-fit-seven-offers] > .brochure-products > article:nth-child(n + 3):nth-child(-n + 5) {
+  grid-column: span 2 !important;
+}
+
+.brochure-page.brochure-interior[data-drilonin-design].layout-tv8
+  .brochure-product.has-tv-inch-ribbon[data-default-photo="true"]:not(.details-left, .details-right)
+  .brochure-product-image {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+
+.brochure-page.brochure-interior[data-drilonin-design].layout-tv8
+  .brochure-product.red-reference-offer.has-tv-inch-ribbon[data-default-layout="true"][data-default-photo="true"]
+  > .brochure-product-bottom > .brochure-price {
+  position: relative;
+  inset: auto;
+}
+
+.brochure-page.brochure-interior[data-drilonin-design].layout-tv8
+  .brochure-product.red-reference-offer.has-tv-inch-ribbon[data-default-layout="true"][data-default-photo="true"]
+  > .brochure-product-bottom > .brochure-product-copy {
+  flex: 1 1 0;
+}
+
+.brochure-page.brochure-interior[data-drilonin-design].layout-tv8
+  .brochure-product.red-reference-offer.has-tv-inch-ribbon[data-default-layout="true"][data-default-photo="true"]
+  > .brochure-product-image-wrap {
+  flex: 1 1 auto;
+  height: auto;
+}
+
 @font-face {
   font-family: "Gotham";
   src: url("/brochure-presets/drilonin/fonts/Gotham-Medium.otf")
@@ -134,6 +175,51 @@
   :is(.stores-disclaimer, .stores-service, .stores-social) {
   background: transparent;
   box-shadow: none;
+}
+
+.brochure-page.brochure-stores[data-drilonin-design] .store-spot {
+  justify-content: flex-start;
+  padding: 1.15cqw .45cqw .15cqw;
+  font-size: 1.6cqw;
+  line-height: 1.08;
+}
+
+.brochure-page.brochure-stores[data-drilonin-design] .store-spot strong {
+  margin: .25cqw 0 .12cqw;
+}
+
+.brochure-page.brochure-stores[data-drilonin-design] .store-spot > :is(b, strong, .store-address, .store-phone) {
+  flex: none;
+  overflow: visible;
+}
+
+.brochure-page.brochure-stores[data-drilonin-design] .stores-online-spot .store-address {
+  white-space: nowrap;
+  font-size: 1.45cqw;
+}
+
+.brochure-page.brochure-stores[data-drilonin-design] .stores-heading-text-element .stores-heading {
+  padding: 0 3.5%;
+}
+
+.brochure-page.brochure-stores.stores-blue[data-drilonin-design] .stores-members-note {
+  background: #fff;
+  color: #214c79;
+}
+
+.brochure-page.brochure-stores.stores-blue[data-drilonin-design] :is(.stores-disclaimer, .stores-service, .stores-social svg) {
+  color: #fff;
+}
+
+.brochure-page.brochure-stores[data-drilonin-design] .brochure-online-store-icon {
+  display: block;
+  width: 4.2cqw;
+  margin: 0 auto;
+}
+
+.brochure-page.brochure-stores.stores-gray[data-drilonin-design] .brochure-online-store-icon {
+  filter: brightness(0) saturate(100%) invert(22%) sepia(24%)
+    saturate(2765%) hue-rotate(177deg) brightness(88%) contrast(95%);
 }
 
 .brochure-page:is(

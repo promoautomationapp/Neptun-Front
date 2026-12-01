@@ -151,6 +151,15 @@ export function displayVariantName(value: string, color: ImportedColor | null) {
   );
 }
 
+const colorLabel = /^(?:colou?rs?|ngjyr\w*|finish)\s*$/i;
+
+function colorDetailValue(detail: NonNullable<Product["brochureDetails"]>[number]) {
+  if (typeof detail !== "string" && colorLabel.test(normalize(detail.key)))
+    return detail.text;
+  return (typeof detail === "string" ? detail : detail.text)
+    .match(/^\s*(?:colou?rs?|ngjyr\w*|finish)\s*[:–-]\s*(.+)$/i)?.[1];
+}
+
 export function productImportColor(product: Product, explicit?: unknown) {
   return (
     importedColor(explicit) ||
@@ -159,14 +168,17 @@ export function productImportColor(product: Product, explicit?: unknown) {
       .filter(([key]) => /colou?r|ngjyr/i.test(key))
       .map(([, value]) => importedColor(value))
       .find((color) => color !== null) ||
+    product.brochureDetails
+      ?.map((detail) => importedColor(colorDetailValue(detail)))
+      .find((color) => color !== null) ||
     null
   );
 }
 
 function comparableDetails(product: Product) {
   return (product.brochureDetails || [])
+    .filter((detail) => colorDetailValue(detail) === undefined)
     .map((detail) => (typeof detail === "string" ? detail : detail.text))
-    .filter((detail) => !/^\s*(?:colou?r|ngjyr\w*)\s*:/i.test(detail))
     .map((detail) => normalize(detail).replace(/\s+/g, " "))
     .filter(Boolean)
     .sort()
@@ -177,6 +189,7 @@ function variantSpecificFact(key: string) {
   const label = normalize(key).replace(/[_-]+/g, " ");
   return (
     /colou?r|ngjyr/i.test(label) ||
+    colorLabel.test(label) ||
     /\b(?:sku|ean|barcode|upc|gtin|mpn|asin|serial)\b/.test(label) ||
     /^(?:name|catalog(?:ue)? (?:name|title)|emertim\w*|kodi|product (?:name|code|url|link)|item (?:name|code|number)|model code|manufacturer part number|selected variant|image url|imageurl)(?:\s|$)/.test(
       label,

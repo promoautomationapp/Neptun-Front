@@ -5,6 +5,7 @@ import type { BackgroundPage } from "./pageBackground";
 import { BrochureRotationContext } from "./brochureRotation";
 import {
   brochureFormatFrameStyle,
+  DEFAULT_BROCHURE_FORMAT,
   resolveBrochureFormat,
 } from "./brochureFormat";
 import {
@@ -15,8 +16,8 @@ import {
   pageBackgroundImage,
 } from "./pageBackground";
 
-// Fit the complete composition, including free placements and the final-page
-// footer, so a format change never stretches or rewrites any design coordinates.
+// Fit fixed artwork to its authored ratio. The automatic product and stores
+// pages can reflow to the full width of the default 4:5 output.
 export function BrochureFormatFrame({
   campaign,
   page,
@@ -24,7 +25,7 @@ export function BrochureFormatFrame({
   children,
 }: {
   campaign: Partial<Campaign>;
-  page?: BackgroundPage & { index?: number };
+  page?: BackgroundPage & { index?: number; fitProductRows?: boolean };
   kind: string;
   children: React.ReactNode;
 }) {
@@ -34,8 +35,12 @@ export function BrochureFormatFrame({
     campaign.brochurePresetId === "neptun-black-collection" ||
     campaign.brochureReferenceDesign === "black-collection";
   const reference = driloninDesign(campaign);
+  const format = resolveBrochureFormat(campaign);
+  const reflowReferencePage = reference &&
+    format.id === DEFAULT_BROCHURE_FORMAT &&
+    (kind === "stores" || (kind === "product" && page?.fitProductRows));
   const referenceRatio =
-    campaign.brochureReferenceDesign === "drilonin-shtator"
+    campaign.brochureReferenceDesign === "drilonin-shtator" && !reflowReferencePage
       ? 297 / 420
       : 1080 / 1350;
   const color = pageBackgroundContrastColor(campaign, kind, page);
@@ -54,7 +59,7 @@ export function BrochureFormatFrame({
         ...brochureFormatFrameStyle(campaign),
         ...(blackFriday || reference
           ? {
-              "--brochure-format-content-width": `${Math.min(1, (blackFriday ? 297 / 420 : referenceRatio) / resolveBrochureFormat(campaign).ratio) * 100}%`,
+              "--brochure-format-content-width": `${Math.min(1, (blackFriday ? 297 / 420 : referenceRatio) / format.ratio) * 100}%`,
               ...(reference
                 ? { "--brochure-content-aspect": referenceRatio }
                 : {}),

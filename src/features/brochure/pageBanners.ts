@@ -1,6 +1,7 @@
 import type { Artwork, Box, Campaign } from "../../domain/models";
 import { resolveBrochureFormat } from "./brochureFormat";
 import { resolvedPageAppearance } from "./pageAppearance";
+import { CAMPAIGN_DATE_LAYER } from "./brochureDates";
 import type { CSSProperties } from "react";
 
 export type PageBannerKind = "color" | "text" | "image";
@@ -38,6 +39,7 @@ export function pageBannerInset(
       ...(campaign.pageArtworks?.[pageKey] || []).flatMap((artwork) => {
         if (
           artwork.layoutRole !== "banner" ||
+          (artwork.referenceSource === CAMPAIGN_DATE_LAYER && artwork.y > 15) ||
           artwork.hidden ||
           artwork.opacity === 0 ||
           !(artwork.width > 0 && (artwork.height || 0) > 0)

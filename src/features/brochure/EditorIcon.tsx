@@ -9,6 +9,7 @@ export function EditorIcon({
     | "pages"
     | "palette"
     | "layout"
+    | "calendar"
     | "price"
     | "check"
     | "close"
@@ -56,6 +57,11 @@ export function EditorIcon({
         <>
           <rect x="3" y="3" width="18" height="18" rx="2" />
           <path d="M3 9h18M11 9v12" />
+        </>
+      ) : name === "calendar" ? (
+        <>
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M3 10h18M8 3v4m8-4v4m-8 8h3m3 0h2" />
         </>
       ) : name === "price" ? (
         <>

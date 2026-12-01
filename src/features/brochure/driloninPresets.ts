@@ -120,6 +120,10 @@ function isSamplePromotion({ id }: Artwork) {
   return /^drilonin-(?:eday-(?:scooter|cycling)-banner|shtator-(?:electrolux|tefal|philips)(?:-|$))/.test(id);
 }
 
+function isAutomaticInteriorDate({ id }: Artwork) {
+  return /^drilonin-shtator-inside-date-\d+$/.test(id);
+}
+
 export function isDriloninAppleArtwork({ id }: Artwork) {
   return /^drilonin-gusht-apple-\d+$/.test(id);
 }
@@ -132,6 +136,16 @@ export function driloninProductArtworks(
 ) {
   return (campaign.pageArtworks?.[pageKey] ?? []).flatMap((artwork) => {
     const original = originalArtworks.get(artwork.id);
+    if (original && isAutomaticInteriorDate(artwork)) {
+      const { referenceSource: _source, text: originalText, ...design } = original;
+      const { referenceSource: _savedSource, text, ...savedDesign } = artwork;
+      const dates = formatDates(campaign.startDate, campaign.endDate || campaign.startDate, false, true);
+      if (
+        (text === originalText || text === dates) &&
+        Object.keys(design).length === Object.keys(savedDesign).length &&
+        Object.entries(design).every(([key, value]) => value === savedDesign[key as keyof typeof savedDesign])
+      ) return [];
+    }
     const replacedCategory =
       hasApplePageMark && /^drilonin-gusht-category-(?:ribbon-)?\d+$/.test(artwork.id);
     if (
@@ -194,7 +208,7 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
     grid: {
       mode: "custom",
       horizontal: large ? 1.7 : 2.1,
-      vertical: large ? 1.5 : 2,
+      vertical: 3.2,
       content: 0.9,
     },
   });
@@ -269,7 +283,9 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
           page,
           artworks.filter(
             (artwork) =>
-              !isSamplePromotion(artwork) && !isDriloninAppleArtwork(artwork),
+              !isSamplePromotion(artwork) &&
+              !isDriloninAppleArtwork(artwork) &&
+              !isAutomaticInteriorDate(artwork),
           ),
         ]),
       ),

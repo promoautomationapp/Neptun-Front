@@ -2,6 +2,7 @@ import type { Campaign, Store, Placement, Box } from "../../domain/models";
 import { orderedStoreIndexes } from "./brochureLayout";
 import { includesOnlineStore, selectedStoreIndexes } from "./storesSelection";
 import { pageBackgroundReadability } from "./pageBackground";
+import { driloninDesign } from "./driloninPresets";
 
 export interface StoreEntry {
   key: string | number;
@@ -177,6 +178,14 @@ export function storesReferencePlacement(
   kind: string,
   fallback: Box,
 ): Box {
+  const reference = driloninDesign(campaign);
+  if (reference) {
+    return {
+      ...(reference.storesElementPlacements?.[kind] ??
+        driloninDesign({ brochureReferenceDesign: "drilonin-shtator" })?.storesElementPlacements?.[kind] ??
+        fallback),
+    };
+  }
   return isReferenceStoresDesign(campaign)
     ? { ...(unifiedPlacements[kind] || fallback) }
     : fallback;

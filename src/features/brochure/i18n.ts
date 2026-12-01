@@ -995,6 +995,13 @@ const translations: Record<string, string> = {
     "Përditësimet automatike bëhen çdo 3 ditë në orën 03:00. Katalogun mund ta përditësoni në çdo kohë.",
   "Open full preview": "Hap parapamjen e plotë",
   "Add image layer": "Shto shtresë imazhi",
+  "Campaign dates": "Datat e fushatës",
+  "Campaign date image": "Imazhi i datave të fushatës",
+  "Date text on this page": "Datat si tekst në këtë faqe",
+  "Date text on every page": "Datat si tekst në çdo faqe",
+  "Date image on this page": "Datat si imazh në këtë faqe",
+  "Date image on every page": "Datat si imazh në çdo faqe",
+  "Apply this date layer to every page": "Kopjo këtë shtresë datash në çdo faqe",
   "Place another image over this product. Move and resize it without replacing the product photo.":
     "Vendosni një imazh tjetër mbi këtë produkt. Lëvizeni dhe ndryshoni madhësinë pa e zëvendësuar fotografinë e produktit.",
   "Update incomplete": "Përditësimi nuk u përfundua",

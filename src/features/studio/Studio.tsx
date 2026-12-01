@@ -24,6 +24,7 @@ import { EditorIcon } from "../brochure/EditorIcon";
 import { CanvasTools, type CanvasTool } from "../brochure/CanvasTools";
 import { BrochureRotateTool } from "../brochure/BrochureRotateTool";
 import { PageBannerMenu } from "../brochure/PageBannerMenu";
+import { CampaignDatesMenu } from "../brochure/CampaignDatesMenu";
 import {
   PageDecorationControls,
   type PageDecorationChange,
@@ -3204,6 +3205,19 @@ export function BrochureEditor({
                 />
               )}
               {canEditCanvas && <PageBannerMenu campaign={campaign} pageKey={artworkPageKey} onUpdate={onUpdate} onToast={onToast} />}
+              {canEditCanvas && (
+                <CampaignDatesMenu
+                  campaign={campaign}
+                  pageKey={artworkPageKey}
+                  pageKeys={[
+                    "cover",
+                    ...pages.map(({ index }) => `product-${index}`),
+                    ...(hasStoresPage ? ["stores"] : []),
+                    ...(hasBackCover ? ["back"] : []),
+                  ]}
+                  onUpdate={onUpdate}
+                />
+              )}
               {canEditCanvas && (
                 <ActionMenu
                   label={

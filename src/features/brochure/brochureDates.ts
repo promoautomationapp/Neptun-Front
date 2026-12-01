@@ -1,3 +1,5 @@
+export const CAMPAIGN_DATE_LAYER = "campaign-date-layer";
+
 export function formatDates(
   start?: string,
   end?: string,

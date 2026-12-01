@@ -8,6 +8,7 @@ import {
   defaultProductImageScale,
   otherScreenInches,
 } from "../brochure/tvSpecs";
+import { hasApplePhotos } from "../brochure/productTypes";
 
 const baseline = productDesignSchema.parse({});
 
@@ -30,7 +31,15 @@ export function defaultPhotoPlacement(
     return { x: photo.x, y: photo.y, scale: photo.scale };
   // Keep the inch curve intact in every design. Enlarging and then capping it
   // made 55/65/75-inch TVs share the same default size in the Classic preset.
-  const scale = photo.automaticTvSizing ? defaultProductImageScale(product) : 1;
+  const audioAccessory =
+    campaign.brochureReferenceDesign?.startsWith("drilonin-") &&
+    !hasApplePhotos(product) &&
+    /\b(?:kufje|headphones?|earphones?|earbuds?|buds)\b/i.test(
+      `${product.name || ""} ${product.subcategory || ""}`,
+    );
+  const scale = audioAccessory
+    ? 0.89
+    : photo.automaticTvSizing ? defaultProductImageScale(product) : 1;
   return {
     x:
       detailPlacement === "left"

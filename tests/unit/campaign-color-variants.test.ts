@@ -29,6 +29,18 @@ const phone = (
   ...changes,
 });
 
+it("groups colors listed as offer details in one position and keeps distinct memory configurations", () => {
+  const variants = [
+    phone("green", "", { name: "A37 5G 6/128", brochureDetails: ["Android 16", "Ngjyra: Green"] }),
+    phone("grey", "", { name: "A37 5G 6/128", brochureDetails: ["Android 16", "Color: Grey"] }),
+    phone("white-256", "", { name: "A37 5G 8/256", brochureDetails: ["Android 16", "Finish: White"] }),
+  ];
+  const campaign = { id: "detail-colors", name: "Colors", products: variants };
+  const products = brochureColorVariantCampaign(campaign).products;
+  expect(products.map(({ code }) => code)).toEqual(["green", "white-256"]);
+  expect(productColors(products[0]!).map(({ hex }) => hex)).toHaveLength(2);
+});
+
 it("displays legacy same-slot colors as one first-SKU offer on cover and interior without changing the source", () => {
   const products = [phone("green", "GREEN"), phone("grey", "GREY")];
   const campaign: Campaign = {

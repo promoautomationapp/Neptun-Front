@@ -19,6 +19,7 @@ import { resolvedSavingsMode } from "../../src/features/settings/savingsPolicy";
 import {
   driloninDesign,
   driloninProductArtworks,
+  setDriloninValidity,
 } from "../../src/features/brochure/driloninPresets";
 import {
   coverProducts,
@@ -30,6 +31,27 @@ import { cardSize, layoutCapacity } from "../../src/features/brochure/brochureLa
 import { coverProductPlacement } from "../../src/features/brochure/coverElements";
 
 describe("independent brochure preset snapshots", () => {
+  it("omits automatic interior dates on new and existing monthly brochures", () => {
+    const campaign: Campaign = {
+      id: "dates",
+      name: "Monthly",
+      products: [],
+      startDate: "2026-11-30",
+      endDate: "2026-12-02",
+    };
+    const monthly = availableBrochurePresets(resolveSettings(null)).find(
+      ({ name }) => name === "Broshura mujore",
+    )!;
+    applyBrochurePreset(campaign, monthly);
+    expect(campaign.pageArtworks?.["product-0"]).toEqual([]);
+    campaign.pageArtworks = structuredClone(driloninDesign(campaign)!.pageArtworks);
+    setDriloninValidity(campaign);
+    expect(driloninProductArtworks(campaign, "product-0", false)).toEqual([]);
+    const date = campaign.pageArtworks["product-0"]![0]!;
+    date.color = "#ff0000";
+    expect(driloninProductArtworks(campaign, "product-0", false)).toEqual([date]);
+  });
+
   it("packs the two opening monthly TV groups into a 3–2–3 page and retains worksheet positions", () => {
     const tvs: Product[] = Array.from({ length: 8 }, (_, index) => {
       const page = index < 4 ? 2 : 3;

@@ -184,6 +184,7 @@ import {
   editDisplayedDetail,
 } from "./detailRows";
 import { useProductImageFit } from "./useProductImageFit";
+import { productPhotoWithoutPlainBackdrop } from "./productPhotoBackdrop";
 import {
   conditionerDetailEntries,
   defaultFilledDetail,
@@ -1491,6 +1492,15 @@ function StandardProductCard({
     detailPlacement,
     hero,
   );
+  if (
+    layout === "tv8" &&
+    driloninDesign(campaign) &&
+    screenInches &&
+    productDesign.photo.mode === "automatic" &&
+    productDesign.photo.automaticTvSizing
+  ) {
+    photoBase.scale = 0.61 + photoBase.scale * 0.36;
+  }
   // Apple's orange price uses HTML, but its current design still uses the
   // same compact warranty/detail row shown in the brochure reference.
   const referenceStrip = redReference || style === "current";
@@ -1547,6 +1557,15 @@ function StandardProductCard({
     brandHeaderAtTop && isAppleProduct(product) && !contentPlacement.details;
   const gesture = React.useRef<ImageGesture | CardGesture | null>(null);
   const [imageReady, setImageReady] = React.useState(0);
+  const originalPhoto = product.image && isTelevision(product)
+    ? screenGeometryImageUrl(product.image)
+    : product.image;
+  const [localCutout, setLocalCutout] = React.useState<{ source: string; image: string }>();
+  const canUseLocalCutout = !hasApplePhotos(product) &&
+    !(product.skipAiCutout && product.aiReviewedImageSource === product.image);
+  const displayedPhoto = canUseLocalCutout && localCutout?.source === originalPhoto
+    ? localCutout?.image
+    : originalPhoto;
   const [placement, setPlacement] = React.useState(
     product.brochureImagePlacement || null,
   );
@@ -1566,7 +1585,7 @@ function StandardProductCard({
   const fittedImagePlacement = useProductImageFit({
     imageRef,
     wrapRef,
-    source: product.image,
+    source: displayedPhoto,
     ready: imageReady,
     placement: placement
       ? { ...photoBase, ...placement }
@@ -2162,18 +2181,20 @@ function StandardProductCard({
                 data-rotation-bounds="true"
                 draggable={false}
                 ref={imageRef}
-                src={
-                  isTelevision(product)
-                    ? screenGeometryImageUrl(product.image)
-                    : product.image
-                }
+                src={displayedPhoto}
                 crossOrigin={
-                  isTelevision(product) ? "use-credentials" : undefined
+                  isTelevision(product) && displayedPhoto === originalPhoto
+                    ? "use-credentials"
+                    : undefined
                 }
                 alt={product.name}
                 loading="eager"
                 referrerPolicy="no-referrer"
-                onLoad={() => {
+                onLoad={(event) => {
+                  if (canUseLocalCutout && originalPhoto && displayedPhoto === originalPhoto) {
+                    const image = productPhotoWithoutPlainBackdrop(event.currentTarget);
+                    if (image) setLocalCutout({ source: originalPhoto, image });
+                  }
                   setImageReady((value) => value + 1);
                 }}
                 style={{
@@ -3773,17 +3794,34 @@ function ProductPageContent({
   const artworkCampaign = referenceArtworks
     ? { ...campaign, pageArtworks: { ...campaign.pageArtworks, [pageKey]: referenceArtworks } }
     : campaign;
-  const referenceTop = Math.max(
-    referencePage?.top ?? 10.9,
-    showApplePageMark ? 10 : 0,
+  const headerBottom = Math.max(
+    0,
+    ...(referenceArtworks ?? [])
+      .filter((layer) => layer.id.startsWith("drilonin-") && !layer.hidden && layer.y < 6)
+      .map((layer) => layer.y + (layer.height ?? 0)),
   );
+  const topWithHeadings = page.fitProductRows
+    ? Math.max(page.products.length <= 4 ? 3.1 : 2.2, headerBottom + 1.2)
+    : referencePage?.top ?? 10.9;
+  const referenceTop = Math.max(topWithHeadings, showApplePageMark ? 10 : 0);
+  const referenceBottom = page.fitProductRows
+    ? page.showFooter
+      ? Math.max(6.2, referencePage?.bottom ?? 0)
+      : page.products.length <= 4 ? 3.1 : 2.4
+    : referencePage?.bottom ?? 6.2;
+  const grid = productDesignFor(campaign).grid;
+  const useReferenceRowGap = page.fitProductRows &&
+    page.spacing?.vertical === undefined &&
+    (grid.mode === "automatic" ||
+      grid.vertical === (campaign.brochureReferenceDesign === "drilonin-shtator" ? 1.5 : 2));
   const bannerOffer =
     page.layout === "banner10" &&
     !page.products.some((product) => product.brochureCardSize);
   const gridColumns = ["grid6portrait", "grid6", "grid9", "grid12"].includes(page.layout)
     ? layoutGrid(page.layout).columns
     : 0;
-  const tail = page.fitProductRows && gridColumns ? page.products.length % gridColumns : 0;
+  const sevenOffers = page.fitProductRows && page.layout === "grid9" && page.products.length === 7;
+  const tail = page.fitProductRows && gridColumns && !sevenOffers ? page.products.length % gridColumns : 0;
   const categoryTitle =
     typeof pageConfig?.title === "string"
       ? pageConfig.title
@@ -3806,6 +3844,7 @@ function ProductPageContent({
         reference ? campaign.brochureReferenceDesign : undefined
       }
       data-fit-last-row={tail ? `${gridColumns}-${tail}` : undefined}
+      data-fit-seven-offers={sevenOffers ? "true" : undefined}
       data-blue-reference-page={bluePage ? "true" : undefined}
       data-default-stacked-pair={
         page.products.length === 2 && !pageConfig?.layout ? "true" : undefined
@@ -3882,17 +3921,21 @@ function ProductPageContent({
         style={{
           ...(reference && {
             top: `${referenceTop}%`,
-            bottom: `${referencePage?.bottom ?? 6.2}%`,
+            bottom: `${referenceBottom}%`,
+            ...(page.fitProductRows && { left: "2.25%", right: "2.25%" }),
           }),
           gridTemplateRows: bannerOffer
             ? "12% repeat(3, minmax(0, 1fr))"
-            : !page.products.some((item) => item.brochureCardSize) &&
+            : sevenOffers
+              ? "1.13fr 1fr 1.13fr"
+              : !page.products.some((item) => item.brochureCardSize) &&
                 (page.layout === "tv8" || page.layout === "balanced8")
               ? page.layout === "tv8"
-                ? "1fr 1.6fr 1fr"
+                ? reference ? "1fr 1.45fr 1fr" : "1fr 1.6fr 1fr"
                 : "1fr 1.18fr 1.03fr"
               : `repeat(${occupiedProductRows(page.products, page.layout)}, minmax(0, 1fr))`,
           ...productGridStyle(campaign, page.spacing),
+          ...(useReferenceRowGap ? { rowGap: page.layout === "tv8" ? "2.4cqw" : "3.2cqw" } : {}),
           ...pageBannerProductStyle(
             artworkCampaign,
             pageKey,
@@ -4254,7 +4297,7 @@ function RegularStoresPage({
                         campaign,
                         online ? "onlineCart" : "storePin",
                       ) &&
-                      (!online || !light) && (
+                      (!online || !light || driloninDesign(campaign)) && (
                         <span className="store-pin" {...rotate(`icon:${key}`, `${t("Store icon")} · ${lines.city}`)}>
                           {iconSource(
                             campaign,
@@ -4265,6 +4308,13 @@ function RegularStoresPage({
                                 campaign,
                                 online ? "onlineCart" : "storePin",
                               )}
+                              alt=""
+                              draggable={false}
+                            />
+                          ) : online && driloninDesign(campaign) ? (
+                            <img
+                              className="brochure-online-store-icon"
+                              src="/brochure-presets/drilonin/online-store.png"
                               alt=""
                               draggable={false}
                             />
