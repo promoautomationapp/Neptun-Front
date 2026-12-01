@@ -59,7 +59,20 @@ export function defaultDetailFill(
   automatic: boolean,
 ) {
   const fill = productDesignFor(campaign).details.fill;
-  return fill === "automatic" ? automatic : fill === "filled";
+  const reference = campaign.brochureReferenceDesign;
+  const previousPresetFill = reference?.startsWith("drilonin-") &&
+    (reference === "drilonin-shtator" ? "filled" : "outline");
+  return fill === "automatic" || fill === previousPresetFill
+    ? automatic
+    : fill === "filled";
+}
+
+export function hasManualDetailLayout(product: Product) {
+  return Boolean(product.brochureContentPlacement?.specs) ||
+    Object.values(product.detailBlockPlacements || {}).some((value) =>
+      value.x !== undefined || value.y !== undefined ||
+      value.width !== undefined || value.height !== undefined,
+    );
 }
 
 /** Explicitly moved/resized price and savings regions retain their exact saved scale. */

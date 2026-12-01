@@ -42,7 +42,7 @@ it("puts current Apple capacity and the one-year warranty in one compact details
   const row = card.querySelector(".brochure-specs");
   const capacity = row?.querySelector('[data-detail-key="Memorje"]');
   expect(capacity?.textContent).toBe("256 GB");
-  expect(capacity?.classList.contains("detail-filled")).toBe(true);
+  expect(capacity?.classList.contains("detail-filled")).toBe(false);
   expect(row?.querySelector('[data-detail-key="Lidhja"]')?.textContent).toBe(
     "Bluetooth 5.3",
   );

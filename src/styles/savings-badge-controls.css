@@ -20,6 +20,7 @@
   background: #fff;
 }
 .cs-savings-preview {
+  --savings-artwork-origin: center;
   grid-row: span 2;
   display: grid;
   place-items: center;
@@ -28,11 +29,10 @@
 }
 .cs-savings-preview > svg {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 50%;
+  height: 50%;
 }
 .cs-price-editor-saving .cs-savings-appearance .cs-savings-reset {
-  grid-column: 2/-1;
   justify-self: start;
   padding: 5px 0;
   border: 0;
@@ -47,4 +47,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 4px;
+}
+.cs-savings-scope {
+  margin: 12px 0 0;
 }

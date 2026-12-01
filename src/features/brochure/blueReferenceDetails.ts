@@ -1,6 +1,6 @@
 import type { Product } from "../../domain/models";
 import { savedDetailEntries, type DetailEntry } from "./detailFacts";
-import { deleteDisplayedDetail } from "./detailRows";
+import { AUTOMATIC_BROCHURE_DETAILS, deleteDisplayedDetail } from "./detailRows";
 
 export interface BlueReferenceDetailGroup {
   key: string;
@@ -8,7 +8,7 @@ export interface BlueReferenceDetailGroup {
   text: string;
 }
 
-/** Automatic blue offers use three readable source facts in compact rectangles.
+/** Automatic blue offers use a short, readable selection of source facts.
  * Explicit row editing or an independently positioned/styled fact remains a
  * one-to-one editable list instead of being repacked on a later render. */
 export function blueReferenceDetailGroups(
@@ -57,7 +57,7 @@ export function blueReferenceDetailGroups(
   } else {
     // A default rectangle should stay readable. Surplus facts remain in the
     // source editor, where an explicit custom list can add/reorder them.
-    groups.push(...entries.slice(0, 3).map((entry) => [entry]));
+    groups.push(...entries.slice(0, AUTOMATIC_BROCHURE_DETAILS).map((entry) => [entry]));
   }
   return groups.map((members) => ({
     key: members[0]![0],

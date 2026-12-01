@@ -5,6 +5,8 @@ import {
   type DetailEntry,
 } from "./detailFacts";
 
+export const AUTOMATIC_BROCHURE_DETAILS = 5;
+
 const normalize = (value: unknown) =>
   String(value || "")
     .normalize("NFD")

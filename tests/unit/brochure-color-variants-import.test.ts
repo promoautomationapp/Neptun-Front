@@ -318,7 +318,7 @@ describe("same-position color choices from Excel", () => {
     expect({ rows, phones }).toEqual(before);
   });
 
-  it("keeps color choices separate when Excel gives them different orders or pages", () => {
+  it("groups color choices across orders and keeps their assigned pages", () => {
     const result = analyzeBrochureRows(
       [row(phones[0]!, "1.1"), row(phones[1]!, "1.2"), row(phones[2]!, "2.1")],
       columns,
@@ -332,15 +332,16 @@ describe("same-position color choices from Excel", () => {
       ]),
     ).toEqual([
       ["84066096", 1, 1],
-      ["84066097", 1, 2],
       ["84066098", 2, 1],
     ]);
     expect(
       result.products.every(
         (product) =>
-          !product.bundleProducts && !product.brochureVariants?.length,
+          !product.bundleProducts,
       ),
     ).toBe(true);
+    expect(result.products[0]?.brochureVariants?.map(({ code }) => code)).toEqual(["84066096", "84066097"]);
+    expect(result.products[1]?.brochureVariants).toBeUndefined();
     expect(result.matchedRows).toBe(3);
   });
 

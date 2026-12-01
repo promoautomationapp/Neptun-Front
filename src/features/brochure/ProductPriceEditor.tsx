@@ -7,8 +7,11 @@ import { Button, Field, Modal } from "./Modals";
 import { savingModeFor } from "./offerStyles";
 import { t } from "./i18n";
 import {
+  MAX_SAVINGS_BADGE_SIZE,
+  MIN_SAVINGS_BADGE_SIZE,
   savingsBadgeColors,
   savingsBadgeDefaults,
+  savingsBadgeSize,
   usesOnlineSavingsCircle,
 } from "./savingsBadgeAppearance";
 import { SavingsCircleArtwork } from "./RedReferencePrice";
@@ -40,6 +43,7 @@ export function ProductPriceEditor({
       | "brochureContentPlacement"
       | "savingsBadge"
     >,
+    applyBadgeToAll: boolean,
   ) => void;
   onClose: () => void;
 }) {
@@ -54,8 +58,18 @@ export function ProductPriceEditor({
   const [savingsBadge, setSavingsBadge] = useState<Product["savingsBadge"]>(
     product.savingsBadge,
   );
+  const [sizeInput, setSizeInput] = useState<string | null>(null);
+  const [applyBadgeToAll, setApplyBadgeToAll] = useState(false);
   const [uploadingBadge, setUploadingBadge] = useState(false);
-  const badgeDefaults = savingsBadgeDefaults(campaign, product);
+  const badgeDefaults = savingsBadgeDefaults(campaign, {
+    ...product,
+    savingsBadge,
+  });
+  const badgeSize = savingsBadgeSize(
+    sizeInput === null
+      ? savingsBadge?.sizePercent
+      : sizeInput ? Number(sizeInput) : undefined,
+  );
   const savedColors = savingsBadgeColors({ ...product, savingsBadge });
   const badgeColors = {
     backgroundColor:
@@ -97,7 +111,11 @@ export function ProductPriceEditor({
     ...product,
     regular: regularAmount,
     sale: saleAmount,
-    savingsBadge: { ...badgeColors, image: badgeImage },
+    savingsBadge: {
+      ...badgeColors,
+      image: badgeImage,
+      sizePercent: badgeSize ?? badgeDefaults.sizePercent,
+    },
     brochureContentPlacement: undefined,
   };
   async function uploadBadge(file?: File) {
@@ -236,6 +254,22 @@ export function ProductPriceEditor({
                 }
               />
             </Field>
+            <Field label={t("Savings badge size (%)")}>
+              <input
+                aria-label={t("Savings badge size (%)")}
+                type="number"
+                inputMode="numeric"
+                min={MIN_SAVINGS_BADGE_SIZE}
+                max={MAX_SAVINGS_BADGE_SIZE}
+                value={sizeInput ?? (badgeSize ?? badgeDefaults.sizePercent)}
+                placeholder={String(badgeDefaults.sizePercent)}
+                onChange={(event) => setSizeInput(event.target.value)}
+                onBlur={() => {
+                  if (sizeInput && badgeSize !== undefined)
+                    setSizeInput(String(badgeSize));
+                }}
+              />
+            </Field>
             <button
               type="button"
               className="cs-savings-reset"
@@ -269,6 +303,14 @@ export function ProductPriceEditor({
               )}
             </div>
           </div>
+          <label className="cs-price-editor-saving-visibility cs-savings-scope">
+            <input
+              type="checkbox"
+              checked={applyBadgeToAll}
+              onChange={(event) => setApplyBadgeToAll(event.target.checked)}
+            />
+            {t("Apply savings badge appearance to all offers in this brochure")}
+          </label>
           {!saving && (
             <small>
               {t(
@@ -308,17 +350,23 @@ export function ProductPriceEditor({
             if (Object.keys(savingPlacement).length)
               brochureContentPlacement.saving = savingPlacement;
             else delete brochureContentPlacement.saving;
-            onSave({
-              regular: hasRegular ? regularAmount : null,
-              sale: saleAmount,
-              savingMode,
-              savingsBadge,
-              confirmedAboveRegular: higher && confirmedHigher,
-              brochureContentPlacement: Object.keys(brochureContentPlacement)
-                .length
-                ? brochureContentPlacement
-                : undefined,
-            });
+            const appearance = { ...savingsBadge };
+            if (badgeSize === undefined) delete appearance.sizePercent;
+            else appearance.sizePercent = badgeSize;
+            onSave(
+              {
+                regular: hasRegular ? regularAmount : null,
+                sale: saleAmount,
+                savingMode,
+                savingsBadge: Object.keys(appearance).length ? appearance : undefined,
+                confirmedAboveRegular: higher && confirmedHigher,
+                brochureContentPlacement: Object.keys(brochureContentPlacement)
+                  .length
+                  ? brochureContentPlacement
+                  : undefined,
+              },
+              applyBadgeToAll,
+            );
             onClose();
           }}
         >

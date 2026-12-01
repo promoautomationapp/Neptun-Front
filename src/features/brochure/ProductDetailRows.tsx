@@ -9,7 +9,8 @@ import {
 } from "./detailFacts";
 import { EditorIcon } from "./EditorIcon";
 import { t } from "./i18n";
-import { isIphoneIosDetail } from "./optionalProductDetails";
+import { isIphoneIosDetail, visibleOptionalProductDetails } from "./optionalProductDetails";
+import { AUTOMATIC_BROCHURE_DETAILS, brochureDefaultDetailEntries } from "./detailRows";
 import { isWarrantyDetail } from "./warranty";
 
 type Change = (
@@ -35,6 +36,19 @@ export function ProductDetailRows({
     !sourceRows.some(([key, text]) => isWarrantyDetail(key, text))
       ? [...sourceRows, ["__warranty", product.warranty]]
       : sourceRows;
+  const automaticRows = visibleOptionalProductDetails(product, brochureDefaultDetailEntries(
+    product,
+    rows.filter(([key, text]) => !isWarrantyDetail(key, text)),
+  )).slice(0, AUTOMATIC_BROCHURE_DETAILS);
+  const shownByDefault = new Set(automaticRows.map(([key]) => key));
+  const isShown = (key: string, text: string) => {
+    if (isWarrantyDetail(key, text)) return product.hideWarranty !== true;
+    if (isIphoneIosDetail(product, key, text))
+      return product.detailBlockPlacements?.[key]?.hidden === false;
+    return product.autoSpecsDisabled
+      ? product.detailBlockPlacements?.[key]?.hidden !== true
+      : shownByDefault.has(key);
+  };
   const [editing, setEditing] = useState<string | null>(null);
   const [editingSource, setEditingSource] = useState<{
     id: string;
@@ -55,11 +69,20 @@ export function ProductDetailRows({
   const dragType = "application/x-brochure-detail-row";
   const serialize = (next: DetailEntry[]) =>
     next.map(([key, text]) => ({ key, text }));
+  const rememberedVisibility = () => ({
+    ...product.detailBlockPlacements,
+    ...(!product.autoSpecsDisabled && Object.fromEntries(
+      rows.flatMap(([key, text]) => isWarrantyDetail(key, text) || isShown(key, text)
+        ? []
+        : [[key, { ...product.detailBlockPlacements?.[key], hidden: true }]]),
+    )),
+  });
   const save = (next: DetailEntry[], changes: Partial<Product> = {}) => {
     const warranty = next.find(([key, text]) => isWarrantyDetail(key, text));
     onChange({
       brochureDetails: serialize(next),
       autoSpecsDisabled: true,
+      ...(!product.autoSpecsDisabled && { detailBlockPlacements: rememberedVisibility() }),
       ...(warranty ? { warranty: warranty[1] } : {}),
       ...changes,
     });
@@ -243,13 +266,7 @@ export function ProductDetailRows({
                       ? t("Show iOS version in brochure")
                       : `${t("Show detail in brochure")} ${index + 1}`
                   }
-                  checked={
-                    isWarrantyDetail(key, text)
-                      ? product.hideWarranty !== true
-                      : isIphoneIosDetail(product, key, text)
-                        ? product.detailBlockPlacements?.[key]?.hidden === false
-                        : product.detailBlockPlacements?.[key]?.hidden !== true
-                  }
+                  checked={isShown(key, text)}
                   onChange={(event) =>
                     onChange({
                       brochureDetails: serialize(rows),
@@ -258,7 +275,7 @@ export function ProductDetailRows({
                         ? { hideWarranty: !event.target.checked }
                         : {}),
                       detailBlockPlacements: {
-                        ...product.detailBlockPlacements,
+                        ...rememberedVisibility(),
                         [key]: {
                           ...product.detailBlockPlacements?.[key],
                           hidden: !event.target.checked,

@@ -436,6 +436,7 @@ export interface Product {
     backgroundColor?: string;
     textColor?: string;
     image?: string;
+    sizePercent?: number;
   };
   bundlePanelColor?: string;
   bundleMemberDetails?: Record<string, string>;

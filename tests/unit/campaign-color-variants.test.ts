@@ -10,6 +10,7 @@ import {
   splitPages,
 } from "../../src/features/brochure/campaignPages";
 import { productColors } from "../../src/features/brochure/colors";
+import { createBundleOffer } from "../../src/features/brochure/productBundles";
 
 const phone = (
   code: string,
@@ -27,6 +28,56 @@ const phone = (
   brochureDetails: ["Android 16", "128GB / 6GB"],
   brochureImagePlacement: { x: 2, y: -1, scale: 1.1 },
   ...changes,
+});
+
+it.each([
+  {
+    names: ["XIAOMI REDMI 17 4/128GB BLACK (DEMO)", "XIAOMI REDMI 17 6/128GB", "XIAOMI REDMI 17 6/128GB BLUE"],
+    details: ["Android\n16", "128GB\n4GB", "Bateria: 7500 mAh"],
+    brand: "Xiaomi",
+    colors: 2,
+  },
+  {
+    names: [
+      "SMARTWATCH APPLE SE3 v2 GPS 40MM STARLIGHT ALU CASE W SAND SPORT BAND - S/M",
+      "SMARTWATCH APPLE SE3 v2 GPS 40MM MIDNIGHT ALU CASE W NAVY BLUE SPORT BAND - M/L",
+      "SMARTWATCH APPLE SE3 GPS 40MM STARLIGHT ALU CASE W STARLIGHT SPORT BAND - M/L (DEMO)",
+    ],
+    details: ["Sistemi operativ: watchOS 27", "Ekran: Retina LTPO OLED"],
+    brand: "Apple",
+    colors: 2,
+  },
+  {
+    names: ["KUFJE SONY WHCH730NB BLACK (Te shkruhet MODEL I RI)", "KUFJE SONY WHCH730NC BEIGE", "KUFJE SONY WHCH730NL BLUE", "KUFJE SONY WHCH730NP PINK"],
+    details: ["Bluetooth 5.3"],
+    brand: "Sony",
+    colors: 4,
+  },
+])("recovers $brand variants from a saved Set using the worksheet offer", ({ names, details, brand, colors }) => {
+  const members = names.map((name, index): Product => ({
+    code: `variant-${index}`,
+    name,
+    brand,
+    regular: 280 + index,
+    brochureDetails: [...details, name],
+    image: index === 1 ? "/existing-photo.png" : undefined,
+    excelSource: {
+      row: 20 + index,
+      cells: { "Brochure Position": "5.1", "Retail Price Before Promo": "299", "Promo Price": "259" },
+    },
+  }));
+  const saved: Product = { ...createBundleOffer(members), regular: 299, sale: 259, brochurePage: 5, brochureOrder: 1 };
+  const campaign: Campaign = { id: "saved", name: "Saved", products: [saved], coverProductCodes: [saved.code] };
+  const before = structuredClone(campaign);
+  const display = brochureColorVariantCampaign(campaign);
+  expect(display.products).toHaveLength(1);
+  const [offer] = display.products;
+  expect(offer).toMatchObject({ code: members[0]!.code, image: "/existing-photo.png", regular: 299, sale: 259 });
+  expect(offer?.bundleProducts).toBeUndefined();
+  expect(offer?.brochureVariants?.map(({ code }) => code)).toEqual(members.map(({ code }) => code));
+  expect(productColors(offer!)).toHaveLength(colors);
+  expect(display.coverProductCodes).toEqual([members[0]!.code]);
+  expect(campaign).toEqual(before);
 });
 
 it("groups colors listed as offer details in one position and keeps distinct memory configurations", () => {
@@ -124,11 +175,10 @@ it("displays legacy same-slot colors as one first-SKU offer on cover and interio
   expect(campaign).toEqual(display);
 });
 
-it("keeps different slots, capacities, prices, facts and genuine bundles separate", () => {
+it("keeps different pages, capacities, prices, facts and genuine bundles separate", () => {
   const green = phone("green", "GREEN");
   for (const changes of [
     { brochurePage: 2 },
-    { brochureOrder: 2 },
     { sale: 279 },
     { regular: 499 },
     { name: "A37 5G 8/256 GREY" },
@@ -225,7 +275,7 @@ it("recovers interchangeable colors in old slotless and page-only snapshots with
   ).toHaveLength(2);
 });
 
-it("uses retained worksheet slots when old imports lost typed positions, keeping separate Excel offers separate", () => {
+it("uses retained worksheet pages when old imports lost typed positions", () => {
   const old = (color: string, slot: string) =>
     phone(color, color.toUpperCase(), {
       brochurePage: undefined,
@@ -241,7 +291,7 @@ it("uses retained worksheet slots when old imports lost typed positions, keeping
   expect(productColors(value[0]!)).toHaveLength(2);
   expect(
     brochureColorVariantProducts([old("green", "1.1"), old("grey", "1.2")]),
-  ).toHaveLength(2);
+  ).toHaveLength(1);
   const moved = { ...old("grey", "1.1"), brochurePage: 2 };
   expect(
     brochureColorVariantProducts([old("green", "1.1"), moved]),

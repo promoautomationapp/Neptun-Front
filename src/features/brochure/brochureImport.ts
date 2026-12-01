@@ -2,6 +2,8 @@ import type { BrochureImportWarning, Product } from "../../domain/models";
 import { catalogByCode, importCode } from "./importAnalysis";
 import { normalize, parsePrice } from "./utils";
 import { isBundleOffer } from "./productBundles";
+import { brochureColorVariantProducts } from "./campaignColorVariants";
+import { parseBrochurePosition, type BrochurePosition } from "./brochurePosition";
 import {
   groupImportRows,
   inferSetColumn,
@@ -37,11 +39,7 @@ export interface BrochureImportColumns extends ExcelProductColumns {
   brandCol: number;
   setCol?: number;
 }
-interface BrochurePosition {
-  page: number;
-  order: number;
-  label: string;
-}
+export { parseBrochurePosition } from "./brochurePosition";
 interface BrochureEntry {
   row: number;
   position: BrochurePosition | null;
@@ -150,30 +148,6 @@ export function inferBrochureColumns(
     setCol,
     positionMatches,
   };
-}
-
-export function parseBrochurePosition(value: unknown): BrochurePosition | null {
-  if (value === null || value === undefined || String(value).trim() === "")
-    return null;
-  const raw = String(value).trim().replace(",", ".");
-  // Excel often serializes 1.1 as 1.1000000000000001. A displayed value
-  // with two meaningful digits after the dot is still treated as one slot.
-  const clean = /^\d+\.\d{8,}$/.test(raw)
-    ? String(Number(Number(raw).toFixed(4)))
-    : raw;
-  if (/^\d+$/.test(clean)) {
-    const page = Number(clean);
-    return page >= 1 && page <= 999
-      ? { page, order: 0, label: `${page}.0` }
-      : null;
-  }
-  const match = clean.match(/^(\d+)\.(\d+)$/);
-  if (!match) return null;
-  const page = Number(match[1]);
-  const order = Number(match[2]);
-  return page >= 1 && page <= 999 && order >= 0 && order <= 999
-    ? { page, order, label: `${page}.${order}` }
-    : null;
 }
 
 export function splitImportedDetails(value: unknown) {
@@ -421,7 +395,7 @@ export function analyzeBrochureRows(
           sale: sharedSale.value,
         };
       });
-      const collapsed = collapseImportedColorVariants(candidates);
+      const collapsed = collapseImportedColorVariants(candidates, exactPosition);
       const members = collapsed.map(({ product }) => product);
       const onlyColorChoices =
         exactPosition &&
@@ -711,7 +685,7 @@ export function analyzeBrochureRows(
     }
   }
   return {
-    products,
+    products: brochureColorVariantProducts(products),
     incompleteProducts,
     warnings: [...warnings, ...sharedOrderNotices.values()],
     skipped,

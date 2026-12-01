@@ -45,13 +45,13 @@ const tv: Product = {
   ],
 };
 
-it("renders three readable TV facts, colors before details and warranty under name in any blue-price preset", () => {
+it("renders five readable TV facts, colors before details and warranty under name in any blue-price preset", () => {
   const root = page(tv, { brochurePresetId: "team-custom" });
   const card = root.querySelector(".brochure-product")!;
   expect(
     card.querySelectorAll(".brochure-specs > .product-detail-block"),
-  ).toHaveLength(3);
-  for (const fact of tv.brochureDetails!.slice(0, 3))
+  ).toHaveLength(5);
+  for (const fact of tv.brochureDetails!.slice(0, 5))
     expect(card.querySelector(".brochure-specs")?.textContent).toContain(fact);
   expect(card.querySelector(".brochure-specs")?.textContent).not.toContain(
     "Dolby Atmos",

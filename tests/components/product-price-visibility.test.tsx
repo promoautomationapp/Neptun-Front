@@ -140,6 +140,7 @@ it("saves and resets badge colors while preserving its manual position and visib
     backgroundColor: "#00aa55",
     textColor: "#112233",
   });
+  expect(editor.save.mock.calls[0]![1]).toBe(false);
   expect(changes.brochureContentPlacement.saving).toEqual(
     positioned.brochureContentPlacement!.saving,
   );
@@ -176,12 +177,23 @@ it.each(["current", "card"])(
     );
     expect(preview.querySelector("path")).toBeNull();
     expect(preview.textContent).toContain("100€");
+    fireEvent.change(
+      editor.view.getByRole("spinbutton", { name: "Savings badge size (%)" }),
+      { target: { value: "145" } },
+    );
+    expect(preview.querySelector("svg")?.style.scale).toBe("1.45");
+    fireEvent.click(
+      editor.view.getByRole("checkbox", {
+        name: "Apply savings badge appearance to all offers in this brochure",
+      }),
+    );
     fireEvent.click(editor.view.getByRole("button", { name: "Save price" }));
     const changes = editor.save.mock.calls[0]![0];
+    expect(editor.save.mock.calls[0]![1]).toBe(true);
     expect(changes).toMatchObject({
       regular: product.regular,
       sale: product.sale,
-      savingsBadge: { ...item.savingsBadge, image },
+      savingsBadge: { ...item.savingsBadge, image, sizePercent: 145 },
     });
     editor.view.unmount();
     const reopened = openEditor({ ...item, ...changes }, offerStyle);
@@ -194,8 +206,9 @@ it.each(["current", "card"])(
         .querySelector("image"),
     ).toBeNull();
     fireEvent.click(reopened.view.getByRole("button", { name: "Save price" }));
-    expect(reopened.save.mock.calls[0]![0].savingsBadge).toEqual(
-      item.savingsBadge,
-    );
+    expect(reopened.save.mock.calls[0]![0].savingsBadge).toEqual({
+      ...item.savingsBadge,
+      sizePercent: 145,
+    });
   },
 );

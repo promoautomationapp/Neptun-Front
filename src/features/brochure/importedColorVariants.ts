@@ -1,5 +1,6 @@
 import type { Product } from "../../domain/models";
 import { importCode, isBundleOffer } from "./productBundles";
+import { isMobilePhone } from "./productTypes";
 import { normalize } from "./utils";
 
 export interface ImportedColor {
@@ -17,6 +18,8 @@ const COLOR_WORDS: [string, string][] = [
   ["space black", "#30343a"],
   ["deep blue", "#1d395b"],
   ["dark blue", "#243f75"],
+  ["navy blue", "#243f75"],
+  ["cloud blush", "#e8c2c5"],
   ["sky blue", "#8bc5e9"],
   ["light blue", "#9ac9e5"],
   ["gracier blue", "#9bc8df"],
@@ -83,6 +86,9 @@ const colorPattern = new RegExp(
   `(^|[^a-z0-9])(${COLOR_WORDS.map(([name]) => name).join("|")})(?=$|[^a-z0-9])`,
   "g",
 );
+const watchName = /^(?:smartwatch\s+apple|apple\s+watch)\b/i;
+const watchBand = /\s+(?:w\/?|with|me)\s+.*\b(?:band|strap)\b.*$/i;
+const editorialNote = /[([]\s*(?:demo|t[eë] shkruhet[^)\]]*|model i ri)\s*[)\]]/gi;
 
 export function importedColor(value: unknown): ImportedColor | null {
   const matches = [...normalize(String(value ?? "")).matchAll(colorPattern)];
@@ -94,6 +100,8 @@ export function importedColor(value: unknown): ImportedColor | null {
 }
 
 function comparableModelCode(value: string, modelName = value) {
+  if (/\bsony\b/i.test(modelName))
+    return value.replace(/\bwh[-\s]?ch(\d{3}n)[bclpw]\b/gi, "WHCH$1");
   if (!/\bsamsung\b/i.test(modelName)) return value;
   // Named generation, size and connectivity remain in the comparison. Only
   // the finish/retail suffix changes: L350 vs L355 (LTE) and R390 vs R395 stay
@@ -112,6 +120,8 @@ function comparableModelCode(value: string, modelName = value) {
  * generations and identifying model bases remain part of the comparison. */
 export function colorVariantName(value: string) {
   return comparableModelCode(normalize(value))
+    .toLowerCase()
+    .replace(editorialNote, " ")
     .replace(colorPattern, "$1 ")
     .replace(/\bdemo\b/g, " ")
     .replace(/[\s,;:()[\]{}]+/g, " ")
@@ -121,8 +131,12 @@ export function colorVariantName(value: string) {
 /** Keep the original model typography while hiding its selected finish. */
 export function displayVariantName(value: string, color: ImportedColor | null) {
   if (!color) return value;
-  const matches = [...normalize(value).matchAll(colorPattern)].filter(
+  if (watchName.test(value)) value = value.replace(watchBand, "");
+  const normalized = normalize(value);
+  const brandPrefix = normalized.match(/^black\s*[+&]\s*decker\b/)?.[0].length || 0;
+  const matches = [...normalized.matchAll(colorPattern)].filter(
     (match) => {
+      if (match.index! < brandPrefix) return false;
       const name = match[2]!;
       return (
         name === color.name ||
@@ -141,6 +155,7 @@ export function displayVariantName(value: string, color: ImportedColor | null) {
   }
   return (
     comparableModelCode(result)
+      .replace(editorialNote, " ")
       .replace(/\bdemo\b/gi, " ")
       .replace(/\(\s*\)|\[\s*\]|\{\s*\}/g, " ")
       .replace(/([([{])\s*[,;]\s*/g, "$1")
@@ -164,7 +179,7 @@ function colorDetailValue(detail: NonNullable<Product["brochureDetails"]>[number
 export function productImportColor(product: Product, explicit?: unknown) {
   return (
     importedColor(explicit) ||
-    importedColor(product.name) ||
+    importedColor(watchName.test(product.name) ? product.name.replace(watchBand, "") : product.name) ||
     Object.entries(product.specs || {})
       .filter(([key]) => colorSpec.test(key))
       .map(([, value]) => importedColor(value))
@@ -177,11 +192,20 @@ export function productImportColor(product: Product, explicit?: unknown) {
 }
 
 function comparableDetails(product: Product) {
+  const names = new Set([
+    colorVariantName(product.name),
+    ...(product.brochureVariants || []).flatMap((variant) =>
+      typeof variant.name === "string" ? [colorVariantName(variant.name)] : [],
+    ),
+  ]);
   return (product.brochureDetails || [])
     .filter((detail) => colorDetailValue(detail) === undefined)
     .map((detail) => (typeof detail === "string" ? detail : detail.text))
     .map((detail) => normalize(detail).replace(/\s+/g, " "))
-    .filter(Boolean)
+    .filter((detail) =>
+      detail && !names.has(colorVariantName(detail)) &&
+      !/^(?:zbritj\w*|discount|cmim\w*|price|model i ri)\b/.test(detail),
+    )
     .sort()
     .join("\n");
 }
@@ -191,7 +215,7 @@ function variantSpecificFact(key: string) {
   return (
     colorSpec.test(label) ||
     /\b(?:sku|ean|barcode|upc|gtin|mpn|asin|serial)\b/.test(label) ||
-    /^(?:name|catalog(?:ue)? (?:name|title)|emertim\w*|kodi|product (?:name|code|url|link)|item (?:name|code|number)|model code|manufacturer part number|selected variant|image url|imageurl)(?:\s|$)/.test(
+    /^(?:name|description|catalog(?:ue)? (?:name|title)|emertim\w*|kodi|product (?:name|code|url|link)|item (?:name|code|number)|model code|manufacturer part number|selected variant|image url|imageurl|pulla|zbritj\w*|discount)(?:\s|$)/.test(
       label,
     )
   );
@@ -208,10 +232,39 @@ function comparableFact(product: Product, key: string, value: unknown) {
   );
 }
 
-/** A repeated slot is not sufficient evidence that two SKUs are color options. */
-export function sameColorVariantModel(left: Product, right: Product) {
-  const family = colorVariantName(left.name);
-  if (!family || family !== colorVariantName(right.name)) return false;
+function matchesWorksheetModel(left: Product, right: Product) {
+  const [leftName, rightName] = [left, right].map(({ name }) => colorVariantName(name));
+  if (watchName.test(left.name) && watchName.test(right.name)) {
+    const version = /\bv\d+\b/i;
+    const a = leftName!.match(version)?.[0];
+    const b = rightName!.match(version)?.[0];
+    if (a && b && a !== b) return false;
+    const watchModel = (name: string) => colorVariantName(
+      name.replace(watchBand, "").replace(watchName, "apple watch").replace(version, " "),
+    ).replace(/\bse\s+(?=\d)/, "se");
+    return watchModel(left.name) === watchModel(right.name);
+  }
+  if (!isMobilePhone(left) || !isMobilePhone(right)) return false;
+  const memory = /\b\d+(?:[.,]\d+)?\s*(?:gb|tb)\b/gi;
+  const completeMemory = (product: Product) => product.brochureDetails?.some((detail) =>
+    ((typeof detail === "string" ? detail : detail.text).match(memory)?.length || 0) === 2,
+  );
+  if (!completeMemory(left) || !completeMemory(right)) return false;
+  const network = /\b[45]g\b/;
+  const a = leftName!.match(network)?.[0];
+  const b = rightName!.match(network)?.[0];
+  if (a && b && a !== b) return false;
+  const phoneModel = (name: string) => name
+    .replace(/\b\d+\s*(?:gb)?\s*\/\s*\d{2,4}\s*(?:gb|tb)?\b/g, " ")
+    .replace(network, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return phoneModel(leftName!) === phoneModel(rightName!);
+}
+
+/** Match the offer's core model, price and facts. For grouped worksheet rows,
+ * matching complete specs can resolve a conflicting merchandising caption. */
+export function sameColorVariantModel(left: Product, right: Product, worksheet = false) {
   if (
     left.brand &&
     right.brand &&
@@ -234,16 +287,24 @@ export function sameColorVariantModel(left: Product, right: Product) {
   const leftDetails = comparableDetails(left);
   const rightDetails = comparableDetails(right);
   if (leftDetails && rightDetails && leftDetails !== rightDetails) return false;
+  const sharedWorksheetSpecs = worksheet && Boolean(leftDetails) && leftDetails === rightDetails;
+  const family = colorVariantName(left.name);
+  const reconciledCaption = family !== colorVariantName(right.name) &&
+    sharedWorksheetSpecs && matchesWorksheetModel(left, right);
+  if (!family || (family !== colorVariantName(right.name) && !reconciledCaption))
+    return false;
+  const compareKey = (key: string) => !variantSpecificFact(key) &&
+    !(reconciledCaption && /^(?:model\b|ram\b|memor|storage|band\b|strap\b|\bcase color)/i.test(key));
   const rightFacts = new Map(
     Object.entries(right.specs || {})
-      .filter(([key]) => !variantSpecificFact(key))
+      .filter(([key]) => compareKey(key))
       .map(([key, value]) => [
         normalize(key),
         comparableFact(right, key, value),
       ]),
   );
   return Object.entries(left.specs || {}).every(([key, value]) => {
-    if (variantSpecificFact(key)) return true;
+    if (!compareKey(key)) return true;
     const factKey = normalize(key);
     return (
       !rightFacts.has(factKey) ||
@@ -264,6 +325,7 @@ export interface ColorVariantCandidate {
 /** Preserve the first product's artwork/facts and one price for every model. */
 export function collapseImportedColorVariants(
   candidates: readonly ColorVariantCandidate[],
+  worksheet = false,
 ) {
   const collapsed: ColorVariantCandidate[] = [];
   for (const candidate of candidates) {
@@ -271,8 +333,7 @@ export function collapseImportedColorVariants(
       (entry) =>
         candidate.eligible !== false &&
         entry.eligible !== false &&
-        entry.color &&
-        candidate.color &&
+        (worksheet ? entry.color || candidate.color : entry.color && candidate.color) &&
         !isBundleOffer(entry.product) &&
         !isBundleOffer(candidate.product) &&
         sameColorVariantModel(
@@ -286,6 +347,7 @@ export function collapseImportedColorVariants(
             regular: candidate.regular ?? candidate.product.regular,
             sale: String(candidate.sale ?? candidate.product.sale ?? ""),
           },
+          worksheet,
         ),
     );
     if (!parent) {
@@ -331,8 +393,9 @@ export function collapseImportedColorVariants(
         ]),
       ];
     }
-    if (!product.image && candidate.product.image)
-      product.image = candidate.product.image;
+    if (!product.image)
+      product.image = candidate.product.image || candidate.product.localImage ||
+        candidate.product.imageUrl || product.localImage || product.imageUrl;
   }
   return collapsed;
 }

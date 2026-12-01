@@ -242,8 +242,7 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
   const photo = { automaticTvSizing: true };
   const productDesign = productDesignSchema.parse({
     photo,
-    typography: { font: large ? "TSTAR" : "SkolaSans" },
-    details: { placement: "bottom", fill: large ? "filled" : "outline" },
+    details: { placement: "bottom", fill: "automatic" },
     grid: {
       mode: "custom",
       horizontal: large ? 1.7 : 2.1,

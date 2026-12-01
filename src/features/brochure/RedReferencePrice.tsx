@@ -18,7 +18,11 @@ import {
 } from "./redPriceModel";
 import type { RedPriceRun } from "./redPriceModel";
 import "../../styles/red-reference-price.css";
-import { savingsBadgeColors, savingsBadgeImage } from "./savingsBadgeAppearance";
+import {
+  savingsBadgeArtworkStyle,
+  savingsBadgeColors,
+  savingsBadgeImage,
+} from "./savingsBadgeAppearance";
 import { productInstallmentAmount } from "./productInstallment";
 import { useBrochureRotation } from "./brochureRotation";
 import { t } from "./i18n";
@@ -321,6 +325,7 @@ export function SavingsCircleArtwork({
     <svg
       className="savings-circle-artwork"
       viewBox={`${frameLeft} ${frameTop} ${frameWidth} ${frameHeight}`}
+      style={savingsBadgeArtworkStyle(product, "right center")}
       aria-hidden="true"
     >
       {image ? (

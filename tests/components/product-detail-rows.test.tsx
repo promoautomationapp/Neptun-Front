@@ -13,6 +13,36 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+it("shows five automatic facts and lets staff enable extra facts individually", () => {
+  function Editor() {
+    const [product, setProduct] = useState<Product>({
+      code: "compact-facts",
+      name: "Fixture speaker",
+      brochureDetails: Array.from({ length: 7 }, (_, index) => `Fact ${index + 1}`),
+    });
+    return <Details product={product} canLoadCatalogPhotos={false} onClose={() => {}}
+      onProductChange={(field, value) => setProduct((previous) => ({
+        ...previous, ...(typeof field === "object" ? field : { [field]: value }),
+      }))} />;
+  }
+  const view = render(<Editor />);
+  const preview = view.getByRole("region", { name: "Product preview" });
+  const toggle = (index: number) => view.getByRole("checkbox", {
+    name: `Show detail in brochure ${index}`,
+  }) as HTMLInputElement;
+  expect(preview.querySelectorAll(".brochure-specs .product-detail-block")).toHaveLength(5);
+  expect(toggle(6).checked).toBe(false);
+  expect(toggle(7).checked).toBe(false);
+  fireEvent.click(toggle(6));
+  expect(toggle(6).checked).toBe(true);
+  expect(toggle(7).checked).toBe(false);
+  expect(preview.querySelectorAll(".brochure-specs .product-detail-block")).toHaveLength(6);
+  fireEvent.click(toggle(2));
+  expect(toggle(2).checked).toBe(false);
+  expect(preview.querySelectorAll(".brochure-specs .product-detail-block")).toHaveLength(5);
+});
+
 it("keeps Excel iOS off by default, retains its source row, and lets the user tick it on", () => {
   function Editor() {
     const [product, setProduct] = useState<Product>({

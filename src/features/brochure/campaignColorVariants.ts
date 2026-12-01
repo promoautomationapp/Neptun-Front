@@ -4,8 +4,8 @@ import {
   displayVariantName,
   productImportColor,
 } from "./importedColorVariants";
-import { parseBrochurePosition } from "./brochureImport";
-import { normalize } from "./utils";
+import { parseBrochurePosition } from "./brochurePosition";
+import { normalize, parsePrice } from "./utils";
 
 const positionNumber = (value: unknown, minimum: number) => {
   if (value === undefined || value === null || value === "") return undefined;
@@ -40,9 +40,19 @@ function retainedColorSlot(product: Product): Product {
 }
 
 const variantColor = (product: Product) =>
-  productImportColor(product) ||
   product.brochureVariants?.find((variant) => variant.color)?.color ||
+  productImportColor(product) ||
   null;
+
+function sourcePrice(product: Product, field: "regular" | "sale") {
+  const label = field === "regular"
+    ? /^(?:(?:retail|regular|original) price(?: before promo)?|cmimi i rregullt)$/
+    : /^(?:promo(?:tion)? price|sale price|cmimi i ofertes)$/;
+  const cell = Object.entries(product.excelSource?.cells || {}).find(([key]) =>
+    label.test(normalize(key).trim()),
+  );
+  return parsePrice(cell?.[1]);
+}
 
 /** Old imports sometimes represented interchangeable finishes as simultaneous
  * bundle members. A single-model group is recoverable only when the source
@@ -57,9 +67,17 @@ function legacyColorChoice(product: Product): Product {
     product.brochureOrder ??
     members?.find((member) => Number.isInteger(member.brochureOrder))
       ?.brochureOrder;
+  const positioned = Number.isInteger(page) && Number.isInteger(order);
+  const sharedRegular = positioned && members?.some((member) =>
+    sourcePrice(member, "regular") === Number(product.regular),
+  );
+  const sharedSale = positioned && members?.some((member) =>
+    sourcePrice(member, "sale") === Number(product.sale),
+  );
   if (
     !members ||
     members.length < 2 ||
+    (!positioned && Boolean(product.setSourceRows?.length)) ||
     !(Number(product.regular) > 0) ||
     !(Number(product.sale) > 0) ||
     members.some(
@@ -71,11 +89,12 @@ function legacyColorChoice(product: Product): Product {
         (Number.isInteger(order) &&
           Number.isInteger(member.brochureOrder) &&
           member.brochureOrder !== order) ||
-        !variantColor(member) ||
-        (Number(member.regular) > 0 &&
-          Number(member.regular) !== Number(product.regular)) ||
-        (Number(member.sale) > 0 &&
-          Number(member.sale) !== Number(product.sale)),
+        (sourcePrice(member, "regular") > 0
+          ? sourcePrice(member, "regular") !== Number(product.regular)
+          : !sharedRegular && Number(member.regular) > 0 && Number(member.regular) !== Number(product.regular)) ||
+        (sourcePrice(member, "sale") > 0
+          ? sourcePrice(member, "sale") !== Number(product.sale)
+          : !sharedSale && Number(member.sale) > 0 && Number(member.sale) !== Number(product.sale)),
     )
   )
     return product;
@@ -83,9 +102,10 @@ function legacyColorChoice(product: Product): Product {
     members.map((member) => ({
       product: member,
       color: variantColor(member),
-      regular: Number(member.regular) > 0 ? member.regular : product.regular,
+      regular: product.regular,
       sale: Number(product.sale),
     })),
+    positioned,
   );
   if (
     choices.length !== 1 ||
@@ -93,12 +113,17 @@ function legacyColorChoice(product: Product): Product {
   )
     return product;
   const primary = choices[0]!.product;
+  const memberPhoto = (product.productArtworks || []).find((artwork) =>
+    artwork.type === "bundle-product" && !artwork.hidden && artwork.image &&
+    primary.brochureVariants?.some((variant) => String(variant.code) === String(artwork.memberCode)),
+  );
   const result: Product = {
     ...product,
     ...primary,
     category: primary.category,
     subcategory: primary.subcategory,
     categoryPath: primary.categoryPath,
+    image: primary.image || primary.localImage || primary.imageUrl || memberPhoto?.image,
     regular: product.regular,
     sale: product.sale,
     brochurePage: page,
@@ -137,44 +162,40 @@ function displayColorChoice(product: Product): Product {
  * color choices in every design without changing a stored campaign on load. */
 export function brochureColorVariantProducts(
   products: readonly Product[],
-  coverColorSlots: false | "lower" | "all" = false,
 ): Product[] {
   const result: Product[] = [];
   const slots = new Map<string, number[]>();
-  const lowerCover: number[] = [];
-  let featuredCoverSeen = false;
+  const pageOffers = new Map<number, number[]>();
   for (const source of products) {
     const product = displayColorChoice(
       legacyColorChoice(retainedColorSlot(source)),
     );
     const color = variantColor(product);
-    const onCover = Boolean(coverColorSlots) && product.brochurePage === 1;
-    const canCombineCoverColors =
-      onCover && (coverColorSlots === "all" || featuredCoverSeen) && Boolean(product.excelSource);
-    featuredCoverSeen ||= onCover;
+    const page = product.brochurePage;
+    const canGroup = !product.bundleProducts?.length &&
+      (Boolean(color) || (Number.isInteger(page) && Boolean(product.excelSource)));
     const slot =
-      color && !product.bundleProducts?.length
+      canGroup
         ? `${product.brochurePage ?? "unassigned"}:${product.brochureOrder ?? "unassigned"}`
         : null;
     let merged = false;
     if (slot) {
       const sameSlot = slots.get(slot) ?? [];
-      const candidates = canCombineCoverColors
-        ? [...new Set([...sameSlot, ...lowerCover])]
-        : sameSlot;
+      const earlierPageOffers = page === undefined ? [] : (pageOffers.get(page) || []);
+      const candidates = [...new Set([...sameSlot, ...earlierPageOffers])];
       for (const index of candidates) {
         const parent = result[index]!;
-        // Across the two lower cover slots, require a genuinely different
-        // finish. The featured offer and interior slots keep their own order.
-        if (
-          !sameSlot.includes(index) &&
-          variantColor(parent)?.hex === color?.hex
-        )
-          continue;
+        const parentColor = variantColor(parent);
+        const worksheet = Number.isInteger(page) &&
+          Boolean(parent.excelSource || product.excelSource);
+        // Across positions a new finish is evidence of a variant. Keep an
+        // intentionally repeated offer in the same finish in its own slot.
+        if (!sameSlot.includes(index) &&
+          (!color || !parentColor || parentColor.hex === color.hex)) continue;
         const choices = collapseImportedColorVariants([
-          { product: parent, color: variantColor(parent) },
+          { product: parent, color: parentColor },
           { product, color },
-        ]);
+        ], worksheet);
         if (choices.length === 1) {
           result[index] = choices[0]!.product;
           merged = true;
@@ -184,7 +205,8 @@ export function brochureColorVariantProducts(
     }
     if (merged) continue;
     if (slot) slots.set(slot, [...(slots.get(slot) || []), result.length]);
-    if (slot && canCombineCoverColors) lowerCover.push(result.length);
+    if (canGroup && page !== undefined)
+      pageOffers.set(page, [...(pageOffers.get(page) || []), result.length]);
     result.push(product);
   }
   return result;
@@ -193,14 +215,7 @@ export function brochureColorVariantProducts(
 /** Map saved cover/featured choices to the first SKU of a color-choice offer. */
 export function brochureColorVariantCampaign(campaign: Campaign): Campaign {
   const source = campaign.products || [];
-  const products = brochureColorVariantProducts(
-    source,
-    campaign.brochureReferenceDesign === "drilonin-shtator"
-      ? "lower"
-      : ["drilonin-eday", "drilonin-gusht"].includes(campaign.brochureReferenceDesign || "")
-        ? "all"
-        : false,
-  );
+  const products = brochureColorVariantProducts(source);
   const sameProducts =
     products.length === source.length &&
     products.every((product, index) => product === source[index]);

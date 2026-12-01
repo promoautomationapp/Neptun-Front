@@ -51,6 +51,7 @@ import {
 import {
   defaultPhotoPlacement,
   defaultDetailFill,
+  hasManualDetailLayout,
   defaultRegionScale,
   productDesignFor,
   productGridStyle,
@@ -182,6 +183,7 @@ import {
 import {
   deleteDisplayedDetail,
   brochureVisibleDetailEntries,
+  AUTOMATIC_BROCHURE_DETAILS,
   brochureDefaultDetailEntries,
   editDisplayedDetail,
 } from "./detailRows";
@@ -247,6 +249,7 @@ import {
   monthlyCoverArtwork,
 } from "./driloninPresets";
 import "../../styles/drilonin-brochures.css";
+import "../../styles/compact-brochure-details.css";
 import { BrochureFormatFrame } from "./BrochureFormatFrame";
 
 export const LAYOUTS = BROCHURE_LAYOUTS;
@@ -1097,7 +1100,6 @@ interface ProductCardProps extends ProductEditingProps {
   product: Product;
   light?: boolean;
   hero?: boolean;
-  classicCover?: boolean;
   brandHeaderAtTop?: boolean;
   appleBranding?: "page" | "offer";
   onCampaignAssetChange?: CampaignAssetChange;
@@ -1434,7 +1436,6 @@ function StandardProductCard({
   quickEdit,
   light = false,
   hero = false,
-  classicCover = false,
   brandHeaderAtTop = false,
   appleBranding,
   onCampaignAssetChange,
@@ -1468,12 +1469,13 @@ function StandardProductCard({
   const savingMode = savingModeFor(campaign, product);
   const colors = productColors(product);
   const blueReference = usesBlueReferencePrice(product, campaign);
+  const conditioner = isAirConditioner(product);
   const importedSpecs = Array.isArray(product.brochureDetails);
   const allSpecs = importedSpecs
     ? savedDetailEntries(product) || []
     : (isMobilePhone(product) && !isAppleProduct(product)
         ? mobileDetailEntries(product, { includeFallback: false })
-        : isAirConditioner(product)
+        : conditioner
           ? conditionerDetailEntries(product)
           : isWashingMachine(product)
             ? applianceDetailEntries(product)
@@ -1494,6 +1496,13 @@ function StandardProductCard({
   const detailPlacement = defaultProductDetailPlacement(product, campaign);
   const sideDetails = detailPlacement === "left" || detailPlacement === "right";
   const productDesign = productDesignFor(campaign);
+  const blackFriday = isBlackFridayBrochure(campaign);
+  const reference = campaign.brochureReferenceDesign;
+  const inheritedFont = reference?.startsWith("drilonin-") &&
+    productDesign.typography.font === (reference === "drilonin-shtator" ? "TSTAR" : "SkolaSans");
+  const customFont = productDesign.typography.font !== "automatic" && !inheritedFont;
+  const manualDetails = hasManualDetailLayout(product);
+  const compactDetails = !blackFriday && !manualDetails;
   const photoBase = defaultPhotoPlacement(
     product,
     campaign,
@@ -1523,18 +1532,9 @@ function StandardProductCard({
       : brochureDefaultDetailEntries(product, printableSpecs),
   );
   const legacySpecs =
-    isBlackFridayBrochure(campaign) || product.autoSpecsDisabled || sideDetails
+    product.autoSpecsDisabled || manualDetails
       ? visibleOptionalProductDetails(product, printableSpecs)
-      : classicCover
-        ? preferredSpecs.slice(
-            0,
-            6 - Number(Boolean(warranty && warrantyInStrip)),
-          )
-        : brochureVisibleDetailEntries(preferredSpecs, {
-            columns: layoutGrid(layout || "grid6portrait").columns,
-            warrantyInStrip: Boolean(warranty && warrantyInStrip),
-            maxBlocks: isAirConditioner(product) ? 5 : undefined,
-          });
+      : brochureVisibleDetailEntries(preferredSpecs, { maxBlocks: AUTOMATIC_BROCHURE_DETAILS });
   const blueGroups = blueReference
     ? blueReferenceDetailGroups(product, preferredSpecs, {
         phone:
@@ -2058,8 +2058,9 @@ function StandardProductCard({
       }}
       onDragEnd={onProductDragEnd}
       data-custom-product-font={
-        productDesign.typography.font !== "automatic" ? "true" : undefined
+        customFont ? "true" : undefined
       }
+      data-brochure-product-font={!blackFriday && !customFont ? "true" : undefined}
       data-product-divider-hidden={
         !productDesign.divider.visible ? "true" : undefined
       }
@@ -2575,6 +2576,7 @@ function StandardProductCard({
           className={`brochure-specs ${importedSpecs ? "brochure-imported-specs" : ""}`}
           {...rotate("specs", `${t("Specifications")} · ${product.name}`, regionStyle(contentPlacement.specs))}
           data-detail-layout={sideDetails ? detailPlacement : "strip"}
+          data-compact-details={compactDetails ? "true" : undefined}
           data-detail-frame-manual={
             contentPlacement.specs &&
             (contentPlacement.specs.x ||
@@ -2597,7 +2599,7 @@ function StandardProductCard({
                   sourceFrame,
                   blackFridayDetail(sourceFrame, index),
                 )}
-                className={`${isMemoryDetail(key, value) ? "detail-memory" : ""} ${(blackFridayDetail(sourceFrame, index) ? blackFridayDetail(sourceFrame, index)!.fill === "#ffffff" : defaultDetailFill(campaign, referenceStrip && defaultFilledDetail(product, key, value, index))) ? "detail-filled" : ""}`}
+                className={`${isMemoryDetail(key, value) ? "detail-memory" : ""} ${defaultDetailFill(campaign, conditioner && defaultFilledDetail(product, key, value, index)) ? "detail-filled" : ""}`}
                 onChange={changeProduct}
                 draggable={
                   Boolean(onReorderDetails) &&
@@ -3663,7 +3665,6 @@ function CoverPageContent({
                 }
                 onCampaignAssetChange={onCampaignAssetChange}
                 photoReplaced={productIndex === replacementIndex}
-                classicCover={classicCover}
                 hero={isFeaturedCoverProduct(
                   campaign,
                   product.code,
@@ -3962,6 +3963,7 @@ function ProductPageContent({
                 ? reference ? "1fr 1.45fr 1fr" : "1fr 1.6fr 1fr"
                 : "1fr 1.18fr 1.03fr"
               : `repeat(${occupiedProductRows(page.products, page.layout)}, minmax(0, 1fr))`,
+          gridAutoRows: "minmax(0, 1fr)",
           ...productGridStyle(campaign, page.spacing),
           ...(useReferenceRowGap ? { rowGap: page.layout === "tv8" ? "2.4cqw" : "3.2cqw" } : {}),
           ...pageBannerProductStyle(

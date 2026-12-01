@@ -1,6 +1,10 @@
 import React from "react";
 import type { Product } from "../../domain/models";
-import { savingsBadgeColors, savingsBadgeImage } from "./savingsBadgeAppearance";
+import {
+  savingsBadgeArtworkStyle,
+  savingsBadgeColors,
+  savingsBadgeImage,
+} from "./savingsBadgeAppearance";
 import geometry from "./priceCardGeometry.json";
 import { productInstallmentAmount } from "./productInstallment";
 import { useBrochureRotation } from "./brochureRotation";
@@ -123,6 +127,7 @@ export function ReferenceSavingArtwork({
   return (
     <svg
       viewBox={`${tab[0]} ${tab[1]} ${tabWidth} ${tabHeight}`}
+      style={savingsBadgeArtworkStyle(product, "right bottom")}
       aria-hidden="true"
     >
       {image ? (

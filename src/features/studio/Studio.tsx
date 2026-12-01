@@ -7106,33 +7106,20 @@ export default function App({
             )!}
             campaign={campaign}
             focusSavings={priceEdit.focusSavings}
-            onSave={({
-              regular,
-              sale,
-              savingMode,
-              confirmedAboveRegular,
-              brochureContentPlacement,
-              savingsBadge,
-            }: Pick<
-              Product,
-              | "regular"
-              | "sale"
-              | "savingMode"
-              | "confirmedAboveRegular"
-              | "brochureContentPlacement"
-              | "savingsBadge"
-            >) =>
+            onSave={(changes, applyBadgeToAll) =>
               updateCampaign((draft: Campaign) => {
                 const product = draft.products.find(
                   (item) => String(item.code) === priceEdit.code,
                 );
                 if (!product) return;
-                product.regular = regular;
-                product.sale = sale;
-                product.savingMode = savingMode;
-                product.confirmedAboveRegular = confirmedAboveRegular;
-                product.brochureContentPlacement = brochureContentPlacement;
-                product.savingsBadge = savingsBadge;
+                Object.assign(product, changes);
+                if (applyBadgeToAll) {
+                  const badge = changes.savingsBadge;
+                  for (const offer of draft.products) {
+                    if (offer !== product)
+                      offer.savingsBadge = badge && { ...badge };
+                  }
+                }
               })
             }
             onClose={() => setPriceEdit(null)}

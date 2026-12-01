@@ -24,8 +24,10 @@ it("keeps automatic TV rectangles readable and leaves surplus facts in the sourc
     "QLED TV",
     "4K Ultra HD",
     "144Hz",
+    "HDR10+",
+    "Dolby Vision",
   ]);
-  expect(groups.flatMap((group) => group.entries)).toEqual(entries.slice(0, 3));
+  expect(groups.flatMap((group) => group.entries)).toEqual(entries.slice(0, 5));
   expect(entries).toHaveLength(6);
 });
 

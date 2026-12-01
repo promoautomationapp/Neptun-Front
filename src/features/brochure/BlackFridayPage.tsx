@@ -21,7 +21,7 @@ import {
 import { backgroundReadabilityStyle } from "./backgroundContrast";
 import { hasPageAppearance, pageAppearanceStyle } from "./pageAppearance";
 import { PageAppearanceFilters } from "./PageAppearanceFilters";
-import { productDesignFor } from "../settings/product-design-defaults";
+import { hasManualDetailLayout, productDesignFor } from "../settings/product-design-defaults";
 import {
   AppleOfferBranding,
   ApplePageBranding,
@@ -249,14 +249,7 @@ export function BlackFridayPage({
         const frameKey = `bf-product-${product.code}`;
         const placement = product.brochureContentPlacement?.frame;
         const fitted = fittedFrames[index]!;
-        const manualDetails =
-          Boolean(product.brochureContentPlacement?.specs) ||
-          Object.values(product.detailBlockPlacements || {}).some((value) =>
-            ["x", "y", "width", "height"].some(
-              (field) => value[field as keyof typeof value] !== undefined,
-            ),
-          );
-        const defaultDetails = !frame.detailRects?.length && !manualDetails;
+        const defaultDetails = !frame.detailRects?.length && !hasManualDetailLayout(product);
         const neutralPhoto =
           !product.brochureImagePlacement ||
           Object.entries(product.brochureImagePlacement).every(

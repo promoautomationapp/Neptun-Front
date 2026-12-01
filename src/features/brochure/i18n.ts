@@ -115,6 +115,9 @@ const translations: Record<string, string> = {
   "Savings badge preview": "Parapamja e shenjës së kursimit",
   "Badge background color": "Ngjyra e sfondit të shenjës",
   "Badge text color": "Ngjyra e tekstit të shenjës",
+  "Savings badge size (%)": "Madhësia e shenjës së kursimit (%)",
+  "Apply savings badge appearance to all offers in this brochure":
+    "Zbato pamjen e shenjës së kursimit te të gjitha ofertat në këtë broshurë",
   "Use design colors": "Përdor ngjyrat e dizajnit",
   "Upload badge image": "Ngarko imazh për shenjën",
   "Replace badge image": "Zëvendëso imazhin e shenjës",

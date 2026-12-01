@@ -1,0 +1,126 @@
+/* Use the Black Friday product typography and compact automatic feature boxes. */
+.brochure-page
+  .brochure-product[data-brochure-product-font="true"]
+  :is(.brochure-product-copy > [data-product-name],
+      .brochure-product-copy > .brochure-product-code,
+      .brochure-product-top-name) {
+  font-family: TSTAR, Arial, sans-serif !important;
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+.brochure-page
+  .brochure-product
+  > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"] {
+  --compact-detail-size: 5.8cqw;
+  --compact-detail-gap: min(.7cqw, calc(9% / var(--detail-strip-columns, 5)));
+  flex: none;
+  align-items: flex-start;
+  gap: var(--compact-detail-gap);
+  height: auto !important;
+  min-height: 0 !important;
+  padding-top: .22cqw;
+}
+
+.brochure-page
+  .brochure-product.blue-reference-offer
+  > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"] {
+  --compact-detail-size: 3.5cqw;
+}
+
+.brochure-page
+  .brochure-product
+  > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"]
+  > .product-detail-block {
+  container-type: inline-size;
+  flex: none !important;
+  width: min(
+    var(--compact-detail-size),
+    calc((100% - (var(--detail-strip-columns, 5) - 1) * var(--compact-detail-gap)) /
+      var(--detail-strip-columns, 5))
+  ) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 !important;
+  padding: .25cqw .15cqw;
+  border-radius: .5cqw;
+}
+
+.brochure-page
+  .brochure-product
+  > .brochure-specs[data-compact-details="true"]:is([data-detail-layout="left"], [data-detail-layout="right"])
+  > .product-detail-block {
+  container-type: inline-size;
+  height: 3.15cqw !important;
+  min-height: 3.15cqw !important;
+  max-width: 5.8cqw !important;
+  padding: .22cqw .15cqw;
+}
+
+.brochure-page
+  .brochure-product
+  > .brochure-specs[data-compact-details="true"]
+  > .product-detail-block
+  > :is(b, small) {
+  font-family: SkolaSans, Arial, sans-serif;
+  font-size: 17cqw;
+  font-weight: 700;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.brochure-page
+  .brochure-product
+  > .brochure-specs[data-compact-details="true"]
+  > .brochure-warranty
+  > b.detail-warranty-count {
+  font-size: 45cqw;
+  line-height: .9;
+}
+
+.brochure-page
+  .brochure-product
+  > .brochure-specs[data-compact-details="true"]
+  > .brochure-warranty
+  > small {
+  font-size: 10.5cqw;
+  line-height: 1;
+}
+
+.brochure-page
+  .brochure-product[data-default-photo="true"]:has(
+    > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"]
+  )
+  > .brochure-product-image-wrap {
+  flex: 1 1 0 !important;
+  height: auto !important;
+  min-height: 0;
+}
+
+.brochure-page
+  .brochure-product[data-default-photo="true"]:not(.black-friday-offer, .details-left, .details-right)
+  > .brochure-product-image-wrap
+  .brochure-product-image {
+  width: 96%;
+  max-width: 96%;
+  height: 100%;
+  max-height: 100%;
+}
+
+.brochure-page
+  .brochure-product.blue-reference-offer[data-default-photo="true"]:is(.details-left, .details-right)
+  > .brochure-product-image-wrap
+  .brochure-product-image {
+  width: 70%;
+  max-width: 70%;
+  height: 94%;
+  max-height: 94%;
+}
+
+/* Keep the enlarged default circle inside the offer's right edge. */
+.brochure-page
+  :is(.brochure-red-reference-saving, .brochure-saving):not([data-saving-manual="true"])
+  > .savings-circle-artwork:not(:has(> image)) {
+  scale: 1.1;
+  transform-origin: right center;
+}

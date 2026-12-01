@@ -6,6 +6,7 @@ import {
   sortBrochureProducts,
 } from "../../src/features/brochure/brochureImport";
 import { coverProducts } from "../../src/features/brochure/campaignPages";
+import { productColors } from "../../src/features/brochure/colors";
 
 const headers = [
   "Code",
@@ -45,7 +46,7 @@ it("uses the first brochure sheet instead of a longer duplicate and respects an 
       ?.sheetName,
   ).toBe("Total Neptun (2)");
 });
-it("keeps 1.1,1.2,1.3 as three separate cover offers in the imported order", () => {
+it("keeps the TV first and groups matching phone finishes across cover slots", () => {
   const result = analyzeBrochureRows(
     first.slice(1).reverse(),
     columns,
@@ -56,14 +57,34 @@ it("keeps 1.1,1.2,1.3 as three separate cover offers in the imported order", () 
   ).toEqual([
     ["TV", 1, 1],
     ["PHONE-1", 1, 2],
-    ["PHONE-2", 1, 3],
   ]);
   expect(result.products.every((p) => !p.bundleProducts)).toBe(true);
   expect(
     coverProducts({ id: "test", name: "Test", products: result.products }).map(
       (p) => p.code,
     ),
-  ).toEqual(["TV", "PHONE-1", "PHONE-2"]);
+  ).toEqual(["TV", "PHONE-1"]);
+  expect(result.products[1]?.brochureVariants?.map(({code}) => code)).toEqual(["PHONE-1", "PHONE-2"]);
+});
+
+it.each([true, false])("imports every Clip 5 finish in one offer (shared slot: %s)", (sharedSlot) => {
+  const finishes = ["Black", "Blue", "Red", "Purple", "White", "Squad", "Pink"];
+  const rows = finishes.map((finish, index) => [
+    `CLIP5-${index}`, `PORTABLE SPEAKER JBL CLIP 5 ${finish}`,
+    sharedSlot ? "5.6" : `5.${index + 6}`, 49.99, 69.99, "",
+  ]);
+  const result = analyzeBrochureRows(rows, columns, []);
+  expect(result.skipped).toEqual([]);
+  expect(result.products).toHaveLength(1);
+  expect(result.products[0]).toMatchObject({
+    name: "PORTABLE SPEAKER JBL CLIP 5",
+    brochurePage: 5,
+    brochureOrder: 6,
+    regular: 69.99,
+    sale: "49.99",
+  });
+  expect(result.products[0]?.bundleProducts).toBeUndefined();
+  expect(productColors(result.products[0]!)).toHaveLength(7);
 });
 it("groups only the exact repeated slot: TV and washer at1.1, separate AC at1.2", () => {
   const result = analyzeBrochureRows(
