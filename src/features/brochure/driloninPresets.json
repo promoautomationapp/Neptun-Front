@@ -111,6 +111,7 @@
             {
               "text": "ONLINE",
               "fontScale": 1,
+              "fontWeight": 900,
               "color": "#ef4023"
             }
           ]
@@ -388,8 +389,8 @@
           "name": "Campaign message",
           "text": "",
           "fontSize": 3.623,
-          "fontFamily": "Cera Pro",
-          "fontWeight": 900,
+          "fontFamily": "Gotham",
+          "fontWeight": 700,
           "fontStyle": "italic",
           "color": "#ffffff",
           "lineHeight": 0.92,

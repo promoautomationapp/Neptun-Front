@@ -135,12 +135,18 @@ function hasInverter(source: Array<[string, string]>) {
   });
 }
 
-/** Correct only the shipped energy badge; custom uploaded icons stay intact. */
+/** Resolve the current artwork for saved copies of the shipped badges. */
 export function productBadgeImage(image: string | undefined) {
-  return image === `${BADGE_ROOT}/energy-a-plus-plus-plus.svg` ||
-    image === "/assets/product-badges/energy-a-plus-plus-plus.svg"
-    ? "/product-badges/energy-a-plus-plus-plus.svg"
-    : image;
+  switch (image) {
+    case `${BADGE_ROOT}/inverter.svg`:
+    case "/assets/product-badges/inverter.svg":
+      return "/product-badges/inverter.svg";
+    case `${BADGE_ROOT}/energy-a-plus-plus-plus.svg`:
+    case "/assets/product-badges/energy-a-plus-plus-plus.svg":
+      return "/product-badges/energy-a-plus-plus-plus.svg";
+    default:
+      return image;
+  }
 }
 
 function firstEnergyClass(text: string) {

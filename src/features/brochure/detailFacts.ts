@@ -130,6 +130,17 @@ export function catalogDetailFacts(
   return [...specs, ...description, ...excel];
 }
 
+export function detailCountLabel(product: Partial<Product>, key: string, count: string) {
+  if (/\p{L}/u.test(key)) return key;
+  const labels = new Map<string, string>();
+  for (const fact of catalogDetailFacts(product)) {
+    const label = normalizedDetail(fact.key);
+    if (fact.value === count.trim() && /\p{L}/u.test(label) && !/garanc|warrant|ngjyr|colou?r/i.test(label))
+      labels.set(label, fact.key);
+  }
+  return labels.size === 1 ? labels.values().next().value : undefined;
+}
+
 export function isDeniedDetail(value: unknown): boolean {
   return (
     /^(?:no|not|without|pa|jo|false|0|none|n\/a|nuk\s+(?:ka|mbeshtet\w*))\b/i.test(

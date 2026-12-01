@@ -149,6 +149,9 @@ function ArtworkItem({
   onSelect: () => void;
 }) {
   const [position, setPosition] = useState(artwork);
+  const slantBoldFace = position.fontStyle === "italic" &&
+    position.fontWeight === 700 &&
+    (position.fontFamily === "Gotham" || position.fontFamily === "Cera Pro");
   const currentPosition = useRef(artwork);
   const upload = useRef<HTMLInputElement>(null);
   const chooseImage = useImagePicker();
@@ -450,7 +453,8 @@ function ArtworkItem({
             fontSize: `${position.fontSize || 4}cqw`,
             fontWeight: position.fontWeight ?? 700,
             fontStyle: position.fontStyle || "normal",
-            fontFamily: textFontCss(position.fontFamily),
+            fontFamily: textFontCss(slantBoldFace ? `${position.fontFamily} Bold` : position.fontFamily),
+            ...(slantBoldFace ? { fontSynthesis: "style" } : {}),
             letterSpacing: `${position.letterSpacing ?? 0}em`,
             ...(position.wordSpacing != null
               ? { wordSpacing: `${position.wordSpacing}em` }

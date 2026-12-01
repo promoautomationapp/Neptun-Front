@@ -53,7 +53,7 @@ export const ICON_ROLES = [
   {
     id: "inverter",
     label: "Inverter",
-    image: asset("product-badges/inverter.svg"),
+    image: "/product-badges/inverter.svg",
   },
   {
     id: "energy-a-plus-plus",

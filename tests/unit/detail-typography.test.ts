@@ -1,20 +1,19 @@
 import { expect, it } from "vitest";
 import { detailTypography } from "../../src/features/brochure/detailTypography";
 
-it("shows imported numeric values while keeping non-colon line breaks", () => {
-  for (const source of [
-    "RROTULLIME:\n1400",
-    "PROGRAME: 16",
-    "RROTULLIME:1400",
-    "PROGRAME\r\n16",
-    "  PROGRAME:  16  ",
-    "NIVELET: 1, 2, 3",
+it("preserves imported headings on counts", () => {
+  for (const [source, heading, value] of [
+    ["RROTULLIME:\n1400", "RROTULLIME", "1400"],
+    ["PROGRAME: 16", "PROGRAME", "16"],
+    ["RROTULLIME:1400", "RROTULLIME", "1400"],
+    ["PROGRAME\r\n16", "PROGRAME", "16"],
+    ["  PROGRAME:  16  ", "PROGRAME", "16"],
+    ["NIVELET: 1, 2, 3", "NIVELET", "1, 2, 3"],
   ]) {
     const detail = detailTypography(source, { imported: true });
     expect(detail.kind).toBe("number");
-    expect((detail.label ?? "") + (detail.separator ?? "") + detail.value).toBe(
-      source.includes(":") ? source.split(":").slice(1).join(":").trim() : source,
-    );
+    expect(detail.label).toBe(heading);
+    expect(detail.value).toBe(value);
   }
 });
 

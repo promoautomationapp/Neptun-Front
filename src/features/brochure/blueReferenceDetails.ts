@@ -1,5 +1,6 @@
 import type { Product } from "../../domain/models";
-import { savedDetailEntries, type DetailEntry } from "./detailFacts";
+import { detailCountLabel, savedDetailEntries, type DetailEntry } from "./detailFacts";
+import { detailTypography, isScalarDetail } from "./detailTypography";
 import { AUTOMATIC_BROCHURE_DETAILS, deleteDisplayedDetail } from "./detailRows";
 
 export interface BlueReferenceDetailGroup {
@@ -29,6 +30,10 @@ export function blueReferenceDetailGroups(
     const label = key.trim();
     const supplied = value.trim();
     if (!supplied) return label;
+    const countHeading = isScalarDetail(supplied) ? detailCountLabel(product, key, supplied) : label;
+    const detail = detailTypography(supplied, { label: countHeading, imported });
+    if (detail.kind === "number" && detail.label)
+      return `${detail.label}\n${detail.value}`;
     if (
       imported ||
       /^\d+$/.test(label) ||

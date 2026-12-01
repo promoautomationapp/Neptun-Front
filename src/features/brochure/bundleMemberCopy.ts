@@ -2,10 +2,12 @@ import type { Product } from "../../domain/models";
 import { visibleOptionalProductDetails } from "./optionalProductDetails";
 import {
   catalogDetailFacts,
+  detailCountLabel,
   detailPlainText,
   normalizedDetail,
   savedDetailEntries,
 } from "./detailFacts";
+import { detailTypography, isScalarDetail } from "./detailTypography";
 
 // Each member keeps its own copy, even though all members share one offer price.
 export function defaultBundleMemberText(member: Product): string {
@@ -13,7 +15,13 @@ export function defaultBundleMemberText(member: Product): string {
     ? visibleOptionalProductDetails(
         member,
         savedDetailEntries(member) || [],
-      ).map(([, value]) => value)
+      ).flatMap(([key, value]) => {
+        const bare = isScalarDetail(value);
+        const label = bare ? detailCountLabel(member, key, value) : key;
+        if (bare && !label) return [];
+        const detail = detailTypography(value, { label, imported: true });
+        return [detail.kind === "number" && detail.label ? `${detail.label} ${detail.value}` : value];
+      })
     : catalogDetailFacts(member)
         .filter(
           ({ key, value }) =>

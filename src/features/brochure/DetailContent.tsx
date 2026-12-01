@@ -3,10 +3,10 @@ import { centerTextInk } from "./textInkCenter";
 import type { Product } from "../../domain/models";
 import { isAirConditioner } from "./productArtwork";
 import { isAppleProduct, isMobilePhone } from "./productTypes";
-import { detailTypography } from "./detailTypography";
+import { detailTypography, isScalarDetail } from "./detailTypography";
 import { phoneMemoryAmounts } from "./mobileDetails";
 import { detailEnergyClasses } from "./conditionerDetails";
-import { normalizedDetail } from "./detailFacts";
+import { detailCountLabel, normalizedDetail } from "./detailFacts";
 import {
   isIphoneIosDetail,
   iphoneIosDetailText,
@@ -302,7 +302,10 @@ export function DetailContent({
       </>
     );
   if (layout === "strip" || layout === "left") {
-    const detail = detailTypography(text, { label, imported });
+    const sourceLabel = isScalarDetail(text)
+      ? detailCountLabel(product, label, text)
+      : label;
+    const detail = detailTypography(text, { label: sourceLabel, imported });
     return (
       <>
         {detail.label && (

@@ -21,7 +21,7 @@ it("renders semantic imported values without losing wording or line breaks", () 
       reference="red"
     />,
   );
-  expect(numeric).toBe('<b class="detail-fitted-value detail-number">1400</b>');
+  expect(numeric).toBe('<small class="detail-strip-label">RROTULLIME</small>\n<b class="detail-fitted-value detail-number">1400</b>');
 
   const metric = renderToStaticMarkup(
     <DetailContent
@@ -48,6 +48,16 @@ it("renders semantic imported values without losing wording or line breaks", () 
   expect(long).toBe(
     '<b class="detail-fitted-value detail-copy-long">Mbushje me kuti/\nPërdorim deri në 37 h</b>',
   );
+});
+
+it("recovers a heading for a saved bare count only when the source identifies it", () => {
+  const count = (specs: Record<string, string>) => renderToStaticMarkup(
+    <DetailContent product={{ specs }} label="2" value="3" imported layout="strip" />,
+  );
+  expect(count({ "Nivele temperature": "3", "Shpejtësi": "2", "Garancion": "3" }))
+    .toContain('<small class="detail-strip-label">Nivele temperature</small>');
+  expect(count({ "Nivele temperature": "3", "Shpejtësi": "3" }))
+    .toBe('<b class="detail-fitted-value detail-metric">3</b>');
 });
 
 it("keeps the phone reference wording and special air-conditioner facts", () => {

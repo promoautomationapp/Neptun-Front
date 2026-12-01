@@ -103,6 +103,24 @@
   font-weight: 700;
   font-display: block;
 }
+/* InDesign slants these upright bold faces. Keep the physical weight when
+   synthesizing the slant instead of selecting a different italic face. */
+@font-face {
+  font-family: "Gotham Bold";
+  src: url("/brochure-presets/black-friday/fonts/Gotham-Bold.ttf")
+    format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Cera Pro Bold";
+  src: url("/brochure-presets/black-friday/fonts/CeraPro-Bold.otf")
+    format("opentype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
 @font-face {
   font-family: "Hand of Sean";
   src: url("/brochure-presets/black-friday/fonts/HandOfSean.ttf")

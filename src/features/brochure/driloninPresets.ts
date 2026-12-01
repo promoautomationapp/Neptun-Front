@@ -140,6 +140,19 @@ export function driloninPaymentArtwork(artwork: Artwork): Artwork {
 
 export function driloninCoverArtwork(artwork: Artwork): Artwork {
   const original = originalArtworks.get(artwork.id);
+  if (artwork.id === MONTHLY_COVER_MESSAGE_ID && original &&
+    artwork.fontFamily === "Cera Pro" && artwork.fontWeight === 900 &&
+    artwork.fontStyle === "italic") {
+    return { ...artwork, fontFamily: original.fontFamily, fontWeight: original.fontWeight };
+  }
+  if (artwork.id === "drilonin-eday-online" && artwork.fontFamily === "Cera Pro" &&
+    artwork.fontWeight === 700 && artwork.textRuns?.some(({ text, fontWeight }) =>
+      text === "ONLINE" && fontWeight == null,
+    )) {
+    return { ...artwork, textRuns: artwork.textRuns.map((run) =>
+      run.text === "ONLINE" && run.fontWeight == null ? { ...run, fontWeight: 900 } : run,
+    ) };
+  }
   if (artwork.id === "drilonin-gusht-date-band" && original && artwork.type === "shape" &&
     artwork.fill === original.fill && artwork.shapePath === original.shapePath &&
     artwork.x === original.x && artwork.width === original.width) {

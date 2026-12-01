@@ -170,7 +170,8 @@ import { isBundleOffer } from "./productBundles";
 import { LargeBundleOffer } from "./LargeBundleOffer";
 import { isLargeBundleOffer } from "./largeBundleLayout";
 import { bundleMemberText } from "./bundleMemberCopy";
-import { savedDetailEntries } from "./detailFacts";
+import { detailCountLabel, savedDetailEntries } from "./detailFacts";
+import { isScalarDetail } from "./detailTypography";
 import { hasApplePhotos } from "./productTypes";
 import { DetailContent, FittedDetailValue } from "./DetailContent";
 import { ProductDetailBlock } from "./ProductDetailBlock";
@@ -1521,7 +1522,9 @@ function StandardProductCard({
   const referenceStrip = redReference || style === "current";
   const warrantyInStrip = referenceStrip && !blueReference;
   const printableSpecs = allSpecs.filter(
-    ([key, value]) => !isWarrantyDetail(key, value),
+    ([key, value]) => !isWarrantyDetail(key, value) &&
+      (blackFriday || manualDetails || product.autoSpecsDisabled ||
+        !isScalarDetail(value) || Boolean(detailCountLabel(product, key, value))),
   );
   const preferredSpecs = visibleOptionalProductDetails(
     product,

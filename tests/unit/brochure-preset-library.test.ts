@@ -604,7 +604,7 @@ describe("Drilonin brochure presets", () => {
       layers.find(({ id }) => id === "drilonin-shtator-headline"),
     ).toMatchObject({
       text: "",
-      fontFamily: "Cera Pro",
+      fontFamily: "Gotham",
       fontStyle: "italic",
       color: "#ffffff",
     });
