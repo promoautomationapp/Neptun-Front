@@ -13,7 +13,7 @@ const token = "a-secure-single-use-token";
 const account = {
   purpose: "invite",
   email: "staff@example.test",
-  username: "neptun.staff",
+  username: null,
   name: "Test Staff",
   expiresAt: "2026-10-14T12:00:00Z",
   codeSent: false,
@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe("invitation-only account access", () => {
-  it("sets a password, verifies the emailed code, and only then offers sign in", async () => {
+  it("lets the invitee choose a username, retry a conflict, and verify their email", async () => {
     const calls: { path: string; body: unknown }[] = [];
     vi.stubGlobal(
       "fetch",
@@ -41,8 +41,14 @@ describe("invitation-only account access", () => {
           body: init?.body ? JSON.parse(String(init.body)) : null,
         });
         if (path === "/api/team/account-token") return response(account);
-        if (path === "/api/team/accept-invitation")
-          return response({ codeSent: true });
+        if (path === "/api/team/accept-invitation") {
+          const body = JSON.parse(String(init?.body)) as { username: string };
+          if (body.username === "Taken")
+            return response({
+              error: "This username is already taken. Choose a different username.",
+            }, 409);
+          return response({ codeSent: true, username: body.username.toLowerCase() });
+        }
         if (path === "/api/team/verify-invitation")
           return response({ activated: true, signInRequired: true });
         return response({}, 404);
@@ -51,7 +57,9 @@ describe("invitation-only account access", () => {
     const completed = vi.fn();
     const view = render(<AccountAccess token={token} onComplete={completed} />);
     await view.findByRole("heading", { name: "Join your team" });
-    expect(view.getByText("Username neptun.staff")).toBeTruthy();
+    const username = view.getByLabelText("Username");
+    expect(username).toHaveProperty("required", true);
+    fireEvent.change(username, { target: { value: "Taken" } });
     await view.findByLabelText("New password");
     fireEvent.change(view.getByLabelText("New password"), {
       target: { value: "A long test phrase!" },
@@ -60,12 +68,16 @@ describe("invitation-only account access", () => {
       target: { value: "A long test phrase!" },
     });
     fireEvent.click(
-      view.getByRole("button", { name: "Set password and send code" }),
+      view.getByRole("button", { name: "Send verification code" }),
     );
+    expect((await view.findByRole("alert")).textContent).toContain("already taken");
+    expect(view.queryByLabelText(/Verification code/)).toBeNull();
+    fireEvent.change(username, { target: { value: "Neptun.Staff" } });
+    fireEvent.click(view.getByRole("button", { name: "Send verification code" }));
     const code = await view.findByLabelText(/Verification code/);
-    expect(
-      calls.find((call) => call.path.endsWith("accept-invitation"))?.body,
-    ).toEqual({ token, password: "A long test phrase!" });
+    expect(calls.filter((call) => call.path.endsWith("accept-invitation")).at(-1)?.body)
+      .toEqual({ token, username: "Neptun.Staff", password: "A long test phrase!" });
+    expect(view.getByText("Username neptun.staff")).toBeTruthy();
     expect(view.queryByLabelText("New password")).toBeNull();
     expect(completed).not.toHaveBeenCalled();
     fireEvent.change(code, { target: { value: "123456" } });
@@ -80,7 +92,7 @@ describe("invitation-only account access", () => {
       view.getByRole("button", { name: "Continue to sign in →" }),
     );
     expect(completed).toHaveBeenCalledWith(
-      "Your account is ready. Sign in with your new password.",
+      "Your account is ready. Sign in with your username or email and your new password.",
     );
   });
 
@@ -89,6 +101,9 @@ describe("invitation-only account access", () => {
     vi.stubGlobal("fetch", api);
     const view = render(<AccountAccess token={token} onComplete={vi.fn()} />);
     await view.findByLabelText("New password");
+    fireEvent.change(view.getByLabelText("Username"), {
+      target: { value: "new-staff" },
+    });
     fireEvent.change(view.getByLabelText("New password"), {
       target: { value: "A long test phrase!" },
     });
@@ -96,7 +111,7 @@ describe("invitation-only account access", () => {
       target: { value: "A different test phrase!" },
     });
     fireEvent.click(
-      view.getByRole("button", { name: "Set password and send code" }),
+      view.getByRole("button", { name: "Send verification code" }),
     );
     expect(view.getByRole("alert").textContent).toContain("do not match");
     expect(api).toHaveBeenCalledTimes(1);

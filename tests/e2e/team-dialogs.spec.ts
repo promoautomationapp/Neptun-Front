@@ -54,6 +54,7 @@ test("staff forms stay in dialogs with clear brand scope, usable category portal
               ...staff,
               ...body,
               id: "new",
+              username: null,
               status: "invited",
               emailVerified: false,
             },
@@ -110,26 +111,16 @@ test("staff forms stay in dialogs with clear brand scope, usable category portal
   await invite
     .getByRole("button", { name: "Send invitation", exact: true })
     .click();
-  const inviteUsername = invite.getByRole("textbox", {
-    name: "Username",
-    exact: true,
-  });
-  await expect(inviteUsername).toBeFocused();
-  expect(writes).toHaveLength(0);
-  await inviteUsername.fill("New-Staff");
-  await invite
-    .getByRole("button", { name: "Send invitation", exact: true })
-    .click();
   await expect(invite).toHaveCount(0);
   expect(writes).toHaveLength(1);
-  expect(writes[0]).toMatchObject({ username: "new-staff" });
-  await page.getByRole("searchbox", { name: "Find a user" }).fill("new-staff");
-  await expect(
-    page.getByText("new@example.test", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("@new-staff", { exact: true })).toBeVisible();
+  expect(writes[0]).not.toHaveProperty("username");
+  await page.getByRole("searchbox", { name: "Find a user" }).fill("staff-member");
   await expect(
     page.getByText("staff@example.test", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("@staff-member", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("new@example.test", { exact: true }),
   ).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Find a user" }).clear();
   const staffRow = page

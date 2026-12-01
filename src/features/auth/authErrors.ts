@@ -11,6 +11,8 @@ const publicMessages = new Set([
   "This link or verification code is invalid or has expired.",
   "This link or code is invalid or has expired. Request a new one.",
   "Create your password before requesting a verification code.",
+  "Choose a username to continue.",
+  "This username is already taken. Choose a different username.",
 ]);
 
 /** Public account screens never expose transport or internal server errors. */

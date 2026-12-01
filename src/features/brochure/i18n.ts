@@ -346,8 +346,8 @@ const translations: Record<string, string> = {
   "Choose a branch…": "Zgjidhni një degë…",
   "Choose at least one category branch, or allow all categories.":
     "Zgjidhni të paktën një degë kategorie ose lejoni të gjitha kategoritë.",
-  "Choose a username and role, then enter their work email. They will receive an invitation to set a password and verify their email.":
-    "Zgjidhni emrin e përdoruesit dhe rolin, pastaj shkruani emailin e punës. Personi do të marrë një ftesë për të caktuar fjalëkalimin dhe për të verifikuar emailin.",
+  "Enter their work email and choose a role. They’ll choose a username and password when they accept the invitation.":
+    "Shkruani emailin e punës dhe zgjidhni rolin. Personi do të zgjedhë emrin e përdoruesit dhe fjalëkalimin kur ta pranojë ftesën.",
   "Choose up to": "Zgjidhni deri në",
   "Choose what this colleague can use in the workspace.":
     "Zgjidhni çfarë mund të përdorë ky koleg në hapësirën e punës.",
@@ -517,6 +517,8 @@ const translations: Record<string, string> = {
     "Lidhja ose kodi është i pavlefshëm ose ka skaduar. Kërkoni një të ri.",
   "Create your password before requesting a verification code.":
     "Krijoni fjalëkalimin para se të kërkoni kodin e verifikimit.",
+  "Choose a username to continue.":
+    "Zgjidhni një emër përdoruesi për të vazhduar.",
   "Brochure workspace": "Hapësira e broshurave",
   "Access to your team workspace is by invitation.":
     "Qasja në hapësirën e ekipit tuaj bëhet me ftesë.",
@@ -537,16 +539,18 @@ const translations: Record<string, string> = {
     "Emaili juaj u verifikua dhe llogaria është gati.",
   "Your password has been changed. A security notice will be sent to your email.":
     "Fjalëkalimi juaj u ndryshua. Do të merrni një njoftim sigurie në email.",
-  "Your account is ready. Sign in with your new password.":
-    "Llogaria juaj është gati. Hyni me fjalëkalimin e ri.",
+  "Your account is ready. Sign in with your username or email and your new password.":
+    "Llogaria juaj është gati. Hyni me emrin e përdoruesit ose emailin dhe me fjalëkalimin e ri.",
   "Password updated. Sign in with your new password.":
     "Fjalëkalimi u përditësua. Hyni me fjalëkalimin e ri.",
   "Continue to sign in →": "Vazhdo te hyrja →",
   "For an invitation, ask your team admin to send a fresh link. For a password reset, request a new reset email.":
     "Për ftesë, kërkoni një lidhje të re nga administratori i ekipit. Për rivendosjen e fjalëkalimit, kërkoni një email të ri.",
   "Back to sign in": "Kthehu te hyrja",
-  "Set your password, then verify your email to activate your invitation.":
-    "Vendosni fjalëkalimin, pastaj verifikoni emailin për të aktivizuar ftesën.",
+  "Choose your username and password, then verify your email.":
+    "Zgjidhni emrin e përdoruesit dhe fjalëkalimin, pastaj verifikoni emailin.",
+  "Enter the verification code to activate your account.":
+    "Shkruani kodin e verifikimit për të aktivizuar llogarinë.",
   "Verify your email and choose a new password to regain access.":
     "Verifikoni emailin dhe zgjidhni një fjalëkalim të ri për të rifituar qasjen.",
   "Your account": "Llogaria juaj",
@@ -564,7 +568,6 @@ const translations: Record<string, string> = {
     "Kodet skadojnë pas 10 minutash. Kontrolloni emailin dhe dosjen Spam.",
   "Verify email and activate account":
     "Verifiko emailin dhe aktivizo llogarinë",
-  "Set password and send code": "Vendos fjalëkalimin dhe dërgo kodin",
   "Reset password": "Rivendos fjalëkalimin",
   "Send a new verification code": "Dërgo një kod të ri verifikimi",
   "Could not change your password.":

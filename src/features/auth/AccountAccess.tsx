@@ -13,6 +13,7 @@ import { AccountFrame, PasswordFields } from "./AccountFrame";
 import { t } from "../brochure/i18n";
 import { useAuthLanguage } from "./AuthPreferences";
 import { authErrorMessage } from "./authErrors";
+import { UsernameField } from "./UsernameField";
 
 type AccountToken = z.infer<typeof accountTokenSchema>;
 
@@ -29,6 +30,7 @@ export function AccountAccess({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [code, setCode] = useState("");
@@ -43,6 +45,7 @@ export function AccountAccess({
         if (controller.signal.aborted) return;
         setAccount(result);
         setCodeSent(result.codeSent);
+        setUsername("");
       })
       .catch((reason) => {
         if (!controller.signal.aborted) setError(authErrorMessage(reason));
@@ -71,7 +74,8 @@ export function AccountAccess({
     setBusy(true);
     try {
       if (invitation && !codeSent) {
-        await acceptInvitation(token, password);
+        const accepted = await acceptInvitation(token, username, password);
+        setAccount({ ...account, username: accepted.username });
         setPassword("");
         setConfirm("");
         setCodeSent(true);
@@ -140,7 +144,7 @@ export function AccountAccess({
             onClick={() =>
               onComplete(
                 invitation
-                  ? "Your account is ready. Sign in with your new password."
+                  ? "Your account is ready. Sign in with your username or email and your new password."
                   : "Password updated. Sign in with your new password.",
               )
             }
@@ -171,14 +175,16 @@ export function AccountAccess({
           <p>
             {t(
               invitation
-                ? "Set your password, then verify your email to activate your invitation."
+                ? codeSent
+                  ? "Enter the verification code to activate your account."
+                  : "Choose your username and password, then verify your email."
                 : "Verify your email and choose a new password to regain access.",
             )}
           </p>
           <div className="na-account-identity">
             <strong>{account.name || t("Your account")}</strong>
             <span>{account.email}</span>
-            {invitation && account.username && (
+            {invitation && codeSent && account.username && (
               <span>{t("Username")} {account.username}</span>
             )}
           </div>
@@ -210,6 +216,15 @@ export function AccountAccess({
             </>
           ) : (
             <form className="na-form" onSubmit={(event) => void submit(event)}>
+              {invitation && !codeSent && (
+                <UsernameField
+                  value={username}
+                  onChange={setUsername}
+                  disabled={busy}
+                  required
+                  autoComplete="username"
+                />
+              )}
               {(!invitation || !codeSent) && (
                 <PasswordFields
                   password={password}
@@ -255,7 +270,7 @@ export function AccountAccess({
                     : invitation
                       ? codeSent
                         ? "Verify email and activate account"
-                        : "Set password and send code"
+                        : "Send verification code"
                       : "Reset password",
                 )}
               </button>

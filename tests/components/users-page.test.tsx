@@ -60,7 +60,7 @@ it("hides support accounts from Neptun admins and invites new staff by default",
           ...staff,
           id: "new",
           email: "new@example.test",
-          username: "new-staff",
+          username: null,
           name: "New Staff",
           status: "invited",
         },
@@ -103,19 +103,15 @@ it("hides support accounts from Neptun admins and invites new staff by default",
   fireEvent.change(view.getByLabelText("Work email"), {
     target: { value: "new@example.test" },
   });
-  fireEvent.change(view.getByLabelText("Username"), {
-    target: { value: "New-Staff" },
-  });
+  expect(view.queryByLabelText("Username")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "Send invitation" }));
   await view.findByText("new@example.test");
-  expect(view.getByText("@new-staff")).toBeTruthy();
   expect(view.getByText(/Invitation queued for email delivery/)).toBeTruthy();
   const post = api.mock.calls.find(([, init]) => init?.method === "POST");
   expect(String(post?.[0])).toContain("/api/team/users/invite");
   expect(JSON.parse(String(post?.[1]?.body))).toEqual({
     email: "new@example.test",
     name: "New Staff",
-    username: "new-staff",
     role: "staff",
     access: defaultWorkspaceAccess(),
   });
@@ -439,7 +435,7 @@ it("lets Promo superadmins view protected support accounts and invite every Nept
     .map((option) => option.textContent?.replace("✓", ""));
   expect(choices).toEqual(["Staff", "PM", "Admin"]);
   expect(
-    view.getByText(/They will receive an invitation to set a password and verify their email/),
+    view.getByText(/They’ll choose a username and password/),
   ).toBeTruthy();
 });
 

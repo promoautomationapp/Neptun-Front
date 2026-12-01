@@ -33,7 +33,6 @@ export const listUsers = (signal?: AbortSignal) =>
   );
 export const inviteUser = (input: {
   email: string;
-  username: string;
   name: string;
   role: EditableRole;
   access?: WorkspaceAccess | null;
@@ -77,11 +76,12 @@ export const getAccountToken = (token: string, signal?: AbortSignal) =>
     accountTokenSchema,
     { signal },
   );
-export const acceptInvitation = (token: string, password: string) =>
-  request("/api/team/accept-invitation", z.object({ codeSent: z.boolean() }), {
-    method: "POST",
-    body: { token, password },
-  });
+export const acceptInvitation = (token: string, username: string, password: string) =>
+  request(
+    "/api/team/accept-invitation",
+    z.object({ codeSent: z.boolean(), username: z.string() }),
+    { method: "POST", body: { token, username, password } },
+  );
 export const verifyInvitation = (token: string, code: string) =>
   request(
     "/api/team/verify-invitation",

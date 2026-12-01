@@ -12,6 +12,7 @@ import {
 import type { EditableRole, ManagedUser } from "../../api/users";
 import { canManageUsers, roleLabel } from "../auth/auth.api";
 import type { User } from "../auth/auth.api";
+import { UsernameField } from "../auth/UsernameField";
 import {
   defaultWorkspaceAccess,
   effectiveWorkspaceAccess,
@@ -57,46 +58,6 @@ function lastSeen(value?: string | null) {
       });
 }
 
-function UsernameField({
-  value,
-  onChange,
-  disabled,
-  required,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  disabled: boolean;
-  required: boolean;
-}) {
-  const helpId = useId();
-  return (
-    <div>
-      <label>
-        {t("Username")}
-        <input
-          type="text"
-          value={value}
-          onChange={(event) => onChange(event.target.value.trim())}
-          disabled={disabled}
-          required={required}
-          minLength={3}
-          maxLength={32}
-          pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          aria-describedby={helpId}
-        />
-      </label>
-      <small id={helpId} className="na-field-help">
-        {t(
-          "Use 3–32 letters, numbers, dots, underscores, or hyphens. Start with a letter or number.",
-        )}
-      </small>
-    </div>
-  );
-}
-
 export function UsersPage({
   currentUser,
   onMembersChanged,
@@ -116,7 +77,6 @@ export function UsersPage({
   const [inviting, setInviting] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
-  const [inviteUsername, setInviteUsername] = useState("");
   const [inviteRole, setInviteRole] = useState<EditableRole>("staff");
   const [inviteAccess, setInviteAccess] = useState<WorkspaceAccess>(
     defaultWorkspaceAccess,
@@ -304,7 +264,7 @@ export function UsersPage({
           )}
           <p className="na-member-dialog-description">
             {t(
-              "Choose a username and role, then enter their work email. They will receive an invitation to set a password and verify their email.",
+              "Enter their work email and choose a role. They’ll choose a username and password when they accept the invitation.",
             )}
           </p>
           <form
@@ -319,7 +279,6 @@ export function UsersPage({
                   inviteUser({
                     email: inviteEmail.trim(),
                     name: inviteName.trim(),
-                    username: inviteUsername.toLowerCase(),
                     role: inviteRole,
                     access:
                       inviteRole === "admin"
@@ -331,7 +290,6 @@ export function UsersPage({
                   setInviting(false);
                   setInviteEmail("");
                   setInviteName("");
-                  setInviteUsername("");
                   setInviteRole("staff");
                   setInviteAccess(defaultWorkspaceAccess());
                 },
@@ -361,12 +319,6 @@ export function UsersPage({
                 autoComplete="email"
               />
             </label>
-            <UsernameField
-              value={inviteUsername}
-              onChange={setInviteUsername}
-              disabled={!!busy}
-              required
-            />
             <label>
               {t("Role")}
               <SearchableSelect
@@ -448,7 +400,9 @@ export function UsersPage({
                 () =>
                   updateUser(editing.id, {
                     name: editName.trim(),
-                    ...(username && username !== editing.username ? { username } : {}),
+                    ...(editing.emailVerified && username && username !== editing.username
+                      ? { username }
+                      : {}),
                     access:
                       editRole === "admin"
                         ? defaultWorkspaceAccess()
@@ -474,12 +428,14 @@ export function UsersPage({
                 onChange={(event) => setEditName(event.target.value)}
               />
             </label>
-            <UsernameField
-              value={editUsername}
-              onChange={setEditUsername}
-              disabled={!!busy}
-              required={Boolean(editing.username)}
-            />
+            {editing.emailVerified && (
+              <UsernameField
+                value={editUsername}
+                onChange={setEditUsername}
+                disabled={!!busy}
+                required={Boolean(editing.username)}
+              />
+            )}
             <label>
               {t("Role")}
               <SearchableSelect
