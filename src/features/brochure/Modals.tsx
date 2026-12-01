@@ -1321,10 +1321,10 @@ export function ImportSales({
               )
                 .slice(0, 100)
                 .map((product: Product) => (
-                  <div key={product.code} className="cs-import-brochure-row">
+                  <div key={product.brochureBanner ? `banner-${product.brochurePage}-${product.code}` : product.code} className="cs-import-brochure-row">
                     {isBrochureImport && product.brochurePage && (
                       <span className="cs-import-position">
-                        {product.brochurePage}.{product.brochureOrder}
+                        {product.brochurePage}.{product.brochureBanner ? `xxxx · ${t("Banner")}` : product.brochureOrder}
                       </span>
                     )}
                     <ImportPriceRow product={product} />

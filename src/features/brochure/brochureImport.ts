@@ -225,7 +225,7 @@ function groupPositionOffers(
       ) || group.sources[0];
     if (!source || !String(source.row[columns.codeCol] ?? "").trim()) continue;
     const position = parseBrochurePosition(source.row[columns.positionCol]);
-    if (position)
+    if (position && !position.banner)
       positions.set(position.label, [
         ...(positions.get(position.label) || []),
         group,
@@ -472,7 +472,7 @@ export function analyzeBrochureRows(
             Number(product.regular) > 0 &&
             Number(sharedSale.value) > Number(product.regular),
           ...(position
-            ? { brochurePage: position.page, brochureOrder: position.order }
+            ? { brochurePage: position.page, brochureOrder: position.order, brochureBanner: position.banner }
             : {}),
           ...(details.length ? { brochureDetails: details } : {}),
         },
@@ -489,7 +489,7 @@ export function analyzeBrochureRows(
     ]))
       sourceHash = Math.imul(sourceHash ^ character.charCodeAt(0), 16777619);
     const importedCode = code || `EXCEL-${(sourceHash >>> 0).toString(36)}`;
-    if (!code && !sheetName && !position) {
+    if (!code && !sheetName && (!position || position.banner)) {
       ignored++;
       return;
     }
@@ -515,7 +515,7 @@ export function analyzeBrochureRows(
             ? String(parsePrice(row[columns.priceCol]))
             : "",
         ...(position
-          ? { brochurePage: position.page, brochureOrder: position.order }
+          ? { brochurePage: position.page, brochureOrder: position.order, brochureBanner: position.banner }
           : {}),
       });
     };
@@ -600,7 +600,7 @@ export function analyzeBrochureRows(
         source: "import",
         confirmedAboveRegular: regular !== null && sale > regular,
         ...(position
-          ? { brochurePage: position.page, brochureOrder: position.order }
+          ? { brochurePage: position.page, brochureOrder: position.order, brochureBanner: position.banner }
           : {}),
         ...(details.length ? { brochureDetails: details } : {}),
       },
@@ -657,7 +657,7 @@ export function analyzeBrochureRows(
         parent.image = entry.product.image;
     } else {
       const rowsAtPosition = positionRows.get(key) || [];
-      if (atPosition.length && entry.position) {
+      if (atPosition.length && entry.position && !entry.position.banner) {
         // The position is a sorting hint, not a fixed canvas cell. Equal values
         // keep separate offers in source-row order and are valid brochure data.
         const notice = sharedOrderNotices.get(key) || {
@@ -685,7 +685,10 @@ export function analyzeBrochureRows(
     }
   }
   return {
-    products: brochureColorVariantProducts(products),
+    products: sortBrochureProducts([
+      ...brochureColorVariantProducts(products.filter((product) => !product.brochureBanner)),
+      ...products.filter((product) => product.brochureBanner),
+    ]),
     incompleteProducts,
     warnings: [...warnings, ...sharedOrderNotices.values()],
     skipped,

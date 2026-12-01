@@ -199,6 +199,15 @@ function buildPages(campaign: Campaign) {
   const positioned = (campaign.products || []).filter((product) =>
     Number.isInteger(product.brochurePage),
   );
+  const lastBannerPage = Math.max(
+    1,
+    ...Object.entries(campaign.pageArtworks || {}).flatMap(([key, layers]) => {
+      const match = /^product-(\d+)$/.exec(key);
+      return match && Number(match[1]) <= 997 && layers.some((artwork) => artwork.productBanner)
+        ? [Number(match[1]) + 2]
+        : [];
+    }),
+  );
   if (positioned.length) {
     const visibleCoverCodes = new Set(
       coverProducts(campaign).map((product) => String(product.code)),
@@ -213,6 +222,7 @@ function buildPages(campaign: Campaign) {
     );
     const maxPage = Math.max(
       overflowCover.length ? 2 : 1,
+      lastBannerPage,
       ...positioned.map((product) => product.brochurePage ?? 1),
     );
     for (let number = 2; number <= maxPage; number++) {
@@ -274,6 +284,8 @@ function buildPages(campaign: Campaign) {
   appendChunks(
     campaign.products.filter((product) => !onCover.has(String(product.code))),
   );
+  while (pages.length < lastBannerPage - 1)
+    appendPage([], productPageLayout(campaign, [], pages.length), `Page ${pages.length + 2}`);
   return { pages, sourceIndexes };
 }
 
@@ -433,6 +445,103 @@ export function applyProductPageLayout(
       product.brochureOrder = order + 1;
     }),
   );
+  return true;
+}
+
+export function deleteProductPage(campaign: Campaign, pageIndex: number) {
+  const { pages, sourceIndexes } = buildPages(campaign);
+  if (!pages[pageIndex]) return false;
+  const covers = coverProducts(campaign);
+  const remaining = pages.filter((page) => page.index !== pageIndex);
+  const nextIndex = (index: number) => index - Number(index > pageIndex);
+  const shiftKey = (key: string) => {
+    const index = /^product-(\d+)$/.exec(key)?.[1];
+    if (index === undefined) return key;
+    return Number(index) === pageIndex
+      ? null
+      : `product-${nextIndex(Number(index))}`;
+  };
+  const shiftPages = <T>(record: Record<string, T>) =>
+    Object.fromEntries(
+      Object.entries(record).flatMap(([key, value]) => {
+        const next = shiftKey(key);
+        return next === null ? [] : [[next, value] as const];
+      }),
+    );
+  const prior = campaign.pages;
+  campaign.pages = Object.fromEntries(
+    remaining.flatMap((page) => {
+      const config = prior?.[sourceIndexes[page.index]!];
+      return config || page.backgroundImage
+        ? [
+            [
+              nextIndex(page.index),
+              {
+                ...(page.backgroundImage && {
+                  backgroundImage: page.backgroundImage,
+                }),
+                ...config,
+              },
+            ],
+          ]
+        : [];
+    }),
+  );
+  if (campaign.pageArtworks)
+    campaign.pageArtworks = shiftPages(campaign.pageArtworks);
+  if (campaign.pageAppearances)
+    campaign.pageAppearances = shiftPages(campaign.pageAppearances);
+  if (campaign.brochureElementRotations) {
+    campaign.brochureElementRotations = Object.fromEntries(
+      Object.entries(campaign.brochureElementRotations).flatMap(
+        ([key, angle]) => {
+          let parts: unknown;
+          try {
+            parts = JSON.parse(key);
+          } catch {
+            return [[key, angle]];
+          }
+          if (
+            !Array.isArray(parts) ||
+            parts[0] === "product" ||
+            parts[0] === "artwork" ||
+            typeof parts[1] !== "string"
+          )
+            return [[key, angle]];
+          const next = shiftKey(parts[1]);
+          if (next === null) return [];
+          parts[1] = next;
+          return [[JSON.stringify(parts), angle]];
+        },
+      ),
+    );
+  }
+  for (const comment of reviewCommentsForLayout(campaign)) {
+    if (
+      !comment.id ||
+      typeof comment.pageIndex !== "number" ||
+      comment.pageIndex < 1
+    )
+      continue;
+    const index = comment.pageIndex - 1;
+    const next =
+      index === pageIndex
+        ? Math.min(index + 1, remaining.length)
+        : nextIndex(index) + 1;
+    if (next !== comment.pageIndex)
+      (campaign.reviewPagePlacements ??= {})[comment.id] = next;
+  }
+  campaign.products = [
+    ...covers.map((product) => ({ ...product, brochurePage: 1 })),
+    ...remaining.flatMap((page) =>
+      page.products.map((product, order) => ({
+        ...product,
+        brochurePage: nextIndex(page.index) + 2,
+        brochureOrder: order + 1,
+      })),
+    ),
+  ];
+  campaign.coverProductCodes = covers.map((product) => product.code);
   return true;
 }
 

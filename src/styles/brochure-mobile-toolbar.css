@@ -1,6 +1,16 @@
 /* The mobile controls operate on the same canvas and document as desktop. */
-.cs-canvas-actions-row {
-  display: contents;
+.cs-canvas-dock > .cs-canvas-actions-row {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.cs-canvas-actions-row > * {
+  flex: none;
 }
 .cs-canvas-stores-toggle {
   display: inline-flex;
@@ -90,9 +100,6 @@
     padding: 0;
     border: 0;
   }
-  .cs-canvas-dock .cs-brochure-pagination-current > span {
-    display: none;
-  }
   .cs-canvas-dock .cs-brochure-pagination-picker {
     gap: 2px;
     padding-inline: 2px;
@@ -132,7 +139,7 @@
     margin: 0;
     padding: 6px;
   }
-  .cs-canvas-dock .cs-canvas-actions-row {
+  .cs-canvas-dock > .cs-canvas-actions-row {
     display: flex;
     grid-column: 1 / -1;
     grid-row: 2;

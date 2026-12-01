@@ -24,6 +24,7 @@ import { EditorIcon } from "../brochure/EditorIcon";
 import { CanvasTools, type CanvasTool } from "../brochure/CanvasTools";
 import { BrochureRotateTool } from "../brochure/BrochureRotateTool";
 import { PageBannerMenu } from "../brochure/PageBannerMenu";
+import { importProductBanners } from "../brochure/pageBanners";
 import { CampaignDatesMenu } from "../brochure/CampaignDatesMenu";
 import {
   PageDecorationControls,
@@ -223,6 +224,7 @@ import {
 import { moveStore, orderedStoreIndexes } from "../brochure/brochureLayout";
 import {
   applyProductPageLayout,
+  deleteProductPage,
   materializeProductPages,
   packMonthlyTvPage,
   reviewCommentsForLayout,
@@ -2732,6 +2734,31 @@ export function BrochureEditor({
         : `${t("Page")} ${selected + 2}`;
   const backgroundKind =
     selected === -1 ? "cover" : page ? "product" : onBackCover ? "back" : "stores";
+  const deletablePage = Boolean(page || onBackCover || (selected === pages.length && hasStoresPage));
+  async function confirmPageDeletion() {
+    if (!deletablePage) return;
+    const confirmed = await confirmDialog({
+      title: `${t("Delete page")} · ${title}`,
+      message: page
+        ? t("This removes the page, its offers and its artwork from this brochure. Catalog products are kept.")
+        : t("Remove this page from the brochure?"),
+      confirmLabel: t("Delete page"),
+      cancelLabel: t("Cancel"),
+      danger: true,
+    });
+    if (!confirmed) return;
+    onUpdate((draft) => {
+      if (page) deleteProductPage(draft, page.index);
+      else if (onBackCover) draft.includeBackCover = false;
+      else {
+        draft.includeStoresPage = false;
+        draft.includeStoresFooter = false;
+        draft.storesDisplayVersion = 1;
+      }
+    });
+    setSelected(page ? Math.min(page.index, pages.length - 2) : pages.length - 1);
+    onToast(t("Page removed from the brochure."));
+  }
   const backgroundColor = pageBackgroundColor(
     campaign,
     backgroundKind,
@@ -3205,7 +3232,26 @@ export function BrochureEditor({
                   })}
                 />
               )}
-              {canEditCanvas && <PageBannerMenu campaign={campaign} pageKey={artworkPageKey} onUpdate={onUpdate} onToast={onToast} />}
+              {canEditCanvas && (
+                <PageBannerMenu
+                  campaign={campaign}
+                  pageKey={artworkPageKey}
+                  pageKeys={["cover", ...pages.map(({ index }) => `product-${index}`)]}
+                  onSelectPage={(key) => setSelected(key === "cover" ? -1 : Number(key.slice("product-".length)))}
+                  onUpdate={onUpdate}
+                  onToast={onToast}
+                />
+              )}
+              {canEditCanvas && deletablePage && (
+                <button
+                  type="button"
+                  aria-label={t("Delete page")}
+                  title={t("Delete page")}
+                  onClick={() => void confirmPageDeletion()}
+                >
+                  <EditorIcon name="trash" />
+                </button>
+              )}
               {canEditCanvas && (
                 <CampaignDatesMenu
                   campaign={campaign}
@@ -5791,6 +5837,8 @@ export default function App({
     skipped = 0,
     importOptions: ImportSalesOptions | null = null,
   ) {
+    const bannerProducts = products.filter((product) => product.brochureBanner);
+    products = products.filter((product) => !product.brochureBanner);
     const targets = missingImageTargets(products);
     const started: MissingImageTarget[] = [];
     const updated = updateCampaign((draft: Campaign) => {
@@ -5825,6 +5873,10 @@ export default function App({
           delete draft.coverBannerProductCode;
         draft.coverProductCodes = incomingCover;
         draft.brochureImportWarnings = importOptions?.warnings || [];
+        importProductBanners(draft, bannerProducts, {
+          replace,
+          packedTvPages: incoming !== products,
+        });
         if (hasPositions) materializeProductPages(draft);
       } else {
         const byCode = new Map(draft.products.map((p) => [p.code, p]));
@@ -5869,7 +5921,11 @@ export default function App({
     setEditorTab("brochure");
     setBrochurePreviewVersion((version) => version + 1);
     setToast(
-      `${products.length} ${t(products.length === 1 ? "product" : "products")} ${t(products.length === 1 ? "was added to campaign" : "were added to campaign")}${skipped ? ` · ${skipped} ${t(skipped === 1 ? "row not added" : "rows not added")}` : ""}.`,
+      [
+        products.length && `${products.length} ${t(products.length === 1 ? "product" : "products")} ${t(products.length === 1 ? "was added to campaign" : "were added to campaign")}`,
+        bannerProducts.length && `${bannerProducts.length} ${t(bannerProducts.length === 1 ? "product banner added" : "product banners added")}`,
+        skipped && `${skipped} ${t(skipped === 1 ? "row not added" : "rows not added")}`,
+      ].filter(Boolean).join(" · "),
     );
   }
   function duplicateCampaign(item: Campaign) {

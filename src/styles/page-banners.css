@@ -77,6 +77,86 @@
 .brochure-page .page-banner-artwork {
   box-sizing: border-box;
 }
+.brochure-product-banner {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+.brochure-product-banner[data-has-image="true"] {
+  grid-template-columns: minmax(0, 53fr) minmax(0, 47fr);
+}
+.brochure-product-banner[data-layout="image-right"][data-has-image="true"] {
+  grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+}
+.brochure-product-banner[data-layout="image-right"] > .page-banner-image {
+  order: 1;
+}
+.brochure-banner-offer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .55fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: 2cqw;
+  padding: .8cqw 2.3cqw;
+  min-width: 0;
+  min-height: 0;
+}
+.brochure-banner-photo-frame {
+  grid-area: 1 / 1;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.brochure-product-banner .brochure-banner-product-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.brochure-banner-product-copy {
+  grid-area: 2 / 1;
+  min-width: 0;
+  font: 700 1.35cqw/1.12 TSTAR, Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.brochure-banner-product-copy .brochure-brand-mark img {
+  display: inline-block;
+  width: auto;
+  height: 2.2cqw;
+  max-width: 100%;
+  object-fit: contain;
+}
+.brochure-banner-colors {
+  display: flex;
+  gap: .45cqw;
+  margin-bottom: .25cqw;
+}
+.brochure-banner-prices {
+  grid-area: 1 / 2 / 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  min-width: 0;
+}
+.brochure-page .brochure-product-banner .brochure-banner-prices > .brochure-price {
+  width: min(100%, 16cqw);
+}
+.brochure-page .brochure-banner-prices > .savings-circle-artwork {
+  width: 5cqw;
+  height: auto;
+  margin-bottom: 1.8cqw;
+}
+.cs-product-banner-editor {
+  display: grid;
+  gap: 12px;
+}
+.cs-product-banner-editor .cs-actions {
+  flex-wrap: wrap;
+}
 .brochure-page .page-banner-artwork .page-layer-text {
   width: 100%;
   height: 100%;

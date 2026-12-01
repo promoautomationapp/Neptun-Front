@@ -430,6 +430,8 @@ export interface Product {
   screenArtwork?: ScreenArtwork;
   brochurePage?: number;
   brochureOrder?: number;
+  /** A worksheet position marker, converted to page artwork on import. */
+  brochureBanner?: true;
   brochureCardSize?: { width: number; height: number };
   brochureContentPlacement?: Record<string, Placement>;
   savingsBadge?: {
@@ -545,9 +547,32 @@ export interface Bounds {
   right: number;
   bottom: number;
 }
+export type BannerProduct = Pick<
+  Product,
+  | "code"
+  | "name"
+  | "image"
+  | "brand"
+  | "brandLogo"
+  | "regular"
+  | "sale"
+  | "confirmedAboveRegular"
+  | "brochureInstallment"
+  | "brochureVariants"
+  | "catalogMissing"
+  | "category"
+  | "categoryPath"
+  | "hideBrandLogo"
+  | "specs"
+>;
+
 export interface Artwork {
   /** A page banner reserves the product grid beneath its visible frame. */
   layoutRole?: "banner";
+  productBanner?: {
+    layout: "image-left" | "image-right" | "image-only";
+    offer?: BannerProduct;
+  };
   /** A decorative overlay clipped to an image banner; opacity leaves its photo intact. */
   bannerOverlay?: {
     type: "color" | "gradient" | "image";

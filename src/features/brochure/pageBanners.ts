@@ -1,12 +1,29 @@
-import type { Artwork, Box, Campaign } from "../../domain/models";
+import type {
+  Artwork,
+  BannerProduct,
+  Box,
+  Campaign,
+  Product,
+} from "../../domain/models";
 import { resolveBrochureFormat } from "./brochureFormat";
 import { resolvedPageAppearance } from "./pageAppearance";
 import { CAMPAIGN_DATE_LAYER } from "./brochureDates";
+import { coverProducts } from "./campaignPages";
+import { coverProductPlacements } from "./coverElements";
+import { blackCollectionHeadingInset } from "./blackFridayDesign";
 import type { CSSProperties } from "react";
 
 export type PageBannerKind = "color" | "text" | "image";
 const bounded = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(high, value));
+
+export function productBannerHasContent(artwork: Artwork) {
+  return Boolean(
+    artwork.image ||
+    (artwork.productBanner?.layout !== "image-only" &&
+      artwork.productBanner?.offer),
+  );
+}
 
 /** The overlay stays in its own clipped layer, including in PDF export. */
 export function bannerImageOverlayStyle(
@@ -39,6 +56,7 @@ export function pageBannerInset(
       ...(campaign.pageArtworks?.[pageKey] || []).flatMap((artwork) => {
         if (
           artwork.layoutRole !== "banner" ||
+          (artwork.productBanner && !productBannerHasContent(artwork)) ||
           (artwork.referenceSource === CAMPAIGN_DATE_LAYER && artwork.y > 15) ||
           artwork.hidden ||
           artwork.opacity === 0 ||
@@ -130,4 +148,110 @@ export function createPageBanner(
     lineHeight: 1.12,
     zIndex: 6,
   };
+}
+
+export function importProductBanners(
+  campaign: Campaign,
+  products: Product[],
+  { replace = false, packedTvPages = false } = {},
+) {
+  if (!products.length && (!replace || !campaign.pageArtworks)) return;
+  const artworks = (campaign.pageArtworks ??= {});
+  const idFor = (product: Product) =>
+    `excel-banner:${product.brochurePage}:${product.code}`;
+  const imported = new Set(products.map(idFor));
+  if (replace) {
+    for (const [pageKey, layers] of Object.entries(artworks)) {
+      artworks[pageKey] = layers.flatMap((layer) => {
+        if (!layer.productBanner || imported.has(layer.id)) return [layer];
+        if (!layer.image) return [];
+        return [
+          { ...layer, productBanner: { layout: layer.productBanner.layout } },
+        ];
+      });
+    }
+  }
+  for (const product of products) {
+    const page = product.brochurePage ?? 1;
+    const pageKey =
+      page === 1
+        ? "cover"
+        : `product-${page - 2 - Number(packedTvPages && page > 2)}`;
+    const id = idFor(product);
+    const offer: BannerProduct = {
+      code: product.code,
+      name: product.name,
+      image:
+        product.image ||
+        product.localImage ||
+        product.imageUrl ||
+        product.thumbnail,
+      brand: product.brand,
+      brandLogo: product.brandLogo,
+      hideBrandLogo: product.hideBrandLogo,
+      regular: product.regular,
+      sale: product.sale,
+      confirmedAboveRegular: product.confirmedAboveRegular,
+      brochureInstallment: product.brochureInstallment,
+      brochureVariants: product.brochureVariants,
+      catalogMissing: product.catalogMissing,
+      category: product.category,
+      categoryPath: product.categoryPath,
+      specs: product.specs,
+    };
+    const existing = Object.values(artworks)
+      .flat()
+      .find((layer) => layer.id === id);
+    if (existing?.productBanner) {
+      // Keep the page and art chosen in the editor when refreshing a worksheet.
+      if (replace || existing.productBanner.offer)
+        existing.productBanner.offer = {
+          ...offer,
+          image: existing.productBanner.offer?.image || offer.image,
+        };
+      continue;
+    }
+    const banner = createPageBanner("image", campaign, pageKey, {
+      id,
+      name: product.name,
+    });
+    banner.height = 16;
+    banner.y = productBannerY(campaign, pageKey, banner.height);
+    banner.backgroundColor = "#5996ba";
+    banner.color = "#ffffff";
+    banner.productBanner = { layout: "image-left", offer };
+    (artworks[pageKey] ??= []).push(banner);
+  }
+}
+
+function productBannerY(campaign: Campaign, pageKey: string, height: number) {
+  const heading =
+    pageKey === "cover"
+      ? Math.min(
+          ...coverProductPlacements(
+            campaign,
+            Math.max(1, coverProducts(campaign).length),
+          ).map(({ y }) => y),
+        )
+      : blackCollectionHeadingInset(campaign, pageKey);
+  return Math.min(
+    Math.max(heading, pageBannerInset(campaign, pageKey)),
+    Math.max(0, 85 - height),
+  );
+}
+
+export function moveProductBanner(
+  campaign: Campaign,
+  from: string,
+  to: string,
+  id: string,
+) {
+  const layers = campaign.pageArtworks?.[from];
+  const banner = layers?.find(
+    (layer) => layer.id === id && layer.productBanner,
+  );
+  if (!banner || !campaign.pageArtworks || from === to) return;
+  const y = productBannerY(campaign, to, banner.height || 16);
+  campaign.pageArtworks[from] = layers!.filter((layer) => layer.id !== id);
+  (campaign.pageArtworks[to] ??= []).push({ ...banner, y });
 }

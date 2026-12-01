@@ -16,6 +16,7 @@ import { COVER_PHOTO_FADE, CoverPhotoFades } from "./CoverPhotoFades";
 import { artworkTextColor } from "./pageAppearance";
 import { preferredTextFonts, textFontCss } from "./textFonts";
 import { BannerImage, PageBannerFields } from "./PageBannerFields";
+import { productBannerHasContent } from "./pageBanners";
 import { artworkRotationTarget } from "./brochureRotation";
 import "../../styles/page-banners.css";
 
@@ -36,6 +37,7 @@ export interface PageArtworkProps {
   pageKey: string | number;
   onChange?: (id: string, artwork: PageArtworkLayer) => void;
   onRemove?: (id: string) => void;
+  renderProductBanner?: (artwork: Artwork) => React.ReactNode;
 }
 interface ArtworkGesture {
   kind: "move" | "resize";
@@ -53,6 +55,7 @@ export function PageArtwork({
   pageKey,
   onChange,
   onRemove,
+  renderProductBanner,
 }: PageArtworkProps) {
   const artworks = campaign.pageArtworks?.[pageKey] || [];
   const [selectedId, setSelectedId] = useState("");
@@ -79,6 +82,7 @@ export function PageArtwork({
         .filter(
           (artwork) =>
             !artwork.hidden &&
+            (!artwork.productBanner || productBannerHasContent(artwork)) &&
             (artwork.id !== MONTHLY_COVER_MESSAGE_ID ||
               onChange ||
               Boolean(artwork.text?.trim())),
@@ -99,6 +103,7 @@ export function PageArtwork({
             }
             onChange={onChange}
             onRemove={onRemove}
+            renderProductBanner={renderProductBanner}
             selected={selectedId === artwork.id}
             onSelect={() => setSelectedId(artwork.id)}
           />
@@ -137,6 +142,7 @@ function ArtworkItem({
   resolveColor,
   onChange,
   onRemove,
+  renderProductBanner,
   selected,
   onSelect,
 }: {
@@ -145,6 +151,7 @@ function ArtworkItem({
   resolveColor: (value?: string) => string;
   onChange?: PageArtworkProps["onChange"];
   onRemove?: PageArtworkProps["onRemove"];
+  renderProductBanner?: PageArtworkProps["renderProductBanner"];
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -608,6 +615,8 @@ function ArtworkItem({
         </svg>
       ) : artwork.type === "overlay" ? (
         <div className="page-layer-overlay" style={{ background: fill }} />
+      ) : artwork.productBanner && renderProductBanner ? (
+        renderProductBanner(position)
       ) : isBanner ? (
         <BannerImage artwork={position} />
       ) : (

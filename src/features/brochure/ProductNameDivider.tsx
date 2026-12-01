@@ -135,7 +135,7 @@ export function ProductNameDivider({
           return lines.length ? lines : [element.getBoundingClientRect()];
         };
         const before = measureWithoutRotation(copy, () =>
-          measureWithoutRotation(name, () => textRects(name)[0]!),
+          measureWithoutRotation(name, () => textRects(name).at(-1)!),
         );
         if (alignName && copy.dataset.nameDividerManual !== "true") {
           const style = getComputedStyle(name);
@@ -152,10 +152,17 @@ export function ProductNameDivider({
             );
           }
           const baseline = before.bottom - descent * scale;
-          const correction =
-            Math.round(
-              ((boundaryY - baseline) / scale + nameCorrection) * 10000,
-            ) / 10000;
+          const specs = row.parentElement?.querySelector<HTMLElement>(
+            ':scope > .brochure-specs[data-detail-layout="strip"]',
+          );
+          const specsTop = specs?.getBoundingClientRect().top;
+          const copyBottom = copy.getBoundingClientRect().bottom;
+          const clearance = specsTop !== undefined && specsTop >= rowBox.top
+            ? specsTop - gap - copyBottom
+            : Infinity;
+          const correction = Math.round(
+            (Math.min(boundaryY - baseline, clearance) / scale + nameCorrection) * 10000,
+          ) / 10000;
           const translate = `0 ${correction}px`;
           if (copy.style.translate !== translate)
             copy.style.translate = translate;

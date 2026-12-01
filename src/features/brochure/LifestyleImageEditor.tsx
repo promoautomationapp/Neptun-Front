@@ -27,6 +27,7 @@ interface Props {
   orientation?: "landscape" | "portrait";
   initialCoverFade?: boolean;
   coverBackground?: string;
+  title?: string;
   onApply: (image: string, fadeCover?: boolean) => void;
   onClose: () => void;
 }
@@ -38,6 +39,7 @@ export function LifestyleImageEditor({
   orientation = context === "tv" ? "landscape" : "portrait",
   initialCoverFade,
   coverBackground,
+  title,
   onApply,
   onClose,
 }: Props) {
@@ -151,7 +153,7 @@ export function LifestyleImageEditor({
   const dialog = (
     <Modal
       wide
-      title={t(context === "tv" ? "TV wallpaper studio" : "Cover image studio")}
+      title={title ?? t(context === "tv" ? "TV wallpaper studio" : "Cover image studio")}
       kicker={t("IMAGE & LIFESTYLE")}
       onClose={busy ? () => {} : onClose}
     >

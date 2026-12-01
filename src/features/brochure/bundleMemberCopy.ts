@@ -16,6 +16,7 @@ export function defaultBundleMemberText(member: Product): string {
         member,
         savedDetailEntries(member) || [],
       ).flatMap(([key, value]) => {
+        if (!/[\p{L}\p{N}]/u.test(detailPlainText(value))) return [];
         const bare = isScalarDetail(value);
         const label = bare ? detailCountLabel(member, key, value) : key;
         if (bare && !label) return [];

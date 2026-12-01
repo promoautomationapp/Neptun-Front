@@ -104,7 +104,23 @@ export function exportCampaignImages(campaign: Campaign): Campaign {
     pageArtworks: Object.fromEntries(
       Object.entries(campaign.pageArtworks || {}).map(([key, items]) => [
         key,
-        items.map((item) => ({ ...item, image: exportImageUrl(item.image) })),
+        items.map((item) => ({
+          ...item,
+          image: exportImageUrl(item.image),
+          ...(item.bannerOverlay?.image && {
+            bannerOverlay: { ...item.bannerOverlay, image: exportImageUrl(item.bannerOverlay.image) },
+          }),
+          ...(item.productBanner?.offer && {
+            productBanner: {
+              ...item.productBanner,
+              offer: {
+                ...item.productBanner.offer,
+                image: exportImageUrl(item.productBanner.offer.image),
+                brandLogo: exportImageUrl(item.productBanner.offer.brandLogo),
+              },
+            },
+          }),
+        })),
       ]),
     ),
   };

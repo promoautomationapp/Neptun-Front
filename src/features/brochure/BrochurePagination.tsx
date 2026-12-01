@@ -80,13 +80,12 @@ export function BrochurePagination({
           <path d="m14 6-6 6 6 6" />
         </svg>
       </button>
-      <label className="cs-brochure-pagination-picker">
+      <label className="cs-brochure-pagination-picker" title={current?.label}>
         <span
           className="cs-brochure-pagination-current"
           aria-live="polite"
           aria-atomic="true"
         >
-          <span>{current?.label || t("Page")}</span>
           <strong>
             {number || "—"}
             <i>/</i>

@@ -19,6 +19,7 @@ import {
   allAppleProducts,
 } from "./ApplePageBranding";
 import { fitCoverBelowBanners, pageBannerProductStyle } from "./pageBanners";
+import { BannerImage } from "./PageBannerFields";
 import {
   campaignForPageAppearance,
   hasPageAppearance,
@@ -79,6 +80,7 @@ import {
   iconSource,
 } from "../settings/brochure-display";
 import type {
+  Artwork,
   Campaign,
   Product,
   Placement,
@@ -170,7 +172,7 @@ import { isBundleOffer } from "./productBundles";
 import { LargeBundleOffer } from "./LargeBundleOffer";
 import { isLargeBundleOffer } from "./largeBundleLayout";
 import { bundleMemberText } from "./bundleMemberCopy";
-import { detailCountLabel, savedDetailEntries } from "./detailFacts";
+import { detailCountLabel, detailPlainText, savedDetailEntries } from "./detailFacts";
 import { isScalarDetail } from "./detailTypography";
 import { hasApplePhotos } from "./productTypes";
 import { DetailContent, FittedDetailValue } from "./DetailContent";
@@ -915,12 +917,14 @@ function Price({
       : saleText.length > 3
         ? "compact"
         : "";
+  const priceScale = defaultRegionScale(campaign, "price", placement);
   return (
     <div
       className={`brochure-price ${light ? "light" : ""} ${confirmedHigherPrice(product) ? "higher" : ""} ${priceSize} style-${style} ${redCard ? "red-reference-price" : blueCard ? "reference-price-card" : ""}`}
+      data-price-size-default={!placement && priceScale.scale === undefined ? "true" : undefined}
       {...rotate("price", `${t("Price")} · ${product.name}`, {
         ...regionStyle(placement),
-        ...defaultRegionScale(campaign, "price", placement),
+        ...priceScale,
       })}
       role={onEditPrice ? "button" : undefined}
       tabIndex={onEditPrice ? 0 : undefined}
@@ -1047,6 +1051,92 @@ function Price({
           <EditorIcon name="edit" /> {t("Savings badge")}
         </button>
       )}
+    </div>
+  );
+}
+
+function ProductBannerArtwork({
+  artwork,
+  campaign,
+}: {
+  artwork: Artwork;
+  campaign: Campaign;
+}) {
+  const banner = artwork.productBanner;
+  const offer = banner?.offer;
+  if (!offer || banner.layout === "image-only")
+    return artwork.image ? <BannerImage artwork={artwork} /> : null;
+  const product: Product = { ...offer, source: "import" };
+  const style = offerStyleFor(campaign, product);
+  const savingMode = savingModeFor(campaign, product);
+  const colors = productColors(product);
+  const image = artwork.image && <BannerImage artwork={artwork} />;
+  return (
+    <div
+      className="brochure-product-banner"
+      data-layout={banner.layout}
+      data-has-image={Boolean(image)}
+      style={{ color: artwork.color }}
+    >
+      {image}
+      <div className="brochure-banner-offer">
+        {product.image && (
+          <div className="brochure-banner-photo-frame">
+            <img
+              className="brochure-banner-product-photo"
+              src={product.image}
+              alt={product.name}
+              draggable={false}
+            />
+          </div>
+        )}
+        <div className="brochure-banner-product-copy">
+          {colors.length > 1 && (
+            <span
+              className="brochure-banner-colors"
+              aria-label={colors.map(({ name }) => name).join(", ")}
+            >
+              {colors.map(({ name, hex }) => (
+                <i
+                  key={name}
+                  className="brochure-color-dot"
+                  title={name}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </span>
+          )}
+          {isAppleProduct(product) ? (
+            <AppleOfferBranding campaign={campaign} product={product} inCopy />
+          ) : (
+            <ProductBrandArtwork campaign={campaign} product={product} />
+          )}
+          <span>{product.name}</span>
+        </div>
+        <div className="brochure-banner-prices">
+          {validSale(product) &&
+            (!usesBlueReferencePrice(product, campaign) ||
+              usesOnlineSavingsCircle(campaign)) && (
+              <SavingsCircleArtwork
+                product={product}
+                savingMode={savingMode}
+                defaultTextColor={
+                  usesOnlineSavingsCircle(campaign)
+                    ? ONLINE_SAVINGS_TEXT
+                    : undefined
+                }
+              />
+            )}
+          <Price
+            campaign={campaign}
+            product={product}
+            priceLogo={priceLogoSource(campaign)}
+            installments={installmentCount(campaign)}
+            style={style}
+            savingMode={savingMode}
+          />
+        </div>
+      </div>
     </div>
   );
 }
@@ -1522,7 +1612,7 @@ function StandardProductCard({
   const referenceStrip = redReference || style === "current";
   const warrantyInStrip = referenceStrip && !blueReference;
   const printableSpecs = allSpecs.filter(
-    ([key, value]) => !isWarrantyDetail(key, value) &&
+    ([key, value]) => /[\p{L}\p{N}]/u.test(detailPlainText(value || key)) && !isWarrantyDetail(key, value) &&
       (blackFriday || manualDetails || product.autoSpecsDisabled ||
         !isScalarDetail(value) || Boolean(detailCountLabel(product, key, value))),
   );
@@ -1894,7 +1984,7 @@ function StandardProductCard({
   const colorsWithReseller = colorsWithBrand && appleBranding === "offer";
   const colorsAboveDetails =
     blueReference && !colorsWithBrand && !product.detailBlockPlacements?.__colors;
-  const colorsRow = colors.length > 0 && product.hideColors !== true && (
+  const colorsRow = colors.length > 1 && product.hideColors !== true && (
     <ProductDetailBlock
       product={product}
       detailKey="__colors"
@@ -2947,6 +3037,7 @@ function BlackFridayPageContent(
       onArtworkRemove={props.onArtworkRemove}
       onProductChange={props.onProductChange}
       onCampaignAssetChange={props.onCampaignAssetChange}
+      renderProductBanner={(artwork) => <ProductBannerArtwork artwork={artwork} campaign={campaign} />}
       renderProduct={(product, index) => (
         <ProductCard
           {...props}
@@ -3272,6 +3363,7 @@ function CoverPageContent({
         pageKey="cover"
         onChange={onArtworkChange}
         onRemove={onArtworkRemove}
+        renderProductBanner={(artwork) => <ProductBannerArtwork artwork={artwork} campaign={campaign} />}
       />
       {monthly && (
         <CoverElement
@@ -3847,6 +3939,7 @@ function ProductPageContent({
         pageKey={pageKey}
         onChange={onArtworkChange}
         onRemove={onArtworkRemove}
+        renderProductBanner={(artwork) => <ProductBannerArtwork artwork={artwork} campaign={campaign} />}
       />
       {showApplePageMark && !customAppleMark && (
         <ApplePageBranding

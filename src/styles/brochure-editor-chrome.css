@@ -764,6 +764,16 @@ html[data-theme="dark"]
     display: none;
   }
 }
+@container brochure-editor (min-width: 861px) and (max-width: 1200px) {
+  :is(.campaign-app, .cs-editor-section)
+    .cs-canvas-actions-row > .cs-canvas-banner-menu > summary {
+    gap: 4px;
+    font-size: 0;
+  }
+  .cs-canvas-dock .cs-brochure-fit-label {
+    display: none;
+  }
+}
 @container brochure-editor (max-width: 800px) {
   .cs-canvas-dock {
     flex-wrap: wrap;

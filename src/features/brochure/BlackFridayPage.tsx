@@ -41,6 +41,7 @@ interface Props {
   onProductChange?: (product: Product, changes: Partial<Product>) => void;
   onCampaignAssetChange?: CampaignAssetChange;
   renderProduct?: (product: Product, index: number) => React.ReactNode;
+  renderProductBanner?: PageArtworkProps["renderProductBanner"];
 }
 function regionVariables(name: string, box: Box | null | undefined) {
   if (!box) return {};
@@ -145,6 +146,7 @@ export function BlackFridayPage({
   onProductChange,
   onCampaignAssetChange,
   renderProduct,
+  renderProductBanner,
 }: Props) {
   const kind = closing ? "stores" : page ? "product" : "cover";
   const number = closing ? 13 : page ? page.index + 2 : 1;
@@ -202,7 +204,7 @@ export function BlackFridayPage({
   };
   return (
     <section
-      className={`brochure-page brochure-black-friday ${isBlackCollectionBrochure(campaign) ? "bf-clean-collection" : `bf-source-page-${number}`} cover-editable-elements has-background-readability ${readability.light ? "light" : "blue"} count-${products.length}`}
+      className={`brochure-page brochure-black-friday ${page ? "bf-interior" : ""} ${isBlackCollectionBrochure(campaign) ? "bf-clean-collection" : `bf-source-page-${number}`} cover-editable-elements has-background-readability ${readability.light ? "light" : "blue"} count-${products.length}`}
       data-brand-logo-mode={brandLogoRenderMode(campaign)}
       data-smart-appearance={
         hasPageAppearance(campaign, kind, page) ? "true" : undefined
@@ -229,6 +231,7 @@ export function BlackFridayPage({
         pageKey={key}
         onChange={onArtworkChange}
         onRemove={onArtworkRemove}
+        renderProductBanner={renderProductBanner}
       />
       {headingArtworks.length > 0 && (
         <PageArtwork
