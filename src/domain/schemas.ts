@@ -172,6 +172,7 @@ export const campaignSchema = z
     brochureFooter: brochureFooterSchema.optional(),
     brochurePresetId: z.string().max(100).optional(),
     brochureReferenceDesign: brochureReferenceDesignSchema.optional(),
+    centerSingleProductRows: z.boolean().optional(),
     includeBackCover: z.boolean().optional(),
     pageArtworks: z
       .record(z.string(), z.array(pageArtworkSchema).max(200))

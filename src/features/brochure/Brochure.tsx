@@ -127,7 +127,7 @@ import { CoverElement } from "./CoverElement";
 import {
   coverElementPlacement,
   coverGradientFill,
-  coverProductPlacement,
+  coverProductPlacements,
   collectionCoverHeaderPlacement,
   coverProductDensity,
   coverRibbonColors,
@@ -135,6 +135,7 @@ import {
 } from "./coverElements";
 import {
   cardSize,
+  centeredProductRows,
   occupiedProductRows,
   layoutGrid,
   BROCHURE_LAYOUTS,
@@ -1104,6 +1105,7 @@ interface ProductCardProps extends ProductEditingProps {
   installments: number;
   layout?: string;
   gridIndex?: number;
+  gridPlacement?: React.CSSProperties;
   pageColor?: string;
   appearanceTextColor?: string;
 }
@@ -1261,6 +1263,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
         ...productTypographyStyle(campaign),
         gridColumn: `span ${size.width}`,
         gridRow: `span ${size.height}`,
+        ...props.gridPlacement,
       }}
       onDragOver={(event) => onProductDragOver?.(product, event)}
       onDrop={(event) => onProductDrop?.(product, event)}
@@ -1452,6 +1455,7 @@ function StandardProductCard({
   onProductChange,
   layout,
   gridIndex,
+  gridPlacement,
   onProductDragStart,
   onProductDragEnd,
   onProductDragOver,
@@ -2081,6 +2085,7 @@ function StandardProductCard({
         layout === "feature3"
           ? { gridColumn: `span ${size.width}`, gridRow: `span ${size.height}` }
           : {}),
+        ...gridPlacement,
         "--detail-strip-columns": Math.max(
           1,
           specs.length + Number(Boolean(warranty && warrantyInStrip)),
@@ -3077,6 +3082,8 @@ function CoverPageContent({
   const chooseImage = useImagePicker();
   campaign = repairAutomaticCollectionCoverLayout(campaign);
   const products = coverProducts(campaign);
+  const productPlacements = coverProductPlacements(campaign, products.length);
+  const firstProductTop = Math.min(...productPlacements.map(({ y }) => y));
   const drilonin = Boolean(driloninDesign(campaign));
   const monthly = campaign.brochureReferenceDesign === "drilonin-shtator";
   const coverArtworks = campaign.pageArtworks?.cover;
@@ -3623,17 +3630,12 @@ function CoverPageContent({
               key={product.code}
               campaign={campaign}
               kind={`product-${product.code}`}
-              className={`cover-product-frame ${isFeaturedCoverProduct(campaign, product.code, productIndex, products.length) ? "cover-featured-product" : ""} ${!october && campaign.showCoverBand !== true && !campaign.coverElementPlacements?.[`product-${product.code}`] && !product.brochureImagePlacement && coverProductPlacement(campaign, productIndex, products.length).width >= 88 ? "cover-product-wide-default" : ""}`}
+              className={`cover-product-frame ${isFeaturedCoverProduct(campaign, product.code, productIndex, products.length) ? "cover-featured-product" : ""} ${!october && campaign.showCoverBand !== true && !campaign.coverElementPlacements?.[`product-${product.code}`] && !product.brochureImagePlacement && productPlacements[productIndex]!.width >= 88 ? "cover-product-wide-default" : ""}`}
               defaultPlacement={fitCoverBelowBanners(
-                coverProductPlacement(campaign, productIndex, products.length),
+                productPlacements[productIndex]!,
                 campaign,
                 "cover",
-                Math.min(
-                  ...products.map(
-                    (_, index) =>
-                      coverProductPlacement(campaign, index, products.length).y,
-                  ),
-                ),
+                firstProductTop,
               )}
               style={
                 {
@@ -3845,6 +3847,11 @@ function ProductPageContent({
     : 0;
   const sevenOffers = page.fitProductRows && page.layout === "grid9" && page.products.length === 7;
   const tail = page.fitProductRows && gridColumns && !sevenOffers ? page.products.length % gridColumns : 0;
+  const stackedPair = page.products.length === 2 && !pageConfig?.layout;
+  const centeredGrid =
+    campaign.centerSingleProductRows === true && !sevenOffers && !stackedPair
+      ? centeredProductRows(page.products, page.layout, bannerOffer)
+      : undefined;
   const categoryTitle =
     typeof pageConfig?.title === "string"
       ? pageConfig.title
@@ -3866,12 +3873,10 @@ function ProductPageContent({
       data-drilonin-design={
         reference ? campaign.brochureReferenceDesign : undefined
       }
-      data-fit-last-row={tail ? `${gridColumns}-${tail}` : undefined}
+      data-fit-last-row={tail && !centeredGrid ? `${gridColumns}-${tail}` : undefined}
       data-fit-seven-offers={sevenOffers ? "true" : undefined}
       data-blue-reference-page={bluePage ? "true" : undefined}
-      data-default-stacked-pair={
-        page.products.length === 2 && !pageConfig?.layout ? "true" : undefined
-      }
+      data-default-stacked-pair={stackedPair ? "true" : undefined}
       data-smart-appearance={
         hasPageAppearance(campaign, "product", page) ? "true" : undefined
       }
@@ -4008,6 +4013,7 @@ function ProductPageContent({
             onProductChange={onProductChange}
             layout={page.layout}
             gridIndex={gridIndex}
+            gridPlacement={centeredGrid?.[gridIndex]}
             onProductDragStart={onProductDragStart}
             onProductDragEnd={onProductDragEnd}
             onProductDragOver={onProductDragOver}

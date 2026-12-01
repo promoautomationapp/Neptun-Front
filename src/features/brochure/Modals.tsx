@@ -324,6 +324,7 @@ export function CreateCampaign({
       theme,
       layout,
       autoProductLayout,
+      centerSingleProductRows: true,
       ...brochureFormatSelection(brochureFormat, initialSettings.customFormats),
       productBackgroundColor: backgroundGradient ? "" : backgroundColor,
       productBackgroundGradient: backgroundGradient,

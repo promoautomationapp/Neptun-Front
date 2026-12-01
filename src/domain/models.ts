@@ -233,6 +233,7 @@ export interface Campaign {
   layout?: string;
   name: string;
   autoProductLayout?: boolean;
+  centerSingleProductRows?: boolean;
   neptunLogoOption?: string;
   offerStyle?: string;
   pages?: Record<string, PageLayout>;

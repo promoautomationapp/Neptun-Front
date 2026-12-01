@@ -34,7 +34,8 @@
   z-index: 1;
   inset: 2.5% 2.25% 2.5%;
   display: grid;
-  gap: 2.5cqw 2.4cqw;
+  --brochure-column-gap: 2.4cqw;
+  gap: 2.5cqw var(--brochure-column-gap);
   min-height: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));

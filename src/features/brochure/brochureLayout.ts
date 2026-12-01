@@ -387,6 +387,52 @@ export function cardSize(
   };
 }
 
+export function centeredProductRows(
+  products: Product[],
+  layout: string,
+  firstRowHasBanner: boolean,
+) {
+  const { columns } = layoutGrid(layout);
+  if (
+    products.length < 2 ||
+    columns === 1 ||
+    layout === "feature" ||
+    products.some((product) => product.brochureCardSize)
+  )
+    return;
+
+  const widths = products.map(
+    (product, index) => cardSize(product, layout, index).width,
+  );
+  const singleOffers = new Set<number>();
+  let rowStart = firstRowHasBanner ? 1 : 0;
+  let rowWidth = 0;
+  for (let index = rowStart; index < widths.length; index++) {
+    const width = widths[index]!;
+    if (rowWidth + width > columns) {
+      if (index - rowStart === 1 && rowWidth < columns)
+        singleOffers.add(rowStart);
+      rowStart = index;
+      rowWidth = 0;
+    }
+    rowWidth += width;
+  }
+  if (widths.length - rowStart === 1 && rowWidth < columns)
+    singleOffers.add(rowStart);
+  if (!singleOffers.size) return;
+
+  return widths.map((width, index) => {
+    if (!singleOffers.has(index)) return;
+    const fraction = width / columns;
+    // Give the offer the full row for positioning while keeping its usual width.
+    return {
+      gridColumn: "1 / -1",
+      justifySelf: "center",
+      width: `calc(${fraction * 100}% - ${1 - fraction} * var(--brochure-column-gap, 3.1cqw))`,
+    } as const;
+  });
+}
+
 // Place blocks row by row. A wider block wraps to the next available row;
 // when no rectangle remains, the caller starts a new brochure page.
 function placeProductGrid(

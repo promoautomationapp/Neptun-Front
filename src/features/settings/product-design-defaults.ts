@@ -108,8 +108,10 @@ export function productGridStyle(
   const grid = productDesignFor(campaign).grid;
   if (!spacing && grid.mode === "automatic") return {};
   const effective = { ...grid, ...spacing };
+  const columnGap = `${effective.horizontal}cqw`;
   return {
-    columnGap: `${effective.horizontal}cqw`,
+    columnGap,
+    "--brochure-column-gap": columnGap,
     rowGap: `${effective.vertical}cqw`,
     "--brochure-content-gap": `${effective.content}cqw`,
   } as CSSProperties;

@@ -97,7 +97,7 @@
 .cs-brand-actions{display:flex;flex-wrap:wrap;gap:6px}
 .cs-brand-actions .cs-button{font-size:10px;white-space:normal;min-height:32px;padding:5px 8px}
 /* Leave more air between offer groups and make the inch marker proportionate to its image. */
-.brochure-interior .brochure-products{gap:3.2cqw 3.1cqw}
+.brochure-interior .brochure-products{--brochure-column-gap:3.1cqw;gap:3.2cqw var(--brochure-column-gap)}
 .brochure-interior .brochure-product-image{width:91%;max-width:91%;height:94%;max-height:94%}
 .brochure-interior .brochure-product.has-screen-annotation .brochure-product-image{width:81%;max-width:81%;height:82%;max-height:82%}
 .brochure-screen-annotation b{font-size:2.45cqw}

@@ -141,7 +141,7 @@ function featuredPlacement(
   );
 }
 
-export function coverProductPlacement(
+function defaultCoverProductPlacement(
   campaign: Campaign,
   index: number,
   count: number,
@@ -290,6 +290,33 @@ export function coverProductPlacement(
     width: 44,
     height: belowBand ? 36 : count > 2 ? (messageAboveProducts ? 26 : 29) : 40,
   };
+}
+
+export function coverProductPlacements(campaign: Campaign, count: number) {
+  const placements = Array.from({ length: count }, (_, index) =>
+    defaultCoverProductPlacement(campaign, index, count),
+  );
+  if (campaign.centerSingleProductRows !== true) return placements;
+
+  const rowCounts = new Map<number, number>();
+  for (const { y } of placements) rowCounts.set(y, (rowCounts.get(y) ?? 0) + 1);
+  return placements.map((placement) =>
+    rowCounts.get(placement.y) === 1
+      ? { ...placement, x: (100 - placement.width) / 2 }
+      : placement,
+  );
+}
+
+export function coverProductPlacement(
+  campaign: Campaign,
+  index: number,
+  count: number,
+) {
+  return (
+    (campaign.centerSingleProductRows === true
+      ? coverProductPlacements(campaign, count)[index]
+      : undefined) ?? defaultCoverProductPlacement(campaign, index, count)
+  );
 }
 
 /** A saved copy of the automatic frame is not a manually arranged product.

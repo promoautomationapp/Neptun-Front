@@ -943,7 +943,8 @@ html[data-theme="dark"] body .cs-inline-price-editor input[type="number"] {
   inset: 7.3% 2.25% 1.8%;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   row-gap: 5cqw;
-  column-gap: 2.4cqw;
+  --brochure-column-gap: 2.4cqw;
+  column-gap: var(--brochure-column-gap);
 }
 .brochure-interior:is(.layout-tv8, .layout-balanced8).with-footer
   .brochure-products {

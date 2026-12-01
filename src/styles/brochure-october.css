@@ -6,7 +6,8 @@
 }
 .brochure-page.brochure-interior.brochure-october .brochure-products {
   inset: 11.5% 3.6% 8.7%;
-  column-gap: 3cqw;
+  --brochure-column-gap: 3cqw;
+  column-gap: var(--brochure-column-gap);
   row-gap: 6.5cqw;
 }
 .brochure-page.brochure-interior.brochure-october.layout-grid6portrait

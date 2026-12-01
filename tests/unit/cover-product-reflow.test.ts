@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Campaign } from "../../src/domain/models";
 import {
   applyCoverProductPlacement,
+  coverProductPlacement,
   repairCoverProductLayout,
 } from "../../src/features/brochure/coverElements";
 import {
@@ -23,6 +24,18 @@ const campaign = (positioned = false): Campaign => ({
   ],
   coverProductCodes: ["tv", "phone"],
   layout: "classic8",
+});
+
+it("centers a lone monthly cover offer only in newly created brochures", () => {
+  const saved = { ...campaign(), brochureReferenceDesign: "drilonin-shtator" as const };
+  const fresh = { ...saved, centerSingleProductRows: true };
+  const previous = coverProductPlacement(saved, 1, 2);
+  const centered = coverProductPlacement(fresh, 1, 2);
+
+  expect(previous.x).toBe(2.138);
+  expect(centered).toEqual({ ...previous, x: (100 - previous.width) / 2 });
+  expect(coverProductPlacement(fresh, 1, 3)).toEqual(coverProductPlacement(saved, 1, 3));
+  expect(coverProductPlacement(fresh, 2, 3)).toEqual(coverProductPlacement(saved, 2, 3));
 });
 
 it.each([false, true])(
