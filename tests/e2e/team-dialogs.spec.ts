@@ -8,6 +8,7 @@ test("staff forms stay in dialogs with clear brand scope, usable category portal
   const staff = {
     id: "staff",
     email: "staff@example.test",
+    username: "staff-member",
     name: "Team Staff",
     role: "staff",
     status: "active",
@@ -109,11 +110,28 @@ test("staff forms stay in dialogs with clear brand scope, usable category portal
   await invite
     .getByRole("button", { name: "Send invitation", exact: true })
     .click();
+  const inviteUsername = invite.getByRole("textbox", {
+    name: "Username",
+    exact: true,
+  });
+  await expect(inviteUsername).toBeFocused();
+  expect(writes).toHaveLength(0);
+  await inviteUsername.fill("New-Staff");
+  await invite
+    .getByRole("button", { name: "Send invitation", exact: true })
+    .click();
   await expect(invite).toHaveCount(0);
   expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({ username: "new-staff" });
+  await page.getByRole("searchbox", { name: "Find a user" }).fill("new-staff");
   await expect(
     page.getByText("new@example.test", { exact: true }),
   ).toBeVisible();
+  await expect(page.getByText("@new-staff", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("staff@example.test", { exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Find a user" }).clear();
   const staffRow = page
     .getByRole("row")
     .filter({ hasText: "staff@example.test" })
@@ -123,6 +141,12 @@ test("staff forms stay in dialogs with clear brand scope, usable category portal
   await expect(
     edit.getByRole("textbox", { name: "Full name", exact: true }),
   ).toHaveValue("Team Staff");
+  const editUsername = edit.getByRole("textbox", {
+    name: "Username",
+    exact: true,
+  });
+  await expect(editUsername).toHaveValue("staff-member");
+  await editUsername.fill("Team_Staff");
   await edit.getByRole("combobox", { name: "User role", exact: true }).click();
   await page.getByRole("option", { name: "PM", exact: true }).click();
   await edit.getByText("Workspace access", { exact: true }).click();
@@ -166,6 +190,7 @@ test("staff forms stay in dialogs with clear brand scope, usable category portal
   await edit.getByRole("button", { name: "Save user", exact: true }).click();
   await expect(edit).toHaveCount(0);
   expect(writes).toHaveLength(2);
+  expect(writes[1]).toMatchObject({ username: "team_staff" });
   expect(
     (writes[1] as { access: { catalogCategoryPaths: string[] } }).access
       .catalogCategoryPaths,
@@ -181,6 +206,9 @@ test("staff forms stay in dialogs with clear brand scope, usable category portal
   await expect(
     sq.getByRole("textbox", { name: "Emri i plotë", exact: true }),
   ).toHaveValue("Team Staff");
+  await expect(
+    sq.getByRole("textbox", { name: "Emri i përdoruesit", exact: true }),
+  ).toHaveValue("team_staff");
   await expect(
     sq.getByRole("button", { name: "Ruaj përdoruesin", exact: true }),
   ).toBeVisible();

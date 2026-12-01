@@ -20,7 +20,7 @@ export function SignIn({
   connectionError?: string;
 }) {
   useAuthLanguage();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -85,8 +85,8 @@ export function SignIn({
                 setBusy(true);
                 setError("");
                 const action = recovery
-                  ? forgotPassword(email).then(() => setSent(true))
-                  : login(email, password).then((result) => {
+                  ? forgotPassword(identifier.trim()).then(() => setSent(true))
+                  : login(identifier, password).then((result) => {
                       setPassword("");
                       onSignIn(result.user);
                     });
@@ -98,15 +98,18 @@ export function SignIn({
               }}
             >
               <label>
-                {t("Email")}
+                {t(recovery ? "Email" : "Username or email")}
                 <input
-                  type="email"
-                  autoComplete="username"
+                  type={recovery ? "email" : "text"}
+                  autoComplete={recovery ? "email" : "username"}
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
+                  maxLength={254}
                   disabled={busy}
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@neptun-ks.com"
+                  value={identifier}
+                  onChange={(event) => setIdentifier(event.target.value)}
+                  placeholder={recovery ? "you@neptun-ks.com" : undefined}
                 />
               </label>
               {!recovery && (
@@ -147,6 +150,7 @@ export function SignIn({
             type="button"
             disabled={busy}
             onClick={() => {
+              if (!recovery && !identifier.includes("@")) setIdentifier("");
               setRecovery((value) => !value);
               setSent(false);
               setError("");

@@ -4320,7 +4320,7 @@ export default function App({
   const [authReady, setAuthReady] = useState(Boolean(initialUser));
   const [authConfigured, setAuthConfigured] = useState(true);
   const [authError, setAuthError] = useState("");
-  const [loginEmail, setLoginEmail] = useState("");
+  const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
   const [settings, setSettings] = useState<Settings>(() =>
@@ -5991,7 +5991,7 @@ export default function App({
                 setLoginBusy(true);
                 setAuthError("");
                 try {
-                  const result = await login(loginEmail, loginPassword);
+                  const result = await login(loginIdentifier, loginPassword);
                   setUser(result.user);
                   onAuthChange?.(result.user);
                   setLoginPassword("");
@@ -6003,14 +6003,16 @@ export default function App({
               }}
             >
               <label>
-                {t("Email")}
+                {t("Username or email")}
                 <input
-                  type="email"
+                  type="text"
                   autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
-                  value={loginEmail}
-                  onChange={(event) => setLoginEmail(event.target.value)}
-                  placeholder="staff@neptun-ks.com"
+                  maxLength={254}
+                  value={loginIdentifier}
+                  onChange={(event) => setLoginIdentifier(event.target.value)}
                 />
               </label>
               <label>

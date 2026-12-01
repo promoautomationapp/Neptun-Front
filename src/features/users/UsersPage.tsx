@@ -57,6 +57,46 @@ function lastSeen(value?: string | null) {
       });
 }
 
+function UsernameField({
+  value,
+  onChange,
+  disabled,
+  required,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+  required: boolean;
+}) {
+  const helpId = useId();
+  return (
+    <div>
+      <label>
+        {t("Username")}
+        <input
+          type="text"
+          value={value}
+          onChange={(event) => onChange(event.target.value.trim())}
+          disabled={disabled}
+          required={required}
+          minLength={3}
+          maxLength={32}
+          pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-describedby={helpId}
+        />
+      </label>
+      <small id={helpId} className="na-field-help">
+        {t(
+          "Use 3–32 letters, numbers, dots, underscores, or hyphens. Start with a letter or number.",
+        )}
+      </small>
+    </div>
+  );
+}
+
 export function UsersPage({
   currentUser,
   onMembersChanged,
@@ -76,12 +116,14 @@ export function UsersPage({
   const [inviting, setInviting] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
+  const [inviteUsername, setInviteUsername] = useState("");
   const [inviteRole, setInviteRole] = useState<EditableRole>("staff");
   const [inviteAccess, setInviteAccess] = useState<WorkspaceAccess>(
     defaultWorkspaceAccess,
   );
   const [editing, setEditing] = useState<ManagedUser | null>(null);
   const [editName, setEditName] = useState("");
+  const [editUsername, setEditUsername] = useState("");
   const [editRole, setEditRole] = useState<EditableRole>("staff");
   const [editAccess, setEditAccess] = useState<WorkspaceAccess>(
     defaultWorkspaceAccess,
@@ -121,7 +163,7 @@ export function UsersPage({
       users.filter(
         (user) =>
           (!query ||
-            (user.name + " " + user.email)
+            `${user.name} ${user.email} ${user.username ?? ""}`
               .toLowerCase()
               .includes(query.toLowerCase())) &&
           (role === "all" || user.role === role) &&
@@ -262,7 +304,7 @@ export function UsersPage({
           )}
           <p className="na-member-dialog-description">
             {t(
-              "Choose their role and enter a working email address. They receive an invitation, choose their own password, then verify the code sent to that address to activate access. Existing users do not repeat this process.",
+              "Choose a username and role, then enter their work email. They will receive an invitation to set a password and verify their email.",
             )}
           </p>
           <form
@@ -277,6 +319,7 @@ export function UsersPage({
                   inviteUser({
                     email: inviteEmail.trim(),
                     name: inviteName.trim(),
+                    username: inviteUsername.toLowerCase(),
                     role: inviteRole,
                     access:
                       inviteRole === "admin"
@@ -288,6 +331,7 @@ export function UsersPage({
                   setInviting(false);
                   setInviteEmail("");
                   setInviteName("");
+                  setInviteUsername("");
                   setInviteRole("staff");
                   setInviteAccess(defaultWorkspaceAccess());
                 },
@@ -317,6 +361,12 @@ export function UsersPage({
                 autoComplete="email"
               />
             </label>
+            <UsernameField
+              value={inviteUsername}
+              onChange={setInviteUsername}
+              disabled={!!busy}
+              required
+            />
             <label>
               {t("Role")}
               <SearchableSelect
@@ -392,11 +442,13 @@ export function UsersPage({
               event.preventDefault();
               if (!editing) return;
               if (workspaceAccessError(editAccess)) return;
+              const username = editUsername.toLowerCase();
               void perform(
                 editing.id,
                 () =>
                   updateUser(editing.id, {
                     name: editName.trim(),
+                    ...(username && username !== editing.username ? { username } : {}),
                     access:
                       editRole === "admin"
                         ? defaultWorkspaceAccess()
@@ -422,6 +474,12 @@ export function UsersPage({
                 onChange={(event) => setEditName(event.target.value)}
               />
             </label>
+            <UsernameField
+              value={editUsername}
+              onChange={setEditUsername}
+              disabled={!!busy}
+              required={Boolean(editing.username)}
+            />
             <label>
               {t("Role")}
               <SearchableSelect
@@ -486,7 +544,7 @@ export function UsersPage({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("Name or email")}
+              placeholder={t("Name, username, or email")}
             />
           </label>
           <label>
@@ -561,6 +619,7 @@ export function UsersPage({
                         )}
                       </strong>
                       <span>{user.email}</span>
+                      {user.username && <small>@{user.username}</small>}
                       {user.isSupport && (
                         <small>
                           {t("Support account · here to help your team")}
@@ -608,6 +667,7 @@ export function UsersPage({
                               setError("");
                               setEditing(user);
                               setEditName(user.name);
+                              setEditUsername(user.username || "");
                               setEditRole(user.role as EditableRole);
                               setEditAccess(effectiveWorkspaceAccess(user));
                               setInviting(false);

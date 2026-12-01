@@ -6,6 +6,11 @@ import { setCampaignSaveOwner } from "../brochure/campaignDraftRecovery";
 export const userSchema = z.object({
   id: z.string(),
   email: z.email(),
+  username: z
+    .string()
+    .nullable()
+    .transform((value) => value ?? undefined)
+    .optional(),
   name: z.string().default(""),
   role: z.enum(["staff", "pm", "admin", "superadmin"]),
   organizationId: z.uuid(),
@@ -25,13 +30,16 @@ export const getSession = async (signal?: AbortSignal) => {
   setCampaignSaveOwner(result.user);
   return result;
 };
-export const login = async (email: string, password: string) => {
+export const login = async (identifier: string, password: string) => {
+  const account = identifier.trim();
   const result = await request(
     "/api/team/login",
     z.object({ user: userSchema }),
     {
       method: "POST",
-      body: { email, password },
+      body: account.includes("@")
+        ? { email: account, password }
+        : { identifier: account, password },
     },
   );
   setCampaignSaveOwner(result.user);

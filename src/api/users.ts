@@ -8,6 +8,7 @@ import {
 export const managedUserSchema = z.object({
   id: z.string(),
   email: z.email(),
+  username: z.string().nullish(),
   name: z.string(),
   role: z.enum(["staff", "pm", "admin", "superadmin"]),
   status: z.enum(["active", "invited", "disabled"]),
@@ -32,6 +33,7 @@ export const listUsers = (signal?: AbortSignal) =>
   );
 export const inviteUser = (input: {
   email: string;
+  username: string;
   name: string;
   role: EditableRole;
   access?: WorkspaceAccess | null;
@@ -44,6 +46,7 @@ export const updateUser = (
   id: string,
   input: {
     name?: string;
+    username?: string;
     role?: EditableRole;
     status?: "active" | "disabled";
     access?: WorkspaceAccess | null;
@@ -63,6 +66,7 @@ export const resendInvitation = (id: string) =>
 export const accountTokenSchema = z.object({
   purpose: z.enum(["invite", "password-reset"]),
   email: z.email(),
+  username: z.string().nullish(),
   name: z.string(),
   expiresAt: z.string(),
   codeSent: z.boolean(),

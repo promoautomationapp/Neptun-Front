@@ -26,7 +26,11 @@ export const getMembers = async () =>
           z.object({
             id: z.string().optional(),
             name: z.string().optional(),
-            username: z.string().optional(),
+            username: z
+              .string()
+              .nullable()
+              .transform((value) => value ?? undefined)
+              .optional(),
             email: z.string(),
             role: z.enum(["pm", "staff", "admin", "superadmin"]),
           }),

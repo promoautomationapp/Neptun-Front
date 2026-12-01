@@ -2,6 +2,7 @@ import { ApiError } from "../../api/client";
 
 const publicMessages = new Set([
   "Incorrect email or password.",
+  "Incorrect username, email, or password.",
   "Your current password is incorrect.",
   "Choose a password different from your current password.",
   "Your password changed in another session. Sign in again.",

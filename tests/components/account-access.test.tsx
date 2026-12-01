@@ -13,6 +13,7 @@ const token = "a-secure-single-use-token";
 const account = {
   purpose: "invite",
   email: "staff@example.test",
+  username: "neptun.staff",
   name: "Test Staff",
   expiresAt: "2026-10-14T12:00:00Z",
   codeSent: false,
@@ -50,6 +51,7 @@ describe("invitation-only account access", () => {
     const completed = vi.fn();
     const view = render(<AccountAccess token={token} onComplete={completed} />);
     await view.findByRole("heading", { name: "Join your team" });
+    expect(view.getByText("Username neptun.staff")).toBeTruthy();
     await view.findByLabelText("New password");
     fireEvent.change(view.getByLabelText("New password"), {
       target: { value: "A long test phrase!" },

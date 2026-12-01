@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
 import { SignIn } from "../../src/features/auth/SignIn";
@@ -48,7 +48,7 @@ it("keeps typed credentials after a failed sign-in and lets the user retry witho
   vi.stubGlobal("fetch", api);
   const signedIn = vi.fn();
   const view = render(<SignIn onSignIn={signedIn} />);
-  fireEvent.change(view.getByLabelText("Email"), {
+  fireEvent.change(view.getByLabelText("Username or email"), {
     target: { value: "staff@example.test" },
   });
   fireEvent.change(view.getByLabelText("Password"), {
@@ -58,16 +58,54 @@ it("keeps typed credentials after a failed sign-in and lets the user retry witho
   await view.findByText(
     "We couldn’t connect to Neptun. Check your connection and try again.",
   );
-  expect((view.getByLabelText("Email") as HTMLInputElement).value).toBe(
-    "staff@example.test",
-  );
+  expect(
+    (view.getByLabelText("Username or email") as HTMLInputElement).value,
+  ).toBe("staff@example.test");
   expect((view.getByLabelText("Password") as HTMLInputElement).value).toBe(
     "Typed password",
   );
   fireEvent.click(view.getByRole("button", { name: "Sign in to studio →" }));
   await view.findByText("Incorrect email or password.");
   expect(api).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(String(api.mock.calls[1]?.[1]?.body))).toEqual({
+    email: "staff@example.test",
+    password: "Typed password",
+  });
   expect(signedIn).not.toHaveBeenCalled();
+});
+
+it("signs in with a username in the localized login form", async () => {
+  setLanguage("sq");
+  const user = {
+    id: "staff",
+    username: "neptun.staff",
+    email: "staff@example.test",
+    name: "Team Staff",
+    role: "staff",
+    organizationId: "a3231035-7591-4672-92e1-6309699cdc6f",
+    permissions: "editor",
+    mustChangePassword: false,
+  };
+  const api = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    new Response(JSON.stringify({ user })),
+  );
+  vi.stubGlobal("fetch", api);
+  const signedIn = vi.fn();
+  const view = render(<SignIn onSignIn={signedIn} />);
+  const identifier = view.getByLabelText("Emri i përdoruesit ose emaili");
+  expect(identifier.getAttribute("type")).toBe("text");
+  fireEvent.change(identifier, { target: { value: " Neptun.Staff " } });
+  fireEvent.change(view.getByLabelText("Fjalëkalimi"), {
+    target: { value: "Typed password" },
+  });
+  fireEvent.submit(view.container.querySelector("form")!);
+  await waitFor(() =>
+    expect(signedIn).toHaveBeenCalledWith(expect.objectContaining(user)),
+  );
+  expect(JSON.parse(String(api.mock.calls[0]?.[1]?.body))).toEqual({
+    identifier: "Neptun.Staff",
+    password: "Typed password",
+  });
 });
 
 it("maps transport, service and throttling errors without exposing internal backend messages", () => {

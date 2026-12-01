@@ -346,8 +346,8 @@ const translations: Record<string, string> = {
   "Choose a branch…": "Zgjidhni një degë…",
   "Choose at least one category branch, or allow all categories.":
     "Zgjidhni të paktën një degë kategorie ose lejoni të gjitha kategoritë.",
-  "Choose their role and enter a working email address. They receive an invitation, choose their own password, then verify the code sent to that address to activate access. Existing users do not repeat this process.":
-    "Zgjidhni rolin dhe shkruani një adresë aktive emaili. Personi merr ftesën, zgjedh fjalëkalimin e vet dhe verifikon kodin e dërguar në atë adresë për të aktivizuar qasjen. Përdoruesit ekzistues nuk e përsërisin këtë proces.",
+  "Choose a username and role, then enter their work email. They will receive an invitation to set a password and verify their email.":
+    "Zgjidhni emrin e përdoruesit dhe rolin, pastaj shkruani emailin e punës. Personi do të marrë një ftesë për të caktuar fjalëkalimin dhe për të verifikuar emailin.",
   "Choose up to": "Zgjidhni deri në",
   "Choose what this colleague can use in the workspace.":
     "Zgjidhni çfarë mund të përdorë ky koleg në hapësirën e punës.",
@@ -378,7 +378,7 @@ const translations: Record<string, string> = {
   "Manage users, settings, and all campaigns.":
     "Menaxho përdoruesit, cilësimet dhe të gjitha fushatat.",
   "Manage your team": "Menaxhoni ekipin tuaj",
-  "Name or email": "Emri ose emaili",
+  "Name, username, or email": "Emri, emri i përdoruesit ose emaili",
   "New invitations are unavailable until email delivery is connected. Existing accounts can still sign in with their current passwords; they do not need another email verification.":
     "Ftesat e reja nuk janë të disponueshme derisa të lidhet dërgimi i emailit. Llogaritë ekzistuese mund të hyjnë me fjalëkalimet aktuale; nuk kanë nevojë për një verifikim tjetër të emailit.",
   "No category branches are available yet. You can allow all categories or turn off catalog access.":
@@ -427,6 +427,12 @@ const translations: Record<string, string> = {
   "User access restored.": "Qasja e përdoruesit u rikthye.",
   "User role": "Roli i përdoruesit",
   "User updated.": "Përdoruesi u përditësua.",
+  Username: "Emri i përdoruesit",
+  "Username or email": "Emri i përdoruesit ose emaili",
+  "This username is already taken. Choose a different username.":
+    "Ky emër përdoruesi është zënë. Zgjidhni një emër tjetër përdoruesi.",
+  "Use 3–32 letters, numbers, dots, underscores, or hyphens. Start with a letter or number.":
+    "Përdorni 3–32 shkronja, shifra, pika, nënvija ose vija ndarëse. Filloni me një shkronjë ose shifër.",
   "Usual access for this role": "Qasja e zakonshme për këtë rol",
   "View product catalog": "Shiko katalogun e produkteve",
   "View social posts": "Shiko postimet sociale",
@@ -495,6 +501,8 @@ const translations: Record<string, string> = {
   "Could not complete this request. Please try again.":
     "Kërkesa nuk u përfundua. Provoni përsëri.",
   "Incorrect email or password.": "Emaili ose fjalëkalimi është i pasaktë.",
+  "Incorrect username, email, or password.":
+    "Emri i përdoruesit, emaili ose fjalëkalimi është i pasaktë.",
   "Your current password is incorrect.": "Fjalëkalimi aktual është i pasaktë.",
   "Choose a password different from your current password.":
     "Zgjidhni një fjalëkalim të ndryshëm nga ai aktual.",

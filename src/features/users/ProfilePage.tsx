@@ -2,6 +2,7 @@ import { PasswordChange } from "../auth/PasswordChange";
 import { AppearanceSettings } from "../appearance/Appearance";
 import { roleLabel } from "../auth/auth.api";
 import type { User } from "../auth/auth.api";
+import { t } from "../brochure/i18n";
 import "../../styles/account-management.css";
 
 export function ProfilePage({
@@ -25,12 +26,14 @@ export function ProfilePage({
         <section className="na-edit-card">
           <h2>Account details</h2>
           <dl className="na-account-details">
-            <dt>Name</dt>
+            <dt>{t("Name")}</dt>
             <dd>{user.name || "—"}</dd>
-            <dt>Email</dt>
+            <dt>{t("Email")}</dt>
             <dd>{user.email}</dd>
-            <dt>Role</dt>
-            <dd>{roleLabel(user.role)}</dd>
+            <dt>{t("Username")}</dt>
+            <dd>{user.username || "—"}</dd>
+            <dt>{t("Role")}</dt>
+            <dd>{t(roleLabel(user.role))}</dd>
           </dl>
           <p>Contact your admin to update your account details or role.</p>
           {user.isSupport && (

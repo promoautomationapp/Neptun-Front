@@ -178,6 +178,9 @@ export function AccountAccess({
           <div className="na-account-identity">
             <strong>{account.name || t("Your account")}</strong>
             <span>{account.email}</span>
+            {invitation && account.username && (
+              <span>{t("Username")} {account.username}</span>
+            )}
           </div>
           {notice && (
             <p className="na-alert success" role="status">
