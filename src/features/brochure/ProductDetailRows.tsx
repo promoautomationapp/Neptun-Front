@@ -363,10 +363,36 @@ export function ProductDetailRows({
                     onChange={(event) => {
                       const next = [...rows];
                       next[index] = [key, event.target.value];
-                      save(next, {}, key);
+                      save(next, editedPlacement?.textCase ? {
+                        detailBlockPlacements: {
+                          ...rememberedVisibility(),
+                          [editedPlacementKey || key]: { ...editedPlacement, textCase: undefined },
+                        },
+                      } : {}, key);
                     }}
                   />
                 </label>
+                <div className="cs-detail-row-case-buttons" role="group" aria-label={t("Text case")}>
+                  {([
+                    ["uppercase", "Uppercase"],
+                    ["lowercase", "Lowercase"],
+                    ["original", "As written"],
+                  ] as const).map(([textCase, label]) => (
+                    <button
+                      key={textCase}
+                      type="button"
+                      aria-pressed={editedPlacement?.textCase === textCase}
+                      onClick={() =>
+                        onChange("detailBlockPlacements", {
+                          ...product.detailBlockPlacements,
+                          [editedPlacementKey || key]: { ...editedPlacement, textCase },
+                        })
+                      }
+                    >
+                      {t(label)}
+                    </button>
+                  ))}
+                </div>
                 <label className="cs-detail-row-style">
                   <span>{t("Block appearance")}</span>
                   <SearchableSelect

@@ -181,7 +181,8 @@ import { detailCountLabel, detailPlainText, manuallyEditedDetail, savedDetailEnt
 import { excelDetailCell } from "./excelDetailText";
 import { isScalarDetail } from "./detailTypography";
 import { hasApplePhotos } from "./productTypes";
-import { DetailContent, FittedDetailValue } from "./DetailContent";
+import { DetailContent, DetailText, FittedDetailValue } from "./DetailContent";
+import { formatDetailTextCase } from "./detailTextCase";
 import { ProductDetailBlock } from "./ProductDetailBlock";
 import {
   defaultProductDetailPlacement,
@@ -1787,6 +1788,10 @@ function StandardProductCard({
   const nameAtTop =
     brandHeaderAtTop && isAppleProduct(product) && !contentPlacement.details;
   const printedName = brochureProductName(product);
+  const preserveAppleName = campaign.uppercaseFirstFilledDetail && isAppleProduct(product);
+  const displayName = preserveAppleName
+    ? formatDetailTextCase(printedName, "original")
+    : printedName;
   const printedCode = product.brochureCode?.trim() ?? "";
   const showCode =
     printedCode.trim() !== "" &&
@@ -2164,7 +2169,7 @@ function StandardProductCard({
           changeProduct ? () => changeProduct("hideWarranty", true) : undefined
         }
       >
-        {warranty.count} {warranty.unit} GARANCION
+        <DetailText>{`${warranty.count} ${warranty.unit} GARANCION`}</DetailText>
       </ProductDetailBlock>
     ) : null;
   const appleReseller = appleBranding === "offer" && (
@@ -2269,14 +2274,15 @@ function StandardProductCard({
         <span
           className="brochure-product-top-name"
           data-product-name="true"
+          data-preserve-product-case={preserveAppleName || undefined}
           {...rotate("name", `${t("Product name")} · ${product.name}`)}
           {...inlineText(
-            printedName,
+            displayName,
             t("Product name"),
             changeProduct ? (value) => changeProduct("name", value) : undefined,
           )}
         >
-          {printedName}
+          {displayName}
         </span>
       )}
       {nameAtTop && warrantyLine}
@@ -2704,16 +2710,17 @@ function StandardProductCard({
           {!nameAtTop && (
             <span
               data-product-name="true"
+              data-preserve-product-case={preserveAppleName || undefined}
               {...rotate("name", `${t("Product name")} · ${product.name}`)}
               {...inlineText(
-                printedName,
+                displayName,
                 t("Product name"),
                 changeProduct
                   ? (value) => changeProduct("name", value)
                   : undefined,
               )}
             >
-              {printedName}
+              {displayName}
             </span>
           )}
           {!nameAtTop && warrantyLine}
@@ -2805,6 +2812,9 @@ function StandardProductCard({
                 key={key}
                 product={product}
                 detailKey={key}
+                respectDetailCase={campaign.uppercaseFirstFilledDetail}
+                uppercaseWhenFilled={campaign.uppercaseFirstFilledDetail && index === 0 &&
+                  !manuallyEditedDetail(product, key, value)}
                 style={blackFridayDetailStyle(
                   sourceFrame,
                   blackFridayDetail(sourceFrame, index),
@@ -2969,9 +2979,9 @@ function StandardProductCard({
                 />
                 <small>
                   <span className="brochure-warranty-unit">
-                    {warranty.unit}
+                    <DetailText>{warranty.unit}</DetailText>
                   </span>
-                  <span className="brochure-warranty-label">GARANCION</span>
+                  <span className="brochure-warranty-label"><DetailText>GARANCION</DetailText></span>
                 </small>
               </ProductDetailBlock>
             ) : null,

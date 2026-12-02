@@ -117,9 +117,13 @@ function displayedRowsChanges(
         return value === undefined ? [] : [[nextKeys[index]!, value]];
       }),
     ]);
+  const detailBlockPlacements = remap(product.detailBlockPlacements);
+  const editedKey = editedIndex === undefined ? undefined : nextKeys[editedIndex];
+  if (editedKey && detailBlockPlacements[editedKey]?.textCase)
+    detailBlockPlacements[editedKey] = { ...detailBlockPlacements[editedKey], textCase: undefined };
   return {
     brochureDetails,
-    detailBlockPlacements: remap(product.detailBlockPlacements),
+    detailBlockPlacements,
     detailBlockStyles: remap(product.detailBlockStyles),
   };
 }

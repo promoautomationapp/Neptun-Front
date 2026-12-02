@@ -1,4 +1,8 @@
 const translations: Record<string, string> = {
+  "Text case": "Shkronjat e tekstit",
+  "Uppercase": "Shkronja të mëdha",
+  "Lowercase": "Shkronja të vogla",
+  "As written": "Siç është shkruar",
   "Move and resize products": "Lëviz dhe ndrysho madhësinë e produkteve",
   "Product layout": "Pozicioni i produkteve",
   "Cover product layout": "Renditja e produkteve në kopertinë",

@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import type { Product } from "../../domain/models";
 import { t } from "./i18n";
 import { DetailFontScale } from "./DetailContent";
+import { DetailTextCaseContext } from "./detailTextCase";
 import { useBrochureRotation } from "./brochureRotation";
 import {
   detailBlockPlacement,
@@ -50,6 +51,8 @@ export interface ProductDetailBlockProps extends Omit<
   onEdit?: (key: string | number) => void;
   onSaveText?: (text: string) => void;
   editText?: string;
+  respectDetailCase?: boolean;
+  uppercaseWhenFilled?: boolean;
 }
 
 export function ProductDetailBlock({
@@ -62,6 +65,8 @@ export function ProductDetailBlock({
   onEdit,
   onSaveText,
   editText = "",
+  respectDetailCase,
+  uppercaseWhenFilled,
   style,
   ...spanProps
 }: ProductDetailBlockProps) {
@@ -80,6 +85,9 @@ export function ProductDetailBlock({
   const defaultFilled = className.split(/\s+/).includes("detail-filled");
   const filled =
     detailStyle === "filled" || (detailStyle !== "outline" && defaultFilled);
+  const textCase = saved?.textCase ?? (
+    uppercaseWhenFilled && filled ? "uppercase" : respectDetailCase ? "original" : undefined
+  );
   const visualClassName = className
     .split(/\s+/)
     .filter((name) => name !== "detail-filled")
@@ -424,6 +432,7 @@ export function ProductDetailBlock({
         ...detailBlockStyle(placement),
       })}
       data-detail-key={String(detailKey)}
+      data-detail-text-case={textCase}
       tabIndex={editable ? (tabIndex ?? 0) : tabIndex}
       role={editable ? "group" : blockProps.role}
       aria-label={editable ? label : blockProps["aria-label"]}
@@ -515,7 +524,9 @@ export function ProductDetailBlock({
       onLostPointerCapture={onChange ? cancel : undefined}
     >
       <DetailFontScale.Provider value={saved?.fontScale ?? 1}>
-        {children}
+        <DetailTextCaseContext.Provider value={{ textCase, brand: product.brand }}>
+          {children}
+        </DetailTextCaseContext.Provider>
       </DetailFontScale.Provider>
       {editable &&
         selected &&

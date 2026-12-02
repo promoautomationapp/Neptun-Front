@@ -268,11 +268,12 @@
   background: var(--np-bg, #eaf4fa);
   border-color: var(--np-primary, #1b638e);
 }
-.cs-detail-row-reorder-buttons {
+:is(.cs-detail-row-reorder-buttons, .cs-detail-row-case-buttons) {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
-.cs-detail-row-reorder-buttons > button {
+:is(.cs-detail-row-reorder-buttons, .cs-detail-row-case-buttons) > button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -285,6 +286,10 @@
   font: inherit;
   font-size: 11px;
   cursor: pointer;
+}
+.cs-detail-row-case-buttons > button[aria-pressed="true"] {
+  background: var(--np-bg, #eaf4fa);
+  border-color: var(--np-primary, #1b638e);
 }
 .cs-detail-row-reorder-buttons > button:disabled {
   opacity: 0.4;

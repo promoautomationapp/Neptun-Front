@@ -9,12 +9,29 @@ import { detailEnergyClasses } from "./conditionerDetails";
 import { detailCountLabel, normalizedDetail } from "./detailFacts";
 import { albanianBrochureText } from "./brochureCopy";
 import { excelDetailCell } from "./excelDetailText";
+import { DetailTextCaseContext, formatDetailTextCase } from "./detailTextCase";
 import {
   isIphoneIosDetail,
   iphoneIosDetailText,
 } from "./optionalProductDetails";
 
 export const DetailFontScale = React.createContext(1);
+
+export function DetailText({ children }: { children: string }) {
+  const { textCase, brand } = React.useContext(DetailTextCaseContext);
+  return formatDetailTextCase(children, textCase, brand);
+}
+
+function formatDetailNode(
+  node: React.ReactNode,
+  format: (text: string) => string,
+): React.ReactNode {
+  if (typeof node === "string") return format(node);
+  if (Array.isArray(node)) return node.map((child) => formatDetailNode(child, format));
+  if (React.isValidElement<{ children?: React.ReactNode }>(node) && node.props.children != null)
+    return React.cloneElement(node, undefined, formatDetailNode(node.props.children, format));
+  return node;
+}
 
 type DetailReference = "blue" | "red" | "legacy";
 
@@ -41,6 +58,8 @@ export function FittedDetailValue({
 }: FittedDetailValueProps) {
   const ref = React.useRef<HTMLElement>(null);
   const fontScale = React.useContext(DetailFontScale);
+  const { textCase, brand } = React.useContext(DetailTextCaseContext);
+  const copy = typeof text === "string" ? albanianBrochureText(text) : text;
   React.useLayoutEffect(() => {
     const value = ref.current;
     const block = value?.parentElement;
@@ -113,10 +132,10 @@ export function FittedDetailValue({
       disposed = true;
       observer?.disconnect();
     };
-  }, [text, className, fitKey, fontScale]);
+  }, [text, className, fitKey, fontScale, textCase, brand]);
   return (
     <b ref={ref} className={`detail-fitted-value ${className}`}>
-      {typeof text === "string" ? albanianBrochureText(text) : text}
+      {textCase ? formatDetailNode(copy, (value) => formatDetailTextCase(value, textCase, brand)) : copy}
     </b>
   );
 }
@@ -314,13 +333,13 @@ export function DetailContent({
             }
             fitKey={reference}
           />
-          <small>{text}</small>
+          <small><DetailText>{text}</DetailText></small>
         </>
       );
     if (/qarkullim|air\s*flow|airflow/i.test(label))
       return (
         <>
-          <small className="detail-strip-label">QARKULLIMI I AJRIT:</small>
+          <small className="detail-strip-label"><DetailText>QARKULLIMI I AJRIT:</DetailText></small>
           <FittedDetailValue
             className="detail-airflow detail-copy"
             text={text}
@@ -336,7 +355,7 @@ export function DetailContent({
   )
     return (
       <>
-        <small className="detail-strip-label">{label}</small>
+        <small className="detail-strip-label"><DetailText>{label}</DetailText></small>
         <FittedDetailValue
           className="detail-copy"
           text={text}
@@ -352,7 +371,7 @@ export function DetailContent({
     return (
       <>
         {detail.label && (
-          <small className="detail-strip-label">{detail.label}</small>
+          <small className="detail-strip-label"><DetailText>{detail.label}</DetailText></small>
         )}
         {detail.separator}
         <FittedDetailValue
@@ -368,7 +387,7 @@ export function DetailContent({
   return (
     <>
       <FittedDetailValue text={conditioner ? colorConditionerReading(displayedText) : displayedText} />
-      {!imported && <small>{label}</small>}
+      {!imported && <small><DetailText>{label}</DetailText></small>}
     </>
   );
 }

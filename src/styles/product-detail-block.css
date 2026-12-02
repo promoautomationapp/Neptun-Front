@@ -203,6 +203,11 @@
 .product-detail-block > :is(.detail-fitted-value, small) {
   max-width: var(--detail-safe-width, 100%) !important;
 }
+.product-detail-block[data-detail-text-case] > :is(.detail-fitted-value, small),
+.brochure-product [data-preserve-product-case],
+.brochure-warranty-line[data-detail-text-case] {
+  text-transform: none !important;
+}
 .product-detail-block .detail-heating-reading {
   color: #ff9b9b;
   font: inherit;

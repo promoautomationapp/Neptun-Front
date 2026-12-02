@@ -3,6 +3,7 @@ import type { Box } from "../../domain/models";
 import type { BlackFridayFrame } from "./blackFridayDesign";
 import { textFontCss } from "./textFonts";
 import { albanianBrochureText } from "./brochureCopy";
+import { DetailTextCaseContext, formatDetailTextCase } from "./detailTextCase";
 
 export interface SourceDetail extends Box {
   id: string;
@@ -71,6 +72,8 @@ export function BlackFridayDetailContent({
   detail: SourceDetail;
   text: string;
 }) {
+  const { textCase, brand } = React.useContext(DetailTextCaseContext);
+  const format = (value: string) => formatDetailTextCase(albanianBrochureText(sourceText(value)), textCase, brand);
   return (
     <span
       className="bf-source-detail-value"
@@ -78,7 +81,7 @@ export function BlackFridayDetailContent({
         fontFamily: textFontCss(detail.fontFamily),
         fontSize: `${(detail.pointSize / 841.88976) * 100}cqw`,
         fontWeight: detail.fontWeight,
-        textTransform: detail.uppercase ? "uppercase" : "none",
+        textTransform: detail.uppercase && !textCase ? "uppercase" : "none",
       }}
     >
       {detail.imageUrl && <img src={detail.imageUrl} alt="" />}
@@ -97,10 +100,10 @@ export function BlackFridayDetailContent({
                 fontSize: `${detail.fontSize ? run.fontSize / detail.fontSize : 1}em`,
               }}
             >
-              {albanianBrochureText(sourceText(run.text))}
+              {format(run.text)}
             </em>
           ))
-        : albanianBrochureText(sourceText(text))}
+        : format(text)}
     </span>
   );
 }

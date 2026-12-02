@@ -6087,6 +6087,7 @@ export default function App({
     if (item.disabledAt) return;
     const copy = structuredClone(item);
     copy.id = crypto.randomUUID();
+    copy.uppercaseFirstFilledDetail = true;
     copy.status = "in_progress";
     copy.reviewComments = [];
     copy.reviewHistory = [];

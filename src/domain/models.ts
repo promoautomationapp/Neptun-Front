@@ -10,6 +10,7 @@ import type {
 } from "../features/settings/settings.schema";
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+export type DetailTextCase = "original" | "uppercase" | "lowercase";
 export interface PageDecorationDefaults {
   showHeader?: boolean;
   showOnlineLogo?: boolean;
@@ -106,6 +107,7 @@ export interface PageAppearance {
 }
 export interface Campaign {
   pageAppearances?: Record<string, PageAppearance>;
+  uppercaseFirstFilledDetail?: boolean;
   updatedBy?: string;
   brochurePresetId?: string;
   brochureElementRotations?: Record<string, number>;
@@ -447,7 +449,10 @@ export interface Product {
   setSourceRows?: number[];
   /** Optional left/right/bottom choice; older snapshots may retain an open string. */
   detailPlacement?: string;
-  detailBlockPlacements?: Record<string, Placement & { fontScale?: number }>;
+  detailBlockPlacements?: Record<
+    string,
+    Placement & { fontScale?: number; textCase?: DetailTextCase }
+  >;
   detailBlockStyles?: Record<
     string,
     DetailStyle | "filled" | "outline" | "auto"
