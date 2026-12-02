@@ -175,6 +175,8 @@ function defaultCoverProductPlacement(
   const band = isOctoberBrochure(campaign) || campaign.showCoverBand === true;
   const featuredCollection = !band && isFeaturedProductCollection(campaign);
   const mode = resolvedCoverProductLayout(campaign, count);
+  if (mode === "bottom-row")
+    return gridPlacement({ x: 4, y: 54, width: 92, height: 37 }, index, count, count);
   const belowBand = campaign.showCoverBand === true;
   const messageAboveProducts = !belowBand && coverMessageVisible(campaign);
   const selectedCode = !belowBand && campaign.coverBannerProductCode;

@@ -1,6 +1,10 @@
 const translations: Record<string, string> = {
   "Move and resize products": "Lëviz dhe ndrysho madhësinë e produkteve",
   "Product layout": "Pozicioni i produkteve",
+  "Cover product layout": "Renditja e produkteve në kopertinë",
+  "Two products beside each other": "Dy produkte pranë njëri-tjetrit",
+  "Products in one row": "Produktet në një rresht",
+  "Products in one bottom row": "Produktet në një rresht poshtë",
   "Select a product on the page.": "Zgjidh një produkt në faqe.",
   "Select product": "Zgjidh produktin",
   "Select multiple": "Zgjidh disa produkte",

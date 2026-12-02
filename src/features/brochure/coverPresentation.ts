@@ -56,6 +56,17 @@ export function resetCoverProductPositions(campaign: Campaign) {
     if (key.startsWith("product-"))
       delete campaign.coverElementPlacements![key];
 }
+export function setCoverProductLayout(campaign: Campaign, layout: string) {
+  campaign.coverProductLayout = layout;
+  campaign.coverProductLayoutManual = true;
+  resetCoverProductPositions(campaign);
+  if (layout === "bottom-row") campaign.coverBannerProductCode = "";
+  const codes = new Set(coverProducts(campaign).map((product) => String(product.code)));
+  for (const product of campaign.products) {
+    if (codes.has(String(product.code)) && product.brochureContentPlacement)
+      delete product.brochureContentPlacement.card;
+  }
+}
 export function featureCoverProduct(campaign: Campaign, code: string) {
   if (
     code &&

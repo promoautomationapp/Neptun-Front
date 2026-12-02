@@ -15,6 +15,7 @@ import {
   coverTextColor,
   coverMessageVisible,
   resetCoverProductPositions,
+  setCoverProductLayout,
   featureCoverProduct,
   makeCoverImageLayer,
   resolvedCoverProductLayout,
@@ -51,13 +52,12 @@ export function CoverDesignControls({
   ) =>
     onUpdate((draft: Campaign) => {
       draft[field] = value;
-      if (field === "coverProductLayout") draft.coverProductLayoutManual = true;
       if (COVER_TEXT_COLORS.some(([colorField]) => colorField === field)) {
         draft.coverTextColorOverrides ||= {};
         draft.coverTextColorOverrides[String(field)] = true;
       }
       if (
-        ["showCoverBand", "showCoverMessage", "coverProductLayout"].includes(
+        ["showCoverBand", "showCoverMessage"].includes(
           field,
         )
       ) {
@@ -150,13 +150,17 @@ export function CoverDesignControls({
             campaign,
             coverProducts(campaign).length,
           )}
-          onChange={(event) => update("coverProductLayout", event.target.value)}
+          onChange={(event) => {
+            const layout = event.target.value;
+            onUpdate((draft) => setCoverProductLayout(draft, layout));
+          }}
         >
           <option value="pair">Two products beside each other</option>
           <option value="hero">
             {t("One featured product above the rest")}
           </option>
-          <option value="row">Products in one row</option>
+          <option value="row">{t("Products in one row")}</option>
+          <option value="bottom-row">{t("Products in one bottom row")}</option>
         </SearchableSelect>
       </label>
       {campaign.showCoverBand !== true && (

@@ -237,6 +237,7 @@ import {
   applyCoverProductPlacement,
   repairCoverProductLayout,
 } from "../brochure/coverElements";
+import { resolvedCoverProductLayout, setCoverProductLayout } from "../brochure/coverPresentation";
 import {
   storeDisplayChanges,
   preserveStoresHeadingRibbon,
@@ -3300,18 +3301,42 @@ export function BrochureEditor({
                   <EditorIcon name="trash" />
                 </button>
               )}
-              {canEditCanvas && page && (
+              {canEditCanvas && (page || selected === -1) && (
                 <ActionMenu
                   label={<EditorIcon name="layout" />}
                   triggerLabel={t("Grid")}
                   portal
                 >
-                  <BrochureGridPicker
-                    value={page.layout}
-                    onChange={(value) => onUpdate((draft) => {
-                      applyProductPageLayout(draft, selected, value);
-                    })}
-                  />
+                  {page ? (
+                    <BrochureGridPicker
+                      value={page.layout}
+                      onChange={(value) => onUpdate((draft) => {
+                        applyProductPageLayout(draft, selected, value);
+                      })}
+                    />
+                  ) : (
+                    <div className="cs-layout-options compact-grid" role="group" aria-label={t("Cover product layout")}>
+                      {[
+                        ["hero", "One featured product above the rest"],
+                        ["pair", "Two products beside each other"],
+                        ["row", "Products in one row"],
+                        ["bottom-row", "Products in one bottom row"],
+                      ].map(([layout, label]) => {
+                        const active = resolvedCoverProductLayout(campaign, layoutProducts.length) === layout;
+                        return (
+                          <button
+                            key={layout}
+                            type="button"
+                            className={active ? "chosen" : ""}
+                            aria-pressed={active}
+                            onClick={() => onUpdate((draft) => setCoverProductLayout(draft, layout!))}
+                          >
+                            <strong>{t(label)}</strong>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </ActionMenu>
               )}
               {canEditCanvas && (
