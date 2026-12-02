@@ -1698,6 +1698,7 @@ function StandardProductCard({
   const warrantyKey = reusedWarrantyKey ? selectedWarranty?.[0] || "__warranty-fact" : "__warranty";
   const warrantyInStrip = (referenceStrip && !blueReference) || Boolean(selectedWarranty && importedSpecs);
   const selectedSpecs = importedSpecs || product.autoSpecsDisabled;
+  const explicitSelection = excelSpecs || product.autoSpecsDisabled;
   const printableSpecs = allSpecs.filter(
     ([key, value]) => !isWarrantyDetail(key, value) && (selectedSpecs
       ? Boolean(value.trim())
@@ -1710,10 +1711,10 @@ function StandardProductCard({
     importedSpecs ? printableSpecs : brochureDefaultDetailEntries(product, printableSpecs),
   );
   const legacySpecs =
-    selectedSpecs || resizedDetails
+    explicitSelection
       ? visibleOptionalProductDetails(product, printableSpecs)
       : brochureVisibleDetailEntries(preferredSpecs, { maxBlocks: AUTOMATIC_BROCHURE_DETAILS });
-  const blueGroups = blueReference && !selectedSpecs && !preferredSpecs.some(([key, value]) => manuallyEditedDetail(product, key, value))
+  const blueGroups = blueReference && !explicitSelection && !preferredSpecs.some(([key, value]) => manuallyEditedDetail(product, key, value))
     ? blueReferenceDetailGroups(product, preferredSpecs, {
         phone:
           sideDetails && isMobilePhone(product) && !isAppleProduct(product),

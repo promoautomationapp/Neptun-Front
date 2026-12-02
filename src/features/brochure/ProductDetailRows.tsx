@@ -45,7 +45,7 @@ export function ProductDetailRows({
     product,
     rows.filter(([key, text]) => !isWarrantyDetail(key, text)),
   ));
-  const shownByDefault = new Set((supplied ? automaticRows : automaticRows.slice(0, AUTOMATIC_BROCHURE_DETAILS)).map(([key]) => key));
+  const shownByDefault = new Set((excelDetails ? automaticRows : automaticRows.slice(0, AUTOMATIC_BROCHURE_DETAILS)).map(([key]) => key));
   const isShown = (key: string, text: string) => {
     if (isWarrantyDetail(key, text)) return product.hideWarranty !== true &&
       (reusedWarrantyKey || product.detailBlockPlacements?.__warranty?.hidden !== true) &&
