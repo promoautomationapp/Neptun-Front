@@ -43,22 +43,31 @@ export function albanianBrochureText(text: string) {
 export function brochureProductName(product: Product, showBrandLogo = !product.hideBrandLogo) {
   let name = product.name;
   const brand = product.brand?.trim();
+  const phone = isMobilePhone(product);
   if (brand && showBrandLogo && !isAppleProduct(product)) {
     const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
     name = name.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, "gi"), "$1");
   }
-  if (isMobilePhone(product)) {
+  if (phone) {
     name = name.replace(/\b\d{1,3}\s*\/\s*\d{2,4}\s*(?:GB\b)?(?=\s|$)/gi, "");
   }
   if (isMacBook(product) || (isAppleProduct(product) && /\bIMAC\b/i.test(name))) {
     name = name.replace(/\b(?:M\d+(?:\s+(?:PRO|MAX|ULTRA))?|\d+[ -]CORE|PROLED XDR)\b/gi, "");
   }
-  const cleaned = name
+  let cleaned = name
     .replace(/(?<![\p{L}\p{N}.-])\d+(?:[.,]\d+)?\s*(?:GB|TB|MB|MP|MAH|KWH|KW|W|[KMG]?HZ|KG|BTU|RPM|ML|L)(?:\s+(?:SSD|HDD|RAM|ROM))?(?![\p{L}\p{N}-])/giu, "")
     .replace(/\b\d+(?:[.,]\d+)?\s*(?:["″”]|(?:INCH(?:ES)?|INÇ)\b)/gi, "")
     .replace(/\b\d+\s*(?:C|CORES?)[ -]*(?:CPU|GPU)\b/gi, "")
     .replace(/(?:\s*\/\s*){2,}/g, " ")
     .replace(/^[\s/,|]+|[\s/,|]+$/g, "")
     .replace(/\s{2,}/g, " ");
+  if (phone && (brand ? /^samsung$/i.test(brand) : /\bsamsung\b/i.test(product.name))) {
+    cleaned = cleaned.replace(/^(?:smartphones?|(?:mobile|cell(?:ular)?)\s+phones?|telefon(?:a|e)?(?:\s+(?:mobil[ei]?|celulare?))?)\s+/i, "");
+    if (cleaned && !/\bgalaxy\b/i.test(cleaned)) {
+      const brandPrefix = cleaned.match(/^samsung\s+/i)?.[0] || "";
+      if (!/^samsung$/i.test(cleaned))
+        cleaned = `${brandPrefix}GALAXY ${cleaned.slice(brandPrefix.length)}`;
+    }
+  }
   return albanianBrochureText(cleaned || product.name);
 }
