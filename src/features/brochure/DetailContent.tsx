@@ -120,6 +120,23 @@ export function FittedDetailValue({
   );
 }
 
+function colorConditionerReading(text: string) {
+  const heating = text.match(
+    /[-−–]\s*\d+(?:[.,]\d+)?\s*°\s*[CF]\s*(?:(?:deri(?:\s+n[ëe])?|to|[-–/])\s*)?(\+\s*\d+(?:[.,]\d+)?\s*°\s*[CF])/i,
+  ) ?? text.match(
+    /(?:^|[\s:])[A-G](?:[ \t]*\+){0,3}[ \t]*(?:\/\s*|\r?\n\s*)([A-G](?:[ \t]*\+){0,3})(?![\w+])/i,
+  );
+  if (!heating?.[1] || heating.index === undefined) return text;
+  const end = heating.index + heating[0].length;
+  return (
+    <>
+      {text.slice(0, end - heating[1].length)}
+      <em className="detail-heating-reading">{heating[1]}</em>
+      {text.slice(end)}
+    </>
+  );
+}
+
 export function DetailContent({
   product,
   label: sourceLabel,
@@ -129,8 +146,17 @@ export function DetailContent({
   layout,
   reference,
 }: DetailContentProps) {
-  if (manual)
-    return <FittedDetailValue text={<>{String(value)}</>} className="detail-manual-text" fitKey={`${reference}:${layout}`} />;
+  const conditioner = isAirConditioner(product);
+  if (manual) {
+    const original = String(value);
+    return (
+      <FittedDetailValue
+        text={<>{conditioner ? colorConditionerReading(original) : original}</>}
+        className="detail-manual-text"
+        fitKey={`${reference}:${layout}`}
+      />
+    );
+  }
   const label = albanianBrochureText(sourceLabel);
   if (isIphoneIosDetail(product, label, String(value)))
     return (
@@ -209,7 +235,7 @@ export function DetailContent({
         />
       );
   }
-  if (!excel && isAirConditioner(product)) {
+  if (!excel && conditioner) {
     const temperatureText = text.replace(
       /^(?:Temperatura|Niveli\s+operativ|Operating\s+(?:temperature|range))\s*:\s*/i,
       "",
@@ -330,16 +356,17 @@ export function DetailContent({
         {detail.separator}
         <FittedDetailValue
           className={`detail-${detail.kind}`}
-          text={detail.value}
+          text={conditioner ? colorConditionerReading(detail.value) : detail.value}
           fitKey={`${reference}:${layout}`}
         />
       </>
     );
   }
   const detail = imported ? detailTypography(text, { imported }) : undefined;
+  const displayedText = detail?.label ? `${detail.label}${detail.separator}${detail.value}` : detail?.value ?? text;
   return (
     <>
-      <FittedDetailValue text={detail?.label ? `${detail.label}${detail.separator}${detail.value}` : detail?.value ?? text} />
+      <FittedDetailValue text={conditioner ? colorConditionerReading(displayedText) : displayedText} />
       {!imported && <small>{label}</small>}
     </>
   );
