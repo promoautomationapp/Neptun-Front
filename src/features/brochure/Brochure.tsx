@@ -1188,6 +1188,7 @@ export interface ProductEditingProps {
   onEditScreen?: (product: Product) => void;
   onDropImage?: (product: Product, file: File) => void;
   onMove?: (product: Product) => void;
+  onRemoveProduct?: (product: Product) => void;
   onPlaceImage?: (product: Product, placement: NonNullable<Product["brochureImagePlacement"]>) => void;
   onResizeCard?: (
     product: Product,
@@ -1337,6 +1338,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
     onEditPrice,
     onEditSavings,
     onMove,
+    onRemoveProduct,
     onLayoutRegion,
     onProductChange,
     layout,
@@ -1546,6 +1548,11 @@ function LargeBundleProductCard(props: ProductCardProps) {
                 Move offer
               </button>
             )}
+            {onRemoveProduct && (
+              <button type="button" onClick={() => onRemoveProduct(product)}>
+                {t("Remove product")}
+              </button>
+            )}
             {onProductDragStart && (
               <button
                 type="button"
@@ -1591,6 +1598,7 @@ function StandardProductCard({
   onEditScreen,
   onDropImage,
   onMove,
+  onRemoveProduct,
   onPlaceImage,
   onResizeCard,
   onLayoutRegion,
@@ -2504,7 +2512,7 @@ function StandardProductCard({
           onCancel={(event) => endImageGesture(event, true)}
         />
       )}
-      {(onEditImage || onEditDetails || onMove) && (
+      {(onEditImage || onEditDetails || onMove || onRemoveProduct) && (
         <ActionMenu
           portal
           portalClassName="cs-product-menu-popover"
@@ -2585,6 +2593,17 @@ function StandardProductCard({
               <EditorIcon name="drag" />
               {t("Drag to reorder")}
             </span>
+          )}
+          {onRemoveProduct && (
+            <button
+              type="button"
+              className="cs-product-menu-remove"
+              onClick={() => onRemoveProduct(product)}
+              aria-label={`${t("Remove product")}: ${product.name}`}
+            >
+              <EditorIcon name="trash" />
+              {t("Remove product")}
+            </button>
           )}
         </ActionMenu>
       )}
@@ -3194,6 +3213,7 @@ function CoverPageContent({
   onEditScreen,
   onDropImage,
   onMove,
+  onRemoveProduct,
   onPlaceImage,
   onLayoutRegion,
   onReorderDetails,
@@ -3824,6 +3844,7 @@ function CoverPageContent({
                 onEditScreen={onEditScreen}
                 onDropImage={onDropImage}
                 onMove={onMove}
+                onRemoveProduct={onRemoveProduct}
                 onPlaceImage={onPlaceImage}
                 onLayoutRegion={onLayoutRegion}
                 onReorderDetails={onReorderDetails}
@@ -3911,6 +3932,7 @@ function ProductPageContent({
   onEditScreen,
   onDropImage,
   onMove,
+  onRemoveProduct,
   onPlaceImage,
   onResizeCard,
   onLayoutRegion,
@@ -3979,10 +4001,15 @@ function ProductPageContent({
   const twoRowGap = productRows === 2 && !bannerOffer &&
     page.layout !== "tv8" && page.layout !== "balanced8" &&
     page.spacing?.vertical === undefined && (useDefaultReferenceGap || grid.mode === "automatic");
-  const gridColumns = ["grid6portrait", "grid6", "grid9", "grid12"].includes(page.layout)
+  const gridColumns = ["grid6portrait", "grid6", "grid9", "grid12", "duo4", "duo", "grid4"].includes(page.layout)
     ? layoutGrid(page.layout).columns
     : 0;
-  const tail = page.fitProductRows && gridColumns ? page.products.length % gridColumns : 0;
+  const hasSpanningCard = page.products.some((product) =>
+    (product.brochureCardSize?.width ?? 1) > 1 ||
+    (product.brochureCardSize?.height ?? 1) > 1 ||
+    isLargeBundleOffer(product),
+  );
+  const tail = gridColumns && !hasSpanningCard ? page.products.length % gridColumns : 0;
   const stackedPair = page.products.length === 2 && !pageConfig?.layout;
   const centeredGrid =
     campaign.centerSingleProductRows === true && !stackedPair
@@ -4173,6 +4200,7 @@ function ProductPageContent({
             onEditScreen={onEditScreen}
             onDropImage={onDropImage}
             onMove={onMove}
+            onRemoveProduct={onRemoveProduct}
             onPlaceImage={onPlaceImage}
             onResizeCard={onResizeCard}
             onLayoutRegion={onLayoutRegion}

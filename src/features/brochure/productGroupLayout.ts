@@ -41,6 +41,26 @@ export function selectionBounds(boxes: readonly DOMRect[]) {
   };
 }
 
+export function nearestProductSlot<T extends { box: DOMRect }>(
+  cards: readonly T[], x: number, y: number,
+) {
+  let closest: T | undefined;
+  let distance = Infinity;
+  for (const card of cards) {
+    const { left, right, top, bottom, width, height } = card.box;
+    if (y < top + height * 0.08 || y > bottom - height * 0.08) continue;
+    const gap = Math.max(left - x, x - right, 0);
+    if (gap <= Math.min(32, width * 0.14) && gap < distance) {
+      closest = card;
+      distance = gap;
+    }
+  }
+  return closest && {
+    card: closest,
+    after: x >= closest.box.left + closest.box.width / 2,
+  };
+}
+
 export function adjustProductGroup(
   items: readonly { box: DOMRect; placement: ProductCardPlacement }[],
   page: DOMRect,

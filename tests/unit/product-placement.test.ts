@@ -5,7 +5,38 @@ import {
   materializeProductPages,
   splitPages,
 } from "../../src/features/brochure/campaignPages";
-import { placeProductOnPage } from "../../src/features/brochure/productPlacement";
+import {
+  placeProductOnPage,
+  removeCampaignProduct,
+} from "../../src/features/brochure/productPlacement";
+import { nearestProductSlot } from "../../src/features/brochure/productGroupLayout";
+
+it("removes one offer and leaves the remaining page in reading order", () => {
+  const campaign: Campaign = {
+    id: "removal",
+    name: "Removal",
+    products: [
+      { code: "cover", name: "Cover", brochurePage: 1 },
+      { code: "first", name: "First", brochurePage: 2 },
+      { code: "remove", name: "Remove", brochurePage: 2 },
+      { code: "last", name: "Last", brochurePage: 2 },
+      { code: "next", name: "Next", brochurePage: 3 },
+    ],
+  };
+  removeCampaignProduct(campaign, "remove");
+  expect(splitPages(campaign).map(({ products }) => products.map(({ code }) => code)))
+    .toEqual([["first", "last"], ["next"]]);
+});
+
+it("targets the gap between offers and leaves open page space available for free movement", () => {
+  const cards = [
+    { code: "left", box: { left: 0, right: 100, top: 120, bottom: 220, width: 100, height: 100 } as DOMRect },
+    { code: "right", box: { left: 120, right: 220, top: 120, bottom: 220, width: 100, height: 100 } as DOMRect },
+  ];
+  expect(nearestProductSlot(cards, 109, 160)).toEqual({ card: cards[0], after: true });
+  expect(nearestProductSlot(cards, 114, 160)).toEqual({ card: cards[1], after: false });
+  expect(nearestProductSlot(cards, 114, 270)).toBeUndefined();
+});
 
 it.each([3, 6])(
   "adds another cover product alongside all %i existing offers at either end",

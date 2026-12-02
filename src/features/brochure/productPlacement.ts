@@ -1,11 +1,22 @@
 import type { Campaign, Product } from "../../domain/models";
 import { layoutCapacity, productPageChunk } from "./brochureLayout";
+import { materializeCampaignColorVariants } from "./campaignColorVariants";
 
 export function pageCapacity(layout: string | number) {
   return layoutCapacity(String(layout));
 }
 
 const codeOf = (product: Product) => String(product.code);
+
+export function removeCampaignProduct(campaign: Campaign, code: string) {
+  materializeCampaignColorVariants(campaign);
+  campaign.products = campaign.products.filter((product) => codeOf(product) !== code);
+  campaign.coverProductCodes = (campaign.coverProductCodes || []).filter(
+    (item) => String(item) !== code,
+  );
+  if (String(campaign.coverBannerProductCode) === code)
+    delete campaign.coverBannerProductCode;
+}
 
 export function reorderProducts(
   products: Product[],

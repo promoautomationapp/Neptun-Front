@@ -11,6 +11,7 @@ import {
 import { BannerImageFields, PageBannerFields } from "./PageBannerFields";
 import { LifestyleImageEditor } from "./LifestyleImageEditor";
 import { Button, Field, Modal } from "./Modals";
+import { confirmDialog } from "../../components/dialogs";
 import {
   blackCollectionHeadingInset,
   materializeBlackCollectionPageArtworks,
@@ -136,7 +137,14 @@ export function PageBannerMenu({
             })
           }
           close={() => setEditing("")}
-          remove={() => {
+          remove={async () => {
+            if (!(await confirmDialog({
+              title: t("Delete banner"),
+              message: t("Remove this banner from the page?"),
+              confirmLabel: t("Delete banner"),
+              cancelLabel: t("Cancel"),
+              danger: true,
+            }))) return;
             onUpdate((draft) => {
               const layers = draft.pageArtworks?.[pageKey];
               if (layers)
@@ -344,9 +352,7 @@ function ProductBannerEditor({
             {t("Remove product from banner")}
           </Button>
         )}
-        {!offer && !artwork.image && (
-          <Button onClick={remove}>{t("Remove artwork")}</Button>
-        )}
+        <Button onClick={remove}><EditorIcon name="trash" /> {t("Delete banner")}</Button>
         <Button tone="primary" onClick={close}>
           {t("Done")}
         </Button>

@@ -76,6 +76,14 @@
   z-index: 2;
   outline: 1px solid #53bdf0;
 }
+.cs-product-layout-insertion {
+  position: absolute;
+  z-index: 3;
+  border-radius: 999px;
+  background: #18a6f5;
+  box-shadow: 0 0 0 1px #fff;
+  pointer-events: none;
+}
 .cs-product-layout-group button {
   position: absolute;
   left: 50%;

@@ -1815,6 +1815,7 @@ export function Details({
   onAppearanceChange,
   onProductChange,
   onImageEdit,
+  onRemoveProduct,
   onClose,
   focusDetailKey,
 }: {
@@ -1831,6 +1832,7 @@ export function Details({
     value?: Product[keyof Product],
   ) => void;
   onImageEdit?: () => void;
+  onRemoveProduct?: () => void;
   onClose: () => void;
 }) {
   const [productUrlDraft, setProductUrlDraft] = useState(
@@ -2247,6 +2249,13 @@ export function Details({
           )}
         </div>
       </div>
+      {onRemoveProduct && (
+        <div className="cs-modal-actions">
+          <Button onClick={onRemoveProduct}>
+            <EditorIcon name="trash" /> {t("Remove product")}
+          </Button>
+        </div>
+      )}
     </Modal>
   );
 }

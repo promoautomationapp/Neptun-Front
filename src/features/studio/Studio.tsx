@@ -216,12 +216,13 @@ import {
   confirmMissingCampaign,
 } from "../brochure/mergeCampaignSnapshots";
 import { useCampaignEditHistory } from "../brochure/useCampaignEditHistory";
-import { brochureColorVariantCampaign } from "../brochure/campaignColorVariants";
+import { brochureColorVariantCampaign, materializeCampaignColorVariants } from "../brochure/campaignColorVariants";
 import { hasExcelPageAssignments, restoreExcelPageAssignments } from "../brochure/excelPageAssignments";
 import { mergeBrochureImportProducts } from "../brochure/brochureReimport";
 import { CampaignHistoryControls } from "../brochure/CampaignHistoryControls";
 import {
   placeProductOnPage,
+  removeCampaignProduct,
   reorderProducts,
 } from "../brochure/productPlacement";
 import { moveStore, orderedStoreIndexes } from "../brochure/brochureLayout";
@@ -330,6 +331,17 @@ const logo = "/api/assets/app/logo";
 type SessionUser = NonNullable<Awaited<ReturnType<typeof getSession>>["user"]>;
 type TeamMember = Awaited<ReturnType<typeof getMembers>>[number];
 type CampaignUpdater = (mutator: CampaignMutator) => void;
+async function confirmProductRemoval(product: Product, onUpdate: CampaignUpdater) {
+  const confirmed = await confirmDialog({
+    title: `${t("Remove product")} · ${product.name}`,
+    message: t("Remove this offer from the brochure? The catalog product is kept."),
+    confirmLabel: t("Remove product"),
+    cancelLabel: t("Cancel"),
+    danger: true,
+  });
+  if (confirmed) onUpdate((draft) => removeCampaignProduct(draft, String(product.code)));
+  return confirmed;
+}
 interface CampaignControlsProps {
   campaign: Campaign;
   onUpdate: CampaignUpdater;
@@ -953,12 +965,7 @@ function ProductEditor({
     });
   }
   function remove(code: string) {
-    onUpdate((draft: Campaign) => {
-      draft.products = draft.products.filter((p) => p.code !== code);
-      draft.coverProductCodes = (draft.coverProductCodes || []).filter(
-        (item) => String(item) !== String(code),
-      );
-    });
+    onUpdate((draft) => removeCampaignProduct(draft, String(code)));
   }
   function move(code: string, direction: number) {
     onUpdate((draft: Campaign) => {
@@ -2898,6 +2905,31 @@ export function BrochureEditor({
     clearDrag();
     if (source) placeProduct(source, destination);
   }
+  function reorderOnSelectedPage(source: string, target: string, after: boolean, snap = false) {
+    onUpdate((draft) => {
+      materializeCampaignColorVariants(draft);
+      const current = selected === -1
+        ? coverProducts(draft)
+        : splitPages(draft)[selected]?.products;
+      if (!current) return;
+      const ordered = reorderProducts(current, source, target, after);
+      if (ordered.every((product, index) => product === current[index])) return;
+      if (selected === -1) draft.coverProductCodes = ordered.map((product) => String(product.code));
+      draft.products = reorderProducts(draft.products, source, target, after);
+      const order = new Map(ordered.map((product, index) => [String(product.code), index + 1]));
+      for (const product of draft.products) {
+        const code = String(product.code);
+        const position = order.get(code);
+        if (position !== undefined && product.brochurePage !== undefined)
+          product.brochureOrder = position;
+        const placement = product.brochureContentPlacement?.card;
+        if (snap && code === source && placement) {
+          delete placement.x;
+          delete placement.y;
+        }
+      }
+    });
+  }
   function productDrop(target: Product, event: React.DragEvent<HTMLElement>) {
     if ([...event.dataTransfer.types].includes("Files")) return;
     event.preventDefault();
@@ -2915,14 +2947,7 @@ export function BrochureEditor({
     ) {
       const rect = event.currentTarget.getBoundingClientRect();
       const after = event.clientX > rect.left + rect.width / 2;
-      onUpdate((draft: Campaign) => {
-        draft.products = reorderProducts(
-          draft.products,
-          source,
-          targetCode,
-          after,
-        );
-      });
+      reorderOnSelectedPage(source, targetCode, after);
     } else {
       placeProduct(source, selected);
     }
@@ -3509,6 +3534,7 @@ export function BrochureEditor({
               canvasRef={backgroundCanvasRef}
               products={layoutProducts}
               onClose={() => setProductLayoutMode(false)}
+              onReorder={(source, target, after) => reorderOnSelectedPage(source, target, after, true)}
               onChange={(changes) => onUpdate((draft) => {
                 for (const product of draft.products) {
                   const placement = changes.get(String(product.code));
@@ -3678,6 +3704,7 @@ export function BrochureEditor({
                   onEditSavings={canEditCanvas ? onEditSavings : undefined}
                   onDropImage={canEditCanvas ? dropImage : undefined}
                   onMove={canEditCanvas ? openMove : undefined}
+                  onRemoveProduct={canEditCanvas ? (product) => { void confirmProductRemoval(product, onUpdate); } : undefined}
                   onPlaceImage={canEditCanvas ? placeImage : undefined}
                   onLayoutRegion={canEditCanvas ? layoutRegion : undefined}
                   onReorderDetails={canEditCanvas ? reorderDetails : undefined}
@@ -3728,6 +3755,7 @@ export function BrochureEditor({
                   onEditSavings={canEditCanvas ? onEditSavings : undefined}
                   onDropImage={canEditCanvas ? dropImage : undefined}
                   onMove={canEditCanvas ? openMove : undefined}
+                  onRemoveProduct={canEditCanvas ? (product) => { void confirmProductRemoval(product, onUpdate); } : undefined}
                   onPlaceImage={canEditCanvas ? placeImage : undefined}
                   onResizeCard={canEditCanvas ? resizeCard : undefined}
                   onLayoutRegion={canEditCanvas ? layoutRegion : undefined}
@@ -7143,6 +7171,9 @@ export default function App({
                 }
               : undefined
           }
+          onRemoveProduct={detail.editable ? async () => {
+            if (await confirmProductRemoval(detail.product, updateCampaign)) setDetail(null);
+          } : undefined}
           onClose={() => setDetail(null)}
         />
       )}

@@ -12,6 +12,7 @@ import { EditorIcon } from "./EditorIcon";
 import { t } from "./i18n";
 import {
   adjustProductGroup,
+  nearestProductSlot,
   productCardLayoutStyle,
   productCardPlacement,
   selectionBounds,
@@ -21,6 +22,7 @@ import "../../styles/brochure-product-layout.css";
 
 type Change = ReadonlyMap<string, ProductCardPlacement | null>;
 type Card = { code: string; name: string; element: HTMLElement; box: DOMRect };
+type Drop = { card: Card; after: boolean };
 type Frame = {
   canvas: HTMLElement;
   bounds: DOMRect;
@@ -33,6 +35,8 @@ type Drag = {
   y: number;
   page: DOMRect;
   items: Array<Card & { placement: ProductCardPlacement; restore: () => void }>;
+  targets: Card[];
+  drop?: Drop;
   next?: Change;
 };
 
@@ -40,17 +44,20 @@ export function BrochureProductLayoutTool({
   canvasRef,
   products,
   onChange,
+  onReorder,
   onClose,
 }: {
   canvasRef: RefObject<HTMLDivElement | null>;
   products: readonly Product[];
   onChange: (changes: Change) => void;
+  onReorder: (code: string, target: string, after: boolean) => void;
   onClose: () => void;
 }) {
   const [frame, setFrame] = useState<Frame | null>(null);
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
   const [multiSelect, setMultiSelect] = useState(false);
   const [percent, setPercent] = useState("100");
+  const [drop, setDrop] = useState<Drop>();
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
   const measure = useCallback(() => {
@@ -205,6 +212,9 @@ export function BrochureProductLayoutTool({
       x: event.clientX,
       y: event.clientY,
       page: frame.page,
+      targets: card && cards.length === 1
+        ? frame.cards.filter(({ code }) => code !== card.code)
+        : [],
       items: cards.map((item) => {
         const { style } = item.element;
         const { translate, scale, transformOrigin } = style;
@@ -226,6 +236,8 @@ export function BrochureProductLayoutTool({
     if (!action.next && Math.hypot(x, y) < 3) return;
     suppressClick.current = true;
     if (!action.next) setSelectedCodes(action.items.map(({ code }) => code));
+    action.drop = nearestProductSlot(action.targets, event.clientX, event.clientY);
+    setDrop(action.drop);
     const placements = adjustProductGroup(
       action.items,
       action.page,
@@ -246,8 +258,12 @@ export function BrochureProductLayoutTool({
     const action = drag.current;
     if (!action || action.pointerId !== event.pointerId) return;
     drag.current = null;
+    setDrop(undefined);
     for (const item of action.items) item.restore();
-    if (!cancelled && action.next) onChange(action.next);
+    if (!cancelled && action.drop) {
+      onReorder(action.items[0]!.code, action.drop.card.code, action.drop.after);
+      measure();
+    } else if (!cancelled && action.next) onChange(action.next);
     else if (action.next) measure();
   }
 
@@ -382,6 +398,18 @@ export function BrochureProductLayoutTool({
                   <EditorIcon name="move" />
                 </button>
               </div>
+            )}
+            {drop && (
+              <div
+                className="cs-product-layout-insertion"
+                aria-hidden="true"
+                style={rectStyle({
+                  left: (drop.after ? drop.card.box.right : drop.card.box.left) - 2,
+                  top: drop.card.box.top,
+                  width: 4,
+                  height: drop.card.box.height,
+                })}
+              />
             )}
           </div>,
           frame.canvas,

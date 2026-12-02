@@ -66,6 +66,21 @@ export function FittedDetailValue({
         (item): item is HTMLElement =>
           item instanceof HTMLElement && item.tagName === "SMALL",
       );
+      if (label && block.classList.contains("brochure-warranty")) {
+        const lines = Array.from(label.querySelectorAll<HTMLElement>(":scope > span"));
+        for (const line of lines) line.style.removeProperty("font-size");
+        const width = block.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const height = block.clientHeight - padding;
+        const scale = Math.min(
+          1,
+          (width - 1) / Math.max(1, ...lines.map((line) => line.scrollWidth)),
+          (height * 0.45) / Math.max(1, label.offsetHeight),
+        );
+        if (scale > 0 && scale < 1) {
+          const sizes = lines.map((line) => parseFloat(getComputedStyle(line).fontSize));
+          lines.forEach((line, index) => { line.style.fontSize = `${sizes[index]! * scale}px`; });
+        }
+      }
       const labelStyle = label && getComputedStyle(label);
       const labelHeight =
         label && labelStyle

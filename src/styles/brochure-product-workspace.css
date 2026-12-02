@@ -156,6 +156,10 @@
   flex: none;
   color: var(--np-accent, #367da8);
 }
+.cs-product-menu-popover > .cs-product-menu-remove,
+.cs-product-menu-popover > .cs-product-menu-remove svg {
+  color: var(--np-danger, #bf4034);
+}
 .brochure-page.brochure-interior:is(.layout-grid7, .layout-tv7) > .brochure-products {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }

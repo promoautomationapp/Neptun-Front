@@ -122,7 +122,7 @@
   grid-column: 1 / -1 !important;
 }
 
-.brochure-interior[data-fit-last-row="3-2"] > .brochure-products {
+.brochure-page.brochure-interior[data-fit-last-row="3-2"] > .brochure-products {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 

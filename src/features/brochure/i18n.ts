@@ -39,6 +39,8 @@ const translations: Record<string, string> = {
   "Your banner message": "Mesazhi juaj i banerit",
   "Banner added. Products fit below it.": "Baneri u shtua. Produktet përshtaten poshtë tij.",
   "Edit product banner": "Redakto banerin e produktit",
+  "Delete banner": "Fshi banerin",
+  "Remove this banner from the page?": "Ta hiqni këtë baner nga faqja?",
   "Upload or generate lifestyle image": "Ngarko ose gjenero imazh lifestyle",
   "Banner lifestyle image": "Imazhi lifestyle i banerit",
   "Upload full banner layout": "Ngarko dizajnin e plotë të banerit",
@@ -2856,6 +2858,7 @@ const translations: Record<string, string> = {
   "Move up": "Lëviz lart",
   "Move down": "Lëviz poshtë",
   "Remove product": "Hiq produktin",
+  "Remove this offer from the brochure? The catalog product is kept.": "Ta hiqni këtë ofertë nga broshura? Produkti ruhet në katalog.",
   "Build your offer list": "Krijoni listën e ofertave",
   "Import sale prices matched by product code, or search the catalog and set prices one by one.":
     "Importoni çmimet sipas kodit të produktit ose kërkoni në katalog dhe vendosni çmimet një nga një.",
