@@ -77,7 +77,7 @@ export function redInstallmentRuns(
   installments: number | string = 12,
   runs: readonly RedGeometryRun[] = geometry.parts.installment.runs,
   monthlyAmount?: number,
-): RedPriceRun[] {
+): [RedPriceRun, ...RedPriceRun[]] {
   const count = Math.min(
     60,
     Math.max(1, Number.parseInt(String(installments), 10) || 12),

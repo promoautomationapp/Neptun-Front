@@ -35,6 +35,16 @@
   --compact-detail-size: 3.5cqw;
 }
 
+.brochure-page.brochure-interior
+  .brochure-product
+  > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"] {
+  min-height: calc(var(--compact-detail-size) + .22cqw) !important;
+}
+
+.brochure-interior .brochure-specs[data-empty-details="true"] {
+  visibility: hidden;
+}
+
 .brochure-page .brochure-product-copy:not([data-copy-frame-manual="true"]) > .brochure-brand-artwork {
   margin-block-end: .35cqw;
 }
@@ -48,11 +58,6 @@
 .brochure-page .brochure-product .brochure-brand-mark[data-samsung-default-size="true"] img {
   max-width: min(100%, 12.8cqw);
   max-height: 2.55cqw;
-}
-
-.brochure-page[data-brand-logo-mode="auto"]
-  .brochure-brand-mark[data-logo-original-colors="true"] img {
-  filter: none;
 }
 
 .brochure-page
@@ -271,7 +276,7 @@
 }
 
 .brochure-page.brochure-interior
-  .brochure-product[data-fitted-photo-frame="true"]:not([data-manual-photo="true"], .details-left, .details-right)
+  .brochure-product[data-fitted-photo-frame="true"]:not(.details-left, .details-right)
   > .brochure-product-image-wrap .brochure-product-image {
   width: 100%;
   max-width: 100%;

@@ -1,6 +1,6 @@
 import React from "react";
 import { ProductDetailBlock } from "./ProductDetailBlock";
-import { brandLogoFor, brochureBrandLogoSource, isMieleBrandLogo } from "./brandLogos";
+import { brandLogoFor, brochureBrandLogoSource } from "./brandLogos";
 import { readImage } from "./utils";
 import { t } from "./i18n";
 import { useImagePicker } from "./ImagePickerProvider";
@@ -83,7 +83,6 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
       <strong
         className="brochure-brand-mark"
         data-logo-image={source ? "true" : undefined}
-        data-logo-original-colors={isMieleBrandLogo(source) ? "true" : undefined}
         data-samsung-default-size={
           defaultLogoSize && brand === "SAMSUNG" ? "true" : undefined
         }

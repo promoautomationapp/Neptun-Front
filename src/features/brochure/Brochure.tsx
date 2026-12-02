@@ -34,6 +34,7 @@ import { PageDecorations, type PageDecorationChange } from "./PageDecorations";
 import { isOctoberBrochure, OCTOBER_ASSETS } from "./octoberDesign";
 import { ActionMenu } from "./ActionMenu";
 import { ImageCornerHandles } from "./ImageCornerHandles";
+import { productInstallmentAmount } from "./productInstallment";
 import {
   CornerHandles,
   resizeFromCorner,
@@ -1037,8 +1038,13 @@ function Price({
           </div>
           {style !== "minimal" && (
             <div className="brochure-price-month">
-              <span>KËSTI </span>
-              {installments} × {money(Number(product.sale) / installments)} <span className="brochure-euro">€</span>
+              <span className="brochure-installment-prefix">
+                <small>KËSTI</small>
+                <b>{installments}x</b>
+              </span>
+              <span className="brochure-installment-amount">
+                {money(productInstallmentAmount(product, installments))} <span className="brochure-euro">€</span>
+              </span>
             </div>
           )}
         </>
@@ -1669,6 +1675,7 @@ function StandardProductCard({
   const specs = blueGroups
     ? blueGroups.map((group) => [group.key, group.text] as [string, string])
     : legacySpecs;
+  const hasSpecStrip = specs.length > 0 || Boolean(warranty && warrantyInStrip);
   const changeProduct = onProductChange
     ? (
         field: keyof Product | Partial<Product>,
@@ -1723,7 +1730,9 @@ function StandardProductCard({
   const manualPhoto = Boolean(placement &&
     (placement.x !== 50 || placement.y !== 50 || placement.scale !== 1));
   const fittedPhotoFrame = productDesign.photo.mode !== "custom" &&
-    (!product.brochureImagePlacement || product.brochureImagePlacement.fittedFrame === true);
+    (product.brochureImagePlacement?.fittedFrame === true ||
+      !product.brochureImagePlacement ||
+      (interior && product.brochureImagePlacement.fittedFrame !== false));
   const fittedImagePlacement = useProductImageFit({
     imageRef,
     wrapRef,
@@ -2431,6 +2440,15 @@ function StandardProductCard({
           areaRef={wrapRef}
           revision={`${photoRotation["data-rotation-angle"]}:${JSON.stringify(fittedImagePlacement)}`}
           label={`${t("Image")}: ${product.name}`}
+          onResizeStep={(factor) => {
+            const next = {
+              ...fittedImagePlacement,
+              scale: Math.min(20, Math.max(.2, fittedImagePlacement.scale * factor / photoSizeRatio)),
+              ...(fittedPhotoFrame ? { fittedFrame: true } : {}),
+            };
+            setPlacement(next);
+            onPlaceImage(product, next);
+          }}
           onStart={(event) => beginImageGesture(event, "scale")}
           onMove={moveImageGesture}
           onEnd={endImageGesture}
@@ -2525,8 +2543,7 @@ function StandardProductCard({
       <DefaultSavingsClearance
         key={`${redReference}-${blueReference}-${validSale(product)}`}
         photoAreaRef={wrapRef}
-        enabled={!contentPlacement.saving &&
-          !hasApplePhotos(product)}
+        enabled={!hasApplePhotos(product)}
       />
       {colorsAboveDetails && colorsRow}
       <BlueReferenceDetailAlignment
@@ -2637,11 +2654,13 @@ function StandardProductCard({
           defaults={productDesign.divider}
         />
       </div>
-      {(specs.length > 0 || (warranty && warrantyInStrip)) && (
+      {(hasSpecStrip || (interior && !sideDetails && !blackFriday)) && (
         <div
           className={`brochure-specs ${importedSpecs ? "brochure-imported-specs" : ""}`}
           {...rotate("specs", `${t("Specifications")} · ${product.name}`, regionStyle(contentPlacement.specs))}
           data-detail-layout={sideDetails ? detailPlacement : "strip"}
+          data-empty-details={!hasSpecStrip ? "true" : undefined}
+          aria-hidden={!hasSpecStrip ? true : undefined}
           data-compact-details={compactDetails ? "true" : undefined}
           data-detail-frame-manual={
             contentPlacement.specs &&
@@ -2835,7 +2854,7 @@ function StandardProductCard({
               ? detailRowOrder(a?.key) - detailRowOrder(b?.key)
               : 0,
           )}
-          {changeProduct && (
+          {hasSpecStrip && changeProduct && (
             <button
               type="button"
               className="cs-details-placement-handle"
@@ -2861,7 +2880,7 @@ function StandardProductCard({
               <EditorIcon name="drag" /> {t("Product details")}
             </button>
           )}
-          {onEditDetails && (
+          {hasSpecStrip && onEditDetails && (
             <button
               type="button"
               className="cs-brochure-edit-specs"
@@ -2871,7 +2890,7 @@ function StandardProductCard({
               <span>{t("Edit details")}</span>
             </button>
           )}
-          {onLayoutRegion && (
+          {hasSpecStrip && onLayoutRegion && (
             <LayoutHandles
               product={product}
               kind="specs"

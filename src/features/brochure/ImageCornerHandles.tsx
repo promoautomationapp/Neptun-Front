@@ -2,12 +2,14 @@ import React, { useLayoutEffect, useState } from "react";
 import { CornerHandles, type ResizeCorner } from "./resizeCorners";
 import { measureWithoutRotation } from "./brochureRotation";
 import { containedPhotoBox, visibleImageBounds } from "./screenGeometry";
+import { t } from "./i18n";
 
 export function ImageCornerHandles({
   imageRef,
   areaRef,
   revision,
   label,
+  onResizeStep,
   onStart,
   onMove,
   onEnd,
@@ -17,6 +19,7 @@ export function ImageCornerHandles({
   areaRef: React.RefObject<HTMLDivElement | null>;
   revision: unknown;
   label: string;
+  onResizeStep: (factor: number) => void;
   onStart: (
     event: React.PointerEvent<HTMLButtonElement>,
     corner: ResizeCorner,
@@ -98,6 +101,14 @@ export function ImageCornerHandles({
         onStart={onStart}
         className="cs-image-corner"
       />
+      <span className="cs-photo-size-buttons" role="group" aria-label={t("Photo size")}>
+        <button type="button" aria-label={`${t("Smaller photo")} · ${label}`} title={t("Smaller photo")} onClick={() => onResizeStep(1 / 1.05)}>
+          <span aria-hidden="true">−</span>
+        </button>
+        <button type="button" aria-label={`${t("Larger photo")} · ${label}`} title={t("Larger photo")} onClick={() => onResizeStep(1.05)}>
+          <span aria-hidden="true">+</span>
+        </button>
+      </span>
     </span>
   );
 }

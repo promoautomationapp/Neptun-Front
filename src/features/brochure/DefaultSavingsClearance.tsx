@@ -33,7 +33,7 @@ export function DefaultSavingsClearance({
         childList: true,
         attributes: true,
         attributeOldValue: true,
-        attributeFilter: ["class", "style", "src", "data-name-divider-manual"],
+        attributeFilter: ["class", "style", "src", "data-name-divider-manual", "data-saving-manual"],
       });
     const update = () => {
       queued = false;
@@ -70,19 +70,22 @@ export function DefaultSavingsClearance({
           cardBox.width;
         const gap = (6 * pageWidth) / 1080;
         const originalTop = badgeBox.top - offset.y * scale;
+        const manual = badge.dataset.savingManual === "true";
         if (visible && !badge.querySelector(".savings-circle-artwork > image")) {
           const photoTop = cardBox.top + visible.y * cardBox.height / 100;
+          const photoBottom = photoTop + visible.height * cardBox.height / 100;
           const minimum = Math.max(photoBox.top, photoTop) + gap;
           const maximum = priceTop - gap - badgeBox.height;
-          if (maximum >= minimum) {
+          if (manual || maximum >= minimum) {
             const centered = (photoTop + priceTop - badgeBox.height) / 2;
-            const top = Math.max(minimum, Math.min(maximum, centered));
+            const top = manual ? originalTop : Math.max(minimum, Math.min(maximum, centered));
             const photoRight = cardBox.left + (visible.x + visible.width) * cardBox.width / 100;
             const actualLeft = badgeBox.left - offset.x * scale;
-            const safeLeft = photoRight + gap;
-            const right = photoBox.right - gap;
-            const shiftRight = safeLeft > actualLeft && safeLeft + badgeBox.width <= right
-              ? (safeLeft - actualLeft) / scale
+            const right = Math.min(photoBox.right, cardBox.right);
+            const side = Math.min(photoRight + gap, right - badgeBox.width - gap / 4);
+            const sameHeight = top < photoBottom + gap && top + badgeBox.height > photoTop - gap;
+            const shiftRight = sameHeight && side >= photoRight + gap / 4 && side > actualLeft
+              ? (side - actualLeft) / scale
               : 0;
             offset = { x: shiftRight, y: Math.round((top - originalTop) / scale * 1000) / 1000 };
             const translate = offset.x || offset.y ? `${offset.x}px ${offset.y}px` : original;
@@ -90,6 +93,7 @@ export function DefaultSavingsClearance({
             return;
           }
         }
+        if (manual) return;
         const requestedBottom = badgeBox.bottom - offset.y * scale;
         const horizontalOverlap =
           badgeBox.right > priceBox.left && badgeBox.left < priceBox.right;

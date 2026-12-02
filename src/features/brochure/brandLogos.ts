@@ -23,7 +23,10 @@ export const BUILTIN_BRAND_LOGOS: Readonly<Record<string, string>> =
       DREAME: dreameLogo,
       DYSON: dysonLogo,
       ELECTROLUX: electroluxLogo,
+      HIFUTURE: "/brochure-presets/brands/hifuture.png",
+      KRUPS: "/brochure-presets/brands/krups.png",
       MIELE: mieleLogo,
+      NINJA: "/brochure-presets/brands/ninja.png",
       REMINGTON: remingtonLogo,
       ROWENTA: "/brochure-presets/black-friday/images/p11-im6.webp",
       BEKO: "/api/assets/legacy/assets/brand-prepared/beko.png",
@@ -97,8 +100,4 @@ export function brandLogoFor(
 
 export function brochureBrandLogoSource(source: string) {
   return /\/assets\/brand-logos\/lg\.svg(?:[?#].*)?$/i.test(source) ? lgLogo : source;
-}
-
-export function isMieleBrandLogo(source: string) {
-  return source === mieleLogo;
 }

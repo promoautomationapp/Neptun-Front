@@ -213,6 +213,7 @@ export function ReferencePriceCard({
     installments,
     productInstallmentAmount(product, installments),
   );
+  const [count = "", amount = ""] = monthly.split(" x muaj: ");
   const shadowId = `price-shadow-${React.useId().replace(/:/g, "")}`;
   const label = `${showRegular ? `Çmimi i rregullt: ${artworkPrice(product.regular).text} €. ` : ""}Çmimi haPPy: ${artworkPrice(product.sale).text} €. ${monthly}`;
   const tab = parts.savingTab.bounds;
@@ -338,21 +339,35 @@ export function ReferencePriceCard({
         <path d={parts.colon.path} fill="#fff" fillRule="evenodd" />
         <PriceText value={product.sale} part={parts.sale} sale />
         {showInstallments && (
-          <text
-            x={center(parts.installment.bounds)}
-            y={parts.installment.baseline}
-            fontSize={fittedArtworkFont(
-              monthly,
-              parts.installment.pointSize,
-              width(parts.installment.bounds),
-              "bold",
-            )}
-            fontWeight={700}
-            fill="#fff"
-            textAnchor="middle"
-          >
-            {withEuroGlyph(monthly)}
-          </text>
+          <g fill="#fff" fontWeight={700}>
+            <text
+              x={parts.installment.bounds[0]}
+              y={parts.installment.baseline - 8}
+              fontSize={7.5}
+            >
+              KËSTI
+            </text>
+            <text
+              x={parts.installment.bounds[0]}
+              y={parts.installment.baseline}
+              fontSize={9}
+              fontFamily="TSTAR"
+            >
+              {count}x
+            </text>
+            <text
+              x={parts.installment.bounds[0]! + 25}
+              y={parts.installment.baseline}
+              fontSize={fittedArtworkFont(
+                amount,
+                parts.installment.pointSize,
+                width(parts.installment.bounds) - 25,
+                "bold",
+              )}
+            >
+              {withEuroGlyph(amount)}
+            </text>
+          </g>
         )}
       </svg>
     </>

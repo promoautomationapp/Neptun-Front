@@ -1429,6 +1429,8 @@ const translations: Record<string, string> = {
     "Imazhet vertikale qëndrojnë në qendër me hapësirë të zezë anash.",
   "Screen size": "Madhësia e ekranit",
   "Photo size": "Madhësia e fotos",
+  "Smaller photo": "Zvogëlo foton",
+  "Larger photo": "Zmadho foton",
   "Dismiss notification": "Mbyll njoftimin",
   "Filter comments": "Filtro komentet",
   "Open comments": "Të hapura",

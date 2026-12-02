@@ -65,7 +65,7 @@ export function useProductImageFit({
         wrapWidth: parseFloat(wrapStyle.width),
         wrapHeight: usableHeight,
         bounds: visibleImageBounds(image),
-        base: { ...requested, y: requested.y * yRatio },
+        base: { ...requested, y: placement ? requested.y * yRatio : requested.y },
         preservePlacement: Boolean(placement),
         padding: 0.015,
         externalAnnotation,

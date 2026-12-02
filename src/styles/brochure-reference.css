@@ -337,6 +337,22 @@
   display: inline;
   font-size: 0.75em;
 }
+.brochure-price-month:has(.brochure-installment-prefix) {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 0.25em;
+}
+.brochure-price-month .brochure-installment-prefix {
+  display: grid;
+  text-align: left;
+  font-size: 1em;
+  line-height: 1;
+}
+.brochure-price-month .brochure-installment-amount {
+  font-size: 1em;
+  line-height: 1;
+}
 .layout-grid6 .brochure-price-top del,
 .layout-grid9 .brochure-price-top del {
   font-size: 1.55cqw;

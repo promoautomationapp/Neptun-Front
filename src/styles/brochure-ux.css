@@ -831,6 +831,36 @@ html[data-theme="dark"]
   opacity: 1;
   pointer-events: auto;
 }
+.cs-photo-size-buttons {
+  position: absolute;
+  top: .75cqw;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: #fff;
+  border: 1px solid #c4daed;
+  border-radius: 6px;
+  opacity: 0;
+}
+.cs-photo-size-buttons > button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #f0f7fc;
+  color: #14689a;
+  font: 700 19px/1 Arial, sans-serif;
+  pointer-events: none;
+}
+.brochure-product:is(:hover, :focus-within) > .cs-image-corner-layer .cs-photo-size-buttons {
+  opacity: 1;
+}
+.brochure-product:is(:hover, :focus-within) > .cs-image-corner-layer .cs-photo-size-buttons > button {
+  pointer-events: auto;
+}
 .cover-element-tools {
   gap: 5px;
 }
