@@ -54,7 +54,7 @@ function namedScreenKind(value: string): OtherScreenKind | null {
   return null;
 }
 
-function otherScreenKind(product: Partial<Product>): OtherScreenKind | null {
+export function otherScreenKind(product: Partial<Product>): OtherScreenKind | null {
   if (screenAccessory(product)) return null;
   for (const category of screenCategories(product)) {
     const kind = namedScreenKind(category);

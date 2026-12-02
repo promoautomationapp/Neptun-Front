@@ -37,6 +37,11 @@
 }
 .cs-campaign-mini-cover { aspect-ratio:var(--brochure-page-aspect,1080 / 1350); }
 .cs-campaign-mini-cover .brochure-page { aspect-ratio:1080 / 1350; }
+.brochure-print-link {
+  position: absolute;
+  z-index: 2;
+  display: block;
+}
 @media screen {
   .cs-editor-section > .print-stack {
     display: block;

@@ -1,7 +1,6 @@
 import { resolveAsset } from "../../api/client";
 import type { Campaign, Product } from "../../domain/models";
 import { isBlackFridayBrochure } from "./blackFridayDesign";
-import { coverProducts } from "./campaignPages";
 import { usesBlueReferencePrice } from "./priceDesign";
 
 export const ONLINE_SAVINGS_TEXT = "#202d53";
@@ -46,20 +45,11 @@ export function savingsBadgeArtworkStyle(product: Product, origin: string) {
 }
 
 export function savingsBadgeDefaults(campaign: Campaign, product: Product) {
-  const manualPlacement = Object.keys(
-    product.brochureContentPlacement?.saving || {},
-  ).some((key) => key !== "hidden");
-  const onCover = coverProducts(campaign).some(
-    (offer) => String(offer.code) === String(product.code),
-  );
-  const sizePercent = savingsBadgeImage(product) || manualPlacement
-    ? 100
-    : onCover ? 110 : 104;
   if (usesOnlineSavingsCircle(campaign)) {
     return {
       backgroundColor: "#ffffff",
       textColor: ONLINE_SAVINGS_TEXT,
-      sizePercent,
+      sizePercent: 100,
     };
   }
   return usesBlueReferencePrice(product, campaign)
@@ -73,6 +63,6 @@ export function savingsBadgeDefaults(campaign: Campaign, product: Product) {
         textColor:
           hex(campaign.pricePalette?.saving) ||
           (isBlackFridayBrochure(campaign) ? "#000000" : "#ef4023"),
-        sizePercent,
+        sizePercent: 100,
       };
 }

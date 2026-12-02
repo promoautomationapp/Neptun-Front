@@ -38,7 +38,7 @@ function measurements() {
       return DOMRect.fromRect({ width: 1000, height: 1300 });
     if (el.matches(selector)) {
       const blue = el.classList.contains("reference-saving-tab");
-      const width = el.style.width
+      const width = el.style.width.endsWith("%")
         ? (Number.parseFloat(el.style.width) / 100) * (blue ? 160 : 400)
         : 80;
       const movement = el.style.transform.match(
@@ -127,7 +127,9 @@ it.each([0, 1, 2, 3, 4])(
     expect(moved.x).toBeCloseTo(2);
     expect(moved.y).toBeCloseTo(3);
     expect(badge().style.transform).toBe("translate(2cqw, 3cqw)");
-    const initialWidth = Number(moved.width);
+    const circle = badge().querySelector(".savings-circle-artwork path");
+    if (circle) expect(moved.width).toBeUndefined();
+    const initialWidth = moved.width ?? 20;
     const resize = badge().querySelector(".resize-bottom-right")!;
     fireEvent.pointerDown(resize, { button: 0, clientX: 50, clientY: 50 });
     fireEvent.pointerMove(resize, { clientX: 60, clientY: 50 });

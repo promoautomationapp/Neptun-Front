@@ -61,6 +61,7 @@ export interface RedReferenceSavingsProps {
   style?: CSSProperties;
   children?: ReactNode;
   variant?: "default" | "black-friday";
+  brochure?: boolean;
 }
 
 function savingBaseline(
@@ -291,18 +292,46 @@ export function RedReferencePrice({
   );
 }
 
+function savingsCircleFrame(
+  variant: RedReferenceSavingsProps["variant"],
+  legacyFrame: boolean,
+) {
+  const blackFriday = variant === "black-friday";
+  const { parts } = blackFriday ? blackFridayGeometry : geometry;
+  const circle = parts.savingCircle;
+  const artworkScale = blackFriday ? 1 : legacyFrame ? 0.9 : 0.81;
+  const outlineMargin = blackFriday || legacyFrame ? 0 : 1.4;
+  const width = (circle.width + outlineMargin) / artworkScale;
+  const height = (circle.height + outlineMargin) / artworkScale;
+  const left = circle.x + (circle.width - width) / 2;
+  const top = circle.y + (circle.height - height) / 2;
+  return { parts, circle, width, height, left, top };
+}
+
+export function brochureSavingsFrameWidth(
+  product: Product,
+  variant: RedReferenceSavingsProps["variant"] = "default",
+  legacyFrame = false,
+) {
+  if (product.savingsBadge?.image || product.brochureContentPlacement?.saving?.width)
+    return undefined;
+  const { width, circle } = savingsCircleFrame(variant, legacyFrame);
+  return `calc(var(--brochure-savings-diameter) * ${width / circle.width})`;
+}
+
 export function SavingsCircleArtwork({
   product,
   savingMode = "amount",
   legacyFrame = false,
   variant = "default",
   defaultTextColor,
+  width,
 }: Pick<RedReferenceSavingsProps, "product" | "savingMode" | "variant"> & {
   legacyFrame?: boolean;
   defaultTextColor?: string;
+  width?: string;
 }) {
   const blackFriday = variant === "black-friday";
-  const { parts } = blackFriday ? blackFridayGeometry : geometry;
   const saving = artworkSaving(
     product.regular,
     product.sale,
@@ -311,19 +340,9 @@ export function SavingsCircleArtwork({
   );
   if (!saving || product.brochureContentPlacement?.saving?.hidden === true)
     return null;
-  const circle = parts.savingCircle;
+  const { parts, circle, width: frameWidth, height, left, top } = savingsCircleFrame(variant, legacyFrame);
   const colors = savingsBadgeColors(product);
   const image = savingsBadgeImage(product);
-  // Scale the circle and its typography together inside the saved outer frame.
-  // This keeps every manual position, resize and grouped-offer anchor intact.
-  // Reference circles were already 90% of the source artwork; reduce that
-  // visible circle a further 10%. Legacy HTML circles used the whole frame.
-  const artworkScale = blackFriday ? 1 : legacyFrame ? 0.9 : 0.81;
-  const outlineMargin = blackFriday || legacyFrame ? 0 : 1.4;
-  const frameWidth = (circle.width + outlineMargin) / artworkScale;
-  const frameHeight = (circle.height + outlineMargin) / artworkScale;
-  const frameLeft = circle.x + circle.width / 2 - frameWidth / 2;
-  const frameTop = circle.y + circle.height / 2 - frameHeight / 2;
   const labelBaseline = savingBaseline(parts, 0);
   const amountBaseline = savingBaseline(parts, 1);
   // Text lies above/below the center, where the circular edge is narrower.
@@ -350,8 +369,8 @@ export function SavingsCircleArtwork({
   return (
     <svg
       className="savings-circle-artwork"
-      viewBox={`${frameLeft} ${frameTop} ${frameWidth} ${frameHeight}`}
-      style={savingsBadgeArtworkStyle(product, "right center")}
+      viewBox={`${left} ${top} ${frameWidth} ${height}`}
+      style={width ? { ...savingsBadgeArtworkStyle(product, "right center"), width } : savingsBadgeArtworkStyle(product, "right center")}
       aria-hidden="true"
     >
       {image ? (
@@ -407,6 +426,7 @@ export function RedReferenceSavings({
   style,
   children,
   variant = "default",
+  brochure = false,
   defaultTextColor,
 }: RedReferenceSavingsProps & { defaultTextColor?: string }) {
   const rotate = useBrochureRotation("product", product.code);
@@ -418,6 +438,7 @@ export function RedReferenceSavings({
   );
   if (!saving || product.brochureContentPlacement?.saving?.hidden === true)
     return null;
+  const width = brochure ? brochureSavingsFrameWidth(product, variant) : undefined;
   return (
     <span
       className={`red-reference-saving ${className}`}
@@ -429,7 +450,7 @@ export function RedReferenceSavings({
           ? "true"
           : undefined
       }
-      {...rotate("saving", `${t("Savings badge")} · ${product.name}`, style)}
+      {...rotate("saving", `${t("Savings badge")} · ${product.name}`, width ? { ...style, width } : style)}
       role={onEditSavings ? "button" : "img"}
       tabIndex={onEditSavings ? 0 : undefined}
       aria-label={`${saving.label} ${saving.text}`}

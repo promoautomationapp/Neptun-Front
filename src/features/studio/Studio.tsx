@@ -23,6 +23,8 @@ import { FooterDesignControls } from "../brochure/FooterDesignControls";
 import { EditorIcon } from "../brochure/EditorIcon";
 import { CanvasTools, type CanvasTool } from "../brochure/CanvasTools";
 import { BrochureRotateTool } from "../brochure/BrochureRotateTool";
+import { BrochureProductLayoutTool } from "../brochure/BrochureProductLayoutTool";
+import { productPdfLinks } from "../brochure/pdfProductLinks";
 import { PageBannerMenu } from "../brochure/PageBannerMenu";
 import { importProductBanners } from "../brochure/pageBanners";
 import { chooseApplianceGalleryPhotos, hasCatalogDefaultPhoto } from "../brochure/applianceCatalogPhotos";
@@ -366,6 +368,7 @@ interface BrochureEditorProps extends StoreControlsProps {
   canUseCatalog?: boolean;
   initialPage?: number;
   prepareForPrint?: boolean;
+  printPageIndex?: number;
   onPageChange?: (page: number) => void;
   notificationTarget?: {
     id: string;
@@ -2188,20 +2191,26 @@ function StorePageControls({
   );
 }
 
-const BrochurePrintStack = React.memo(function BrochurePrintStack({ campaign, settings }: { campaign: Campaign; settings: Settings }) {
+const BrochurePrintStack = React.memo(function BrochurePrintStack({ campaign, settings, pageIndex }: { campaign: Campaign; settings: Settings; pageIndex?: number }) {
   const printCampaign = exportCampaignImages(campaign);
   const pages = splitPages(printCampaign);
   const { pdfWidthMm } = brochureExportGeometry(printCampaign);
-  return <div className="print-stack" aria-hidden="true" style={{ width: `${pdfWidthMm}mm` }}>
-    <CoverPage campaign={printCampaign} settings={settings} />
-    {pages.map((page) => <ProductPage key={page.index} campaign={printCampaign} settings={settings} page={page} />)}
-    {includesStoresPage(printCampaign) && <StoresPage campaign={printCampaign} settings={settings} />}
-    {includesBackCover(printCampaign) && <BackCoverPage campaign={printCampaign} />}
-  </div>;
+  const sheets = [
+    <CoverPage key="cover" campaign={printCampaign} settings={settings} />,
+    ...pages.map((page) => <ProductPage key={page.index} campaign={printCampaign} settings={settings} page={page} />),
+    ...(includesStoresPage(printCampaign) ? [<StoresPage key="stores" campaign={printCampaign} settings={settings} />] : []),
+    ...(includesBackCover(printCampaign) ? [<BackCoverPage key="back" campaign={printCampaign} />] : []),
+  ];
+  return (
+    <div className="print-stack" aria-hidden="true" style={{ width: `${pdfWidthMm}mm` }}>
+      {pageIndex === undefined ? sheets : sheets[pageIndex]}
+    </div>
+  );
 });
 
 export function BrochureEditor({
   prepareForPrint = false,
+  printPageIndex,
   canMakeSocial = true,
   canUseCatalog = true,
   campaign,
@@ -2282,6 +2291,7 @@ export function BrochureEditor({
   const [commentMode, setCommentMode] = useState(false);
   const [textMode, setTextMode] = useState(false);
   const [rotateMode, setRotateMode] = useState(false);
+  const [productLayoutMode, setProductLayoutMode] = useState(false);
   const [showGuides, setShowGuides] = useState(false);
   const [showCoverImage, setShowCoverImage] = useState(false);
   const [showLogoPicker, setShowLogoPicker] = useState(false);
@@ -2293,10 +2303,13 @@ export function BrochureEditor({
   const brandPreparation = useDesignBrandPreparation(campaign, onUpdate);
   const canEditCanvas = !previewMode && !inlinePreview && !commentMode;
   const rotating = canEditCanvas && rotateMode;
+  const layoutProducts = selected === -1 ? coverProducts(campaign) : pages[selected]?.products || [];
+  const positioningProducts = canEditCanvas && productLayoutMode && layoutProducts.length > 0;
   const chooseCanvasTool = (tool: CanvasTool) => {
     setTextMode(tool === "text");
     setCommentMode(tool === "comment");
     setRotateMode(tool === "rotate");
+    setProductLayoutMode(tool === "products");
     setPreviewMode(false);
     setInlinePreview(false);
   };
@@ -3219,10 +3232,11 @@ export function BrochureEditor({
             <div className="cs-canvas-actions-row">
               <CanvasTools
                 activeTool={
-                  commentMode ? "comment" : textMode ? "text" : rotating ? "rotate" : "pointer"
+                  commentMode ? "comment" : textMode ? "text" : rotating ? "rotate" : positioningProducts ? "products" : "pointer"
                 }
                 onSelect={chooseCanvasTool}
                 enableRotation
+                enableProductLayout={layoutProducts.length > 0}
                 iconOnly
                 disabled={previewMode}
                 commentCount={
@@ -3489,6 +3503,25 @@ export function BrochureEditor({
               {toolbarCollapsed && <span>{t("Show toolbar")}</span>}
             </button>
           </div>
+          {positioningProducts && (
+            <BrochureProductLayoutTool
+              key={`${campaign.id}-${artworkPageKey}`}
+              canvasRef={backgroundCanvasRef}
+              products={layoutProducts}
+              onClose={() => setProductLayoutMode(false)}
+              onChange={(changes) => onUpdate((draft) => {
+                for (const product of draft.products) {
+                  const placement = changes.get(String(product.code));
+                  if (placement) (product.brochureContentPlacement ??= {}).card = placement;
+                  else if (placement === null && product.brochureContentPlacement) {
+                    delete product.brochureContentPlacement.card;
+                    if (!Object.keys(product.brochureContentPlacement).length)
+                      delete product.brochureContentPlacement;
+                  }
+                }
+              })}
+            />
+          )}
           {commentMode && (
             <p className="cs-preview-edit-hint">
               {t(
@@ -3502,7 +3535,7 @@ export function BrochureEditor({
               role="region"
               aria-label={t("Brochure canvas")}
               tabIndex={canEditCanvas && !textMode ? 0 : undefined}
-              className={`cs-preview-paper ${textMode ? "cs-text-placement-mode" : ""} ${rotating ? "cs-brochure-rotate-mode" : ""} ${selected === pages.length && !hasStoresPage ? "cs-preview-excluded" : ""}`}
+              className={`cs-preview-paper ${textMode ? "cs-text-placement-mode" : ""} ${rotating ? "cs-brochure-rotate-mode" : ""} ${positioningProducts ? "cs-product-layout-mode" : ""} ${selected === pages.length && !hasStoresPage ? "cs-preview-excluded" : ""}`}
               onPointerDownCapture={placeText}
               onDragOver={
                 canEditCanvas
@@ -3754,7 +3787,7 @@ export function BrochureEditor({
                 containerRef={backgroundCanvasRef}
                 orangePriceVariant={isBlackFridayBrochure(campaign) ? "black-friday" : "default"}
                 pageKey={artworkPageKey}
-                enabled={canEditCanvas && !textMode && !rotating}
+                enabled={canEditCanvas && !textMode && !rotating && !positioningProducts}
                 color={backgroundColor || defaultBackground}
                 gradient={backgroundGradient}
                 image={backgroundImage}
@@ -4227,7 +4260,7 @@ export function BrochureEditor({
           </aside>
         )}
       </div>
-      {(prepareForPrint || browserPrinting) && <BrochurePrintStack campaign={campaign} settings={settings} />}
+      {(prepareForPrint || browserPrinting) && <BrochurePrintStack campaign={campaign} settings={settings} pageIndex={printPageIndex} />}
       {moveTarget && (
         <Modal
           title={t("Move product")}
@@ -4761,7 +4794,7 @@ export default function App({
         : current,
     );
   }, [access, section, user]);
-  const [pendingPrintId, setPendingPrintId] = useState<string | null>(null);
+  const [pendingPrint, setPendingPrint] = useState<{ id: string; pageIndex?: number } | null>(null);
   const [exportId, setExportId] = useState<string | null>(null);
   const [exportPage, setExportPage] = useState(0);
   React.useLayoutEffect(() => {
@@ -4940,7 +4973,7 @@ export default function App({
           setPriceEdit(null);
           setAiTask(null);
           setExportId((id) => (id === navigation.activeId ? null : id));
-          setPendingPrintId(null);
+          setPendingPrint(null);
           setToast(
             language === "sq"
               ? "Kjo fushatë nuk është më e disponueshme."
@@ -5000,13 +5033,14 @@ export default function App({
       ));
   useEffect(() => {
     if (
-      !pendingPrintId ||
-      campaign?.id !== pendingPrintId ||
+      !pendingPrint ||
+      campaign?.id !== pendingPrint.id ||
       section !== "editor" ||
       editorTab !== "brochure"
     )
       return;
     let cancelled = false;
+    const links: HTMLAnchorElement[] = [];
     const previousTitle = document.title;
     const timer = requestAnimationFrame(async () => {
       const stack = document.querySelector<HTMLElement>(".print-stack");
@@ -5014,17 +5048,38 @@ export default function App({
       await readyImages(stack);
       await new Promise((resolve) => requestAnimationFrame(resolve));
       if (cancelled) return;
+      const pages = splitPages(campaign);
+      const { pdfWidthMm, pdfHeightMm } = brochureExportGeometry(campaign);
+      stack.querySelectorAll<HTMLElement>(".brochure-output-page").forEach((sheet, position) => {
+        const index = pendingPrint.pageIndex ?? position;
+        const products = index === 0 ? coverProducts(campaign) : pages[index - 1]?.products || [];
+        for (const rect of productPdfLinks(sheet, products, pdfWidthMm, pdfHeightMm)) {
+          const link = document.createElement("a");
+          link.href = rect.url;
+          link.className = "brochure-print-link";
+          link.tabIndex = -1;
+          Object.assign(link.style, {
+            left: `${rect.x / pdfWidthMm * 100}%`,
+            top: `${rect.y / pdfHeightMm * 100}%`,
+            width: `${rect.width / pdfWidthMm * 100}%`,
+            height: `${rect.height / pdfHeightMm * 100}%`,
+          });
+          sheet.append(link);
+          links.push(link);
+        }
+      });
       document.title = `${campaign.name} · NEPTUN`;
       window.print();
       document.title = previousTitle;
-      setPendingPrintId(null);
+      setPendingPrint(null);
     });
     return () => {
       cancelled = true;
       cancelAnimationFrame(timer);
+      links.forEach((link) => link.remove());
       document.title = previousTitle;
     };
-  }, [pendingPrintId, campaign?.id, campaign?.name, section, editorTab]);
+  }, [pendingPrint, campaign?.id, campaign?.name, section, editorTab]);
   async function openReviewNotification(
     target: Pick<
       WorkspaceNotification,
@@ -5621,7 +5676,7 @@ export default function App({
       aiDestination === "export"
     )
       setEditorTab("brochure");
-    if (aiDestination === "print") setPendingPrintId(activeId);
+    if (aiDestination === "print" && activeId) setPendingPrint({ id: activeId });
     if (aiDestination === "export") setExportId(activeId);
     setToast(
       t(
@@ -6800,7 +6855,8 @@ export default function App({
                       routePage.campaignId === campaign.id ? routePage.index : 0
                     }
                     onPageChange={rememberBrochurePage}
-                    prepareForPrint={pendingPrintId === campaign.id}
+                    prepareForPrint={pendingPrint?.id === campaign.id}
+                    printPageIndex={pendingPrint?.pageIndex}
                     onUpdate={updateCampaign}
                     onPreparePhotos={prepareProductPhotos}
                     onToast={setToast}
@@ -6835,7 +6891,7 @@ export default function App({
                       setSection("social");
                     }}
                     onPrint={() => {
-                      setPendingPrintId(campaign.id);
+                      setPendingPrint({ id: campaign.id });
                     }}
                     onExport={(pageIndex: React.SetStateAction<number>) => {
                       setExportPage(pageIndex);
@@ -7018,6 +7074,10 @@ export default function App({
           settings={settings}
           initialPage={exportPage}
           onClose={() => setExportId(null)}
+          onPrintPdf={(pageIndex) => {
+            setPendingPrint({ id: exportId, pageIndex });
+            setExportId(null);
+          }}
         />
       )}
       {detail && (

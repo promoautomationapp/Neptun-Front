@@ -1,0 +1,99 @@
+.cs-product-layout-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px;
+  border: 1px solid var(--np-border, #d5e1e9);
+  border-radius: 10px;
+  background: var(--np-surface, #fff);
+  color: var(--np-text, #1d3c57);
+  font:
+    600 12px/1.3 "DM Sans",
+    Arial,
+    sans-serif;
+}
+.cs-product-layout-tools :is(form, label) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cs-product-layout-tools :is(input, button) {
+  min-height: 32px;
+  padding: 3px 8px;
+  border: 1px solid var(--np-border, #d5e1e9);
+  border-radius: 6px;
+  background: var(--np-surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+.cs-product-layout-tools input {
+  width: 66px;
+}
+.cs-product-layout-tools button {
+  cursor: pointer;
+}
+.cs-product-layout-tools button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.cs-product-layout-tools
+  button:is(:hover, [aria-pressed="true"]):not(:disabled) {
+  border-color: var(--np-accent, #218bc6);
+  background: var(--np-selected, #e7f3fb);
+}
+.cs-product-layout-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 56;
+}
+.cs-product-layout-overlay
+  :is(.cs-product-layout-card, .cs-product-layout-group) {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.cs-product-layout-overlay .cs-product-layout-card {
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  outline: 1px dashed #53bdf0;
+  outline-offset: -1px;
+}
+.cs-product-layout-overlay .cs-product-layout-card:is(:hover, :focus-visible) {
+  background: #4fb9f01a;
+  outline: 2px solid #53bdf0;
+}
+.cs-product-layout-overlay .cs-product-layout-card[aria-pressed="true"] {
+  outline: 2px solid #53bdf0;
+  z-index: 1;
+}
+.cs-product-layout-overlay .cs-product-layout-group {
+  z-index: 2;
+  outline: 1px solid #53bdf0;
+}
+.cs-product-layout-group button {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  border: 1px solid #218bc6;
+  border-radius: 8px;
+  background: #fff;
+  color: #116ea6;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.cs-product-layout-mode > .brochure-output-page [data-export-hide="true"] {
+  visibility: hidden;
+}

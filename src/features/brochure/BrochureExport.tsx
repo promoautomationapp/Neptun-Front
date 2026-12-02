@@ -413,11 +413,13 @@ export function BrochureExport({
   settings,
   initialPage = 0,
   onClose,
+  onPrintPdf,
 }: {
   campaign: Campaign;
   settings: Settings;
   initialPage?: number;
   onClose: () => void;
+  onPrintPdf?: (pageIndex: number | undefined) => void;
 }) {
   const pages = useMemo(() => splitPages(campaign), [campaign]);
   const exportCampaign = useMemo(
@@ -433,7 +435,7 @@ export function BrochureExport({
   const pageCount = brochurePageCount(campaign, pages.length);
   const pageFormat = resolveBrochureFormat(campaign);
   const [format, setFormat] = useState("pdf");
-  const geometry = brochureExportGeometry(pageFormat, undefined, "print");
+  const geometry = brochureExportGeometry(pageFormat, undefined, "high-quality");
   const [scope, setScope] = useState("all");
   const [pageIndex, setPageIndex] = useState(
     Math.max(0, Math.min(pageCount - 1, initialPage)),
@@ -753,6 +755,9 @@ export function BrochureExport({
               </>
             )}
           </p>
+          {format === "pdf" && onPrintPdf && (
+            <p className="cs-export-note">{t("Choose Save as PDF in the print dialog for sharp text and lines at any zoom.")}</p>
+          )}
           {error && (
             <p className="cs-export-error" role="alert">
               {error}
@@ -784,6 +789,11 @@ export function BrochureExport({
           <Button disabled={busy} onClick={onClose}>
             {t("Cancel")}
           </Button>
+          {format === "pdf" && onPrintPdf && (
+            <Button disabled={busy} onClick={() => onPrintPdf(scope === "one" ? pageIndex : undefined)}>
+              {t("Save vector PDF")}
+            </Button>
+          )}
           <Button
             tone="primary"
             disabled={busy}

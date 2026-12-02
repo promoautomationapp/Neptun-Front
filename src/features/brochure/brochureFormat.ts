@@ -3,6 +3,7 @@ export const DEFAULT_BROCHURE_FORMAT = "neptun1080x1350";
 export const CANONICAL_BROCHURE_RATIO = 1080 / 1350;
 const CANONICAL_BROCHURE_ASPECT = "1080 / 1350";
 const PRINT_DPI = 300;
+const HIGH_QUALITY_DPI = 600;
 export type BrochureFormat =
   ReturnType<typeof digitalFormat> | ReturnType<typeof paperFormat>;
 export interface CustomBrochureFormat {
@@ -226,16 +227,17 @@ export function brochureFormatSelection(
 export function brochureExportGeometry(
   value: FormatInput,
   previewWidth = 794,
-  output: "native" | "print" = "native",
+  output: "native" | "print" | "high-quality" = "native",
 ) {
   const format = resolveBrochureFormat(value);
   const renderWidth =
     Number.isFinite(previewWidth) && previewWidth > 0 ? previewWidth : 794;
   const pdfWidthMm = format.paperMm?.width ?? 210;
   const pdfHeightMm = format.paperMm?.height ?? pdfWidthMm / format.ratio;
-  const printScale = output === "print" && !format.paperMm
+  const targetDpi = output === "high-quality" ? HIGH_QUALITY_DPI : PRINT_DPI;
+  const printScale = output === "high-quality" || (output === "print" && !format.paperMm)
     ? Math.min(
-        Math.max(1, (pdfWidthMm * PRINT_DPI) / (25.4 * format.width)),
+        Math.max(1, (pdfWidthMm * targetDpi) / (25.4 * format.width)),
         8192 / Math.max(format.width, format.height),
         Math.sqrt(40_000_000 / (format.width * format.height)),
       )
@@ -246,7 +248,7 @@ export function brochureExportGeometry(
     format,
     width,
     height,
-    dpi: output === "print" ? Math.round(width * 25.4 / pdfWidthMm) : format.dpi,
+    dpi: output !== "native" ? Math.round(width * 25.4 / pdfWidthMm) : format.dpi,
     aspectRatio: format.aspectRatio,
     previewWidth: renderWidth,
     previewHeight: renderWidth / format.ratio,

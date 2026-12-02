@@ -104,6 +104,7 @@ import {
   hasEditableScreen,
   isTelevision,
   otherScreenInches,
+  otherScreenKind,
   tvScreenInches,
 } from "./tvSpecs";
 import { isWarrantyDetail, productWarranty } from "./warranty";
@@ -147,8 +148,10 @@ import {
   BROCHURE_LAYOUTS,
 } from "./brochureLayout";
 import { ReferencePriceCard } from "./ReferencePriceCard";
+import { productCardLayoutStyle } from "./productGroupLayout";
 import { ONLINE_SAVINGS_TEXT, usesOnlineSavingsCircle } from "./savingsBadgeAppearance";
 import {
+  brochureSavingsFrameWidth,
   RedReferencePrice,
   RedReferenceSavings,
   SavingsCircleArtwork,
@@ -244,6 +247,7 @@ import {
 import {
   televisionAnnotationBaseBox,
   phoneAnnotationBaseBox,
+  monitorAnnotationBaseBox,
   otherScreenAnnotationBaseBox,
   usesPhoneCornerAnnotation,
 } from "./screenAnnotationGeometry";
@@ -479,6 +483,7 @@ interface LayoutGesture {
   originalStyle: string;
   originalManual?: string;
   originalSavingManual?: string;
+  moveStandardSaving?: boolean;
   x: number;
   y: number;
   initial: { x: number; y: number; width: number; height: number };
@@ -535,6 +540,9 @@ function LayoutHandles({
     const originalStyle = element.style.cssText;
     const originalManual = element.dataset.nameDividerManual;
     const originalSavingManual = element.dataset.savingManual;
+    const moveStandardSaving = kind === "saving" && type === "move" &&
+      !placement?.width && !element.style.scale &&
+      !!element.querySelector(".savings-circle-artwork > path");
     const alignedPrice = kind === "price" && Boolean(element.style.translate);
     const aligned =
       (kind === "details" || kind === "saving" || alignedPrice) && !placement
@@ -581,6 +589,7 @@ function LayoutHandles({
       originalStyle,
       originalManual,
       originalSavingManual,
+      moveStandardSaving,
       x: event.clientX,
       y: event.clientY,
       initial,
@@ -705,7 +714,11 @@ function LayoutHandles({
       if (action.originalSavingManual === undefined)
         delete action.element.dataset.savingManual;
       else action.element.dataset.savingManual = action.originalSavingManual;
-    } else if (action.next) onChange(product, kind, action.next);
+    } else if (action.moveStandardSaving) {
+      action.element.style.cssText = action.originalStyle;
+      const { x, y } = action.next;
+      onChange(product, kind, { ...placement, x, y });
+    } else onChange(product, kind, action.next);
   }
   React.useEffect(() => {
     const anchor = directRef.current;
@@ -1144,6 +1157,7 @@ function ProductBannerArtwork({
               <SavingsCircleArtwork
                 product={product}
                 savingMode={savingMode}
+                width={brochureSavingsFrameWidth(product)}
                 defaultTextColor={
                   usesOnlineSavingsCircle(campaign)
                     ? ONLINE_SAVINGS_TEXT
@@ -1337,13 +1351,14 @@ function LargeBundleProductCard(props: ProductCardProps) {
   } = props;
   const rotate = useBrochureRotation("product", product.code);
   const photoAreaRef = React.useRef<HTMLDivElement>(null);
+  const { card: cardPlacement, ...regions } = product.brochureContentPlacement || {};
   const contentPlacement = isBlackFridayBrochure(campaign)
     ? Object.fromEntries(
-        Object.entries(product.brochureContentPlacement || {}).filter(
+        Object.entries(regions).filter(
           ([key]) => key !== "frame",
         ),
       )
-    : product.brochureContentPlacement || {};
+    : regions;
   const size = cardSize(product, layout || "classic8", props.gridIndex);
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
@@ -1356,6 +1371,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
   const savings =
     validSale(product) && (!usesBlueReferencePrice(product, campaign) || usesOnlineSavingsCircle(campaign)) ? (
       <RedReferenceSavings
+        brochure
         product={product}
         savingMode={savingMode}
         defaultTextColor={usesOnlineSavingsCircle(campaign) ? ONLINE_SAVINGS_TEXT : undefined}
@@ -1387,6 +1403,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
         gridColumn: `span ${size.width}`,
         gridRow: `span ${size.height}`,
         ...props.gridPlacement,
+        ...productCardLayoutStyle(cardPlacement),
       }}
       onDragOver={(event) => onProductDragOver?.(product, event)}
       onDrop={(event) => onProductDrop?.(product, event)}
@@ -1591,6 +1608,7 @@ function StandardProductCard({
   const rotate = useBrochureRotation("product", product.code);
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
+  const legacySavingsWidth = brochureSavingsFrameWidth(product, "default", true);
   const colors = productColors(product);
   const blueReference = usesBlueReferencePrice(product, campaign);
   const conditioner = isAirConditioner(product);
@@ -1628,6 +1646,7 @@ function StandardProductCard({
   const desktopMac = isAppleProduct(product) && /\biMac\b/i.test(product.name);
   const screenInches = tvScreenInches(product);
   const otherInches = otherScreenInches(product);
+  const monitor = Boolean(otherInches) && otherScreenKind(product) === "monitor";
   const phoneCorner = usesPhoneCornerAnnotation(product);
   const phonePhoto = isMobilePhone(product);
   const photoSizeRatio = phonePhoto ? 0.98 : 1;
@@ -1688,13 +1707,14 @@ function StandardProductCard({
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const imageRef = React.useRef<HTMLImageElement>(null);
   const priceRowRef = React.useRef<HTMLDivElement>(null);
+  const { card: cardPlacement, ...regions } = product.brochureContentPlacement || {};
   const contentPlacement = isBlackFridayBrochure(campaign)
     ? Object.fromEntries(
-        Object.entries(product.brochureContentPlacement || {}).filter(
+        Object.entries(regions).filter(
           ([key]) => key !== "frame",
         ),
       )
-    : product.brochureContentPlacement || {};
+    : regions;
   const nameAtTop =
     brandHeaderAtTop && isAppleProduct(product) && !contentPlacement.details;
   const printedName = brochureProductName(product);
@@ -1964,8 +1984,9 @@ function StandardProductCard({
       const frame = photoCanvasBounds();
       if (!frame?.width || !frame.height || !wrap.width || !wrap.height ||
           !image.naturalWidth || !image.naturalHeight) return;
-      const scaleX = wrap.width / (area.offsetWidth || wrap.width);
-      const scaleY = wrap.height / (area.offsetHeight || wrap.height);
+      const style = getComputedStyle(area);
+      const scaleX = wrap.width / (parseFloat(style.width) || wrap.width);
+      const scaleY = wrap.height / (parseFloat(style.height) || wrap.height);
       const canvas = {
         left: (frame.left - wrap.left) / scaleX,
         top: (frame.top - wrap.top) / scaleY,
@@ -1993,9 +2014,8 @@ function StandardProductCard({
         const visiblePhoto = containedPhotoBox(
           canvas, image.naturalWidth, image.naturalHeight, visibleImageBounds(image),
         );
-        setScreenCorner(phoneCorner
-          ? phoneAnnotationBaseBox(visiblePhoto)
-          : otherScreenAnnotationBaseBox(visiblePhoto));
+        const annotationBox = monitor ? monitorAnnotationBaseBox : phoneCorner ? phoneAnnotationBaseBox : otherScreenAnnotationBaseBox;
+        setScreenCorner(annotationBox(visiblePhoto));
       }
     };
     const card = area.closest(".brochure-product");
@@ -2017,6 +2037,7 @@ function StandardProductCard({
     inches,
     screenInches,
     phoneCorner,
+    monitor,
     product.screenArtwork,
     displayedPhoto,
     imageReady,
@@ -2165,6 +2186,7 @@ function StandardProductCard({
           ? { gridColumn: `span ${size.width}`, gridRow: `span ${size.height}` }
           : {}),
         ...gridPlacement,
+        ...productCardLayoutStyle(cardPlacement),
         "--detail-strip-columns": Math.max(
           1,
           specs.length + Number(Boolean(warranty && warrantyInStrip)),
@@ -2334,6 +2356,7 @@ function StandardProductCard({
                   <EditableScreenAnnotation
                     product={product}
                     anchorToPhoto
+                    monitor={monitor}
                     televisionVariant={isBlackFridayBrochure(campaign) ? "black-friday" : "default"}
                     onChange={changeProduct}
                     inches={inches}
@@ -2360,6 +2383,7 @@ function StandardProductCard({
           ))}
         {validSale(product) && (redReference || usesOnlineSavingsCircle(campaign)) && (
           <RedReferenceSavings
+            brochure
             variant={
               isBlackFridayBrochure(campaign) ? "black-friday" : "default"
             }
@@ -2410,6 +2434,7 @@ function StandardProductCard({
                   "saving",
                   contentPlacement.saving,
                 ),
+                ...(legacySavingsWidth && { width: legacySavingsWidth }),
               })}
               aria-label={
                 savingMode === "percentage"

@@ -19,6 +19,7 @@ interface EditableScreenAnnotationProps {
   inches: number | string | null;
   type: ScreenAnnotationType;
   anchorToPhoto?: boolean;
+  monitor?: boolean;
   televisionVariant?: "default" | "black-friday";
   className?: string;
   style?: React.CSSProperties;
@@ -41,6 +42,7 @@ export function EditableScreenAnnotation({
   inches,
   type,
   anchorToPhoto = false,
+  monitor = false,
   televisionVariant = "default",
   className = "",
   style,
@@ -64,7 +66,7 @@ export function EditableScreenAnnotation({
   const labelStyle = {
     ...style,
     ...(anchorToPhoto
-      ? photoAnchoredAnnotationStyle(type, scale, televisionVariant)
+      ? photoAnchoredAnnotationStyle(type, scale, televisionVariant, monitor)
       : screenAnnotationPlacementStyle(type, placement)),
   };
   function begin(

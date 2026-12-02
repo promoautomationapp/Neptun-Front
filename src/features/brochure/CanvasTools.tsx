@@ -4,19 +4,21 @@ import { RotateIcon } from "./BrochureRotateTool";
 import { ToolbarTooltip } from "./ToolbarTooltip";
 import "../../styles/canvas-tools.css";
 
-export type CanvasTool = "pointer" | "text" | "comment" | "rotate";
+export type CanvasTool = "pointer" | "text" | "comment" | "rotate" | "products";
 export interface CanvasToolsProps {
   activeTool: CanvasTool;
   onSelect: (tool: CanvasTool) => void;
   disabled?: boolean;
   commentCount?: number;
   enableRotation?: boolean;
+  enableProductLayout?: boolean;
   iconOnly?: boolean;
 }
 const tools = [
   { id: "pointer", label: "Pointer", caption: "Pointer", shortcut: "V" },
   { id: "text", label: "Add text anywhere", caption: "Text", shortcut: "T" },
   { id: "rotate", label: "Rotate elements", caption: "Rotate", shortcut: "R" },
+  { id: "products", label: "Move and resize products", caption: "Product layout", shortcut: "G" },
   {
     id: "comment",
     label: "Comment anywhere",
@@ -31,8 +33,13 @@ export function CanvasTools({
   disabled,
   commentCount = 0,
   enableRotation = false,
+  enableProductLayout = false,
   iconOnly = false,
 }: CanvasToolsProps) {
+  const available = tools.filter((tool) =>
+    (tool.id !== "rotate" || enableRotation) &&
+    (tool.id !== "products" || enableProductLayout),
+  );
   useEffect(() => {
     if (disabled) return;
     const shortcut = (event: KeyboardEvent) => {
@@ -46,10 +53,8 @@ export function CanvasTools({
         )
       )
         return;
-      const tool = tools.find(
-        (item) =>
-          (item.id !== "rotate" || enableRotation) &&
-          item.shortcut.toLowerCase() === event.key.toLowerCase(),
+      const tool = available.find(
+        (item) => item.shortcut.toLowerCase() === event.key.toLowerCase(),
       );
       if (!tool) return;
       event.preventDefault();
@@ -57,16 +62,14 @@ export function CanvasTools({
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [disabled, enableRotation, onSelect]);
+  }, [disabled, available, onSelect]);
   return (
     <div
       className="cs-canvas-tools"
       role="toolbar"
       aria-label={t("Canvas tools")}
     >
-      {tools
-        .filter((tool) => tool.id !== "rotate" || enableRotation)
-        .map((tool) => (
+      {available.map((tool) => (
           <button
             key={tool.id}
             type="button"
@@ -99,6 +102,8 @@ export function CanvasTools({
                   <path d="m5 3 14 10-7 1-3 7Z" />
                 ) : tool.id === "text" ? (
                   <path d="M4 6V3h16v3M12 3v18M8 21h8" />
+                ) : tool.id === "products" ? (
+                  <path d="M4 4h16v16H4zM4 12h16M12 4v8" />
                 ) : (
                   <path d="M20 11a8 8 0 0 1-8 8H7l-4 3V11a8 8 0 1 1 17 0ZM8 9h8M8 13h5" />
                 )}

@@ -30,6 +30,7 @@ const otherAnnotationWidthRatio = 0.2147013;
 const otherAnnotationHeightRatio = 0.3067161428571429;
 const guideAnchorX = 33.3868950515 / 67.1693479534;
 const guideAnchorY = 30.1451137381 / 34.9477117807;
+const horizontalGuideY = 25.7483815485 / 34.9477117807;
 // Keep the arrow clear of the hardware edge. This is 6px beside the reference
 // 400×280 photo; photo-relative sizing keeps the same breathing room at zoom.
 const otherAnnotationHorizontalGapRatio = 6 / 85.88052;
@@ -84,6 +85,7 @@ export function photoAnchoredAnnotationStyle(
   type: ScreenAnnotationType,
   scale: number,
   televisionVariant: "default" | "black-friday",
+  monitor = false,
 ): CSSProperties {
   if (type === "television") {
     const inset = televisionVariant === "black-friday" ? 3 : 1;
@@ -94,7 +96,7 @@ export function photoAnchoredAnnotationStyle(
   }
   return {
     transform: `scale(${scale})`,
-    transformOrigin: `${guideAnchorX * 100}% ${guideAnchorY * 100}%`,
+    transformOrigin: `${guideAnchorX * 100}% ${(monitor ? horizontalGuideY : guideAnchorY) * 100}%`,
   };
 }
 
@@ -147,6 +149,16 @@ export function otherScreenAnnotationBaseBox(
     top: photo.top - verticalGap * 2 - height * guideAnchorY,
     width,
     height,
+  };
+}
+
+/** The guide meets the upper-right bezel on monitors, including resized photos. */
+export function monitorAnnotationBaseBox(photo: AnnotationBox): AnnotationBox {
+  const base = otherScreenAnnotationBaseBox(photo);
+  return {
+    ...base,
+    left: base.left - base.width * 3 / 85.88052,
+    top: photo.top - base.height * horizontalGuideY - base.width * otherAnnotationVerticalGapRatio,
   };
 }
 

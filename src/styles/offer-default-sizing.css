@@ -1,4 +1,7 @@
 /* Physical brochure units keep editor previews and downloaded pages identical. */
+.brochure-page {
+  --brochure-savings-diameter: 6.2cqw;
+}
 .brochure-page .brochure-product-bottom > .brochure-price {
   flex: 0 0 42%;
   width: 42%;
@@ -28,7 +31,7 @@
   top: 32%;
   right: 0;
   width: 5.85cqw;
-  height: 5.85cqw;
+  height: auto;
   padding: 0;
   background: transparent;
   box-shadow: none;

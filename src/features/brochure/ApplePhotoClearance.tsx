@@ -420,6 +420,8 @@ export function ApplePhotoClearance({
         };
         const groupRect = (price: HTMLElement) =>
           unionArtworkRects(paintedRects(price));
+        const fitsSavingsAtOriginalSize = (element: HTMLElement, fit: PhotoFit) =>
+          fit.scale >= 0.999999 || !element.querySelector(".savings-circle-artwork > path");
         const resellerMarks = [
           ...scope.querySelectorAll<HTMLElement>(
             ".brochure-apple-offer-branding :is(.campaign-asset-artwork, .brochure-colors-above-brand)",
@@ -475,7 +477,7 @@ export function ApplePhotoClearance({
               targets.map((target) => target.requested),
               gap,
             );
-          if (fit) applyFit(saving, fit, () => groupRect(saving));
+          if (fit && fitsSavingsAtOriginalSize(saving, fit)) applyFit(saving, fit, () => groupRect(saving));
         }
         const obstacles = () => [
           ...prices.flatMap(paintedRects),
@@ -522,7 +524,7 @@ export function ApplePhotoClearance({
             };
             const requested = groupRect(saving);
             const fit = requested && fitArtworkInside(requested, gutter);
-            if (fit) applyFit(saving, fit, () => groupRect(saving));
+            if (fit && fitsSavingsAtOriginalSize(saving, fit)) applyFit(saving, fit, () => groupRect(saving));
           }
           fits = targets.map((target) =>
             fitPhotoAroundArtwork(
@@ -565,7 +567,7 @@ export function ApplePhotoClearance({
               : gutter;
             const requested = groupRect(saving);
             const fit = requested && fitArtworkInside(requested, bounds);
-            if (fit) applyFit(saving, fit, () => groupRect(saving));
+            if (fit && fitsSavingsAtOriginalSize(saving, fit)) applyFit(saving, fit, () => groupRect(saving));
           }
           fits = targets.map((target) =>
             fitPhotoAroundArtwork(
