@@ -88,7 +88,8 @@ export function FittedDetailValue({
         const usedHeight = outerHeight(value) + (label ? outerHeight(label) : 0) +
           (label ? parseFloat(style.rowGap) || 0 : 0);
         return usedHeight <= height &&
-          textElements.every((element) => element.scrollWidth <= width);
+          // CSS width is fractional; DOM scrollWidth is rounded to an integer.
+          textElements.every((element) => element.scrollWidth <= Math.ceil(width));
       };
       applyScale(scale);
       if (!fits()) {
