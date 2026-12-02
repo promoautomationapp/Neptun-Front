@@ -200,6 +200,8 @@ import {
   conditionerHeadlineDetails,
 } from "./conditionerDetails";
 import { applianceDetailEntries, isWashingMachine } from "./applianceDetails";
+import { supportsCapacityLabel } from "./optionalProductLabels";
+import { brochureProductName } from "./brochureCopy";
 import { prefersAngledCatalogPhoto } from "./applianceCatalogPhotos";
 import { isAirConditioner } from "./productArtwork";
 import { tvInchesEmbedded } from "./imageReview";
@@ -441,14 +443,6 @@ function savingRegionStyle(
 ): React.CSSProperties | undefined {
   if (!placement) return undefined;
   return { ...regionStyle(placement), height: "auto" };
-}
-
-function brochureProductName(product: Product) {
-  const brand = product.brand?.trim();
-  if (!brand || product.hideBrandLogo || isAppleProduct(product)) return product.name;
-  const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
-  const name = product.name.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, "gi"), "$1");
-  return name === product.name ? name : name.replace(/\s{2,}/g, " ").trim() || product.name;
 }
 
 function manualSaving(product: Product) {
@@ -1135,7 +1129,7 @@ function ProductBannerArtwork({
           ) : (
             <ProductBrandArtwork campaign={campaign} product={product} />
           )}
-          <span>{product.name}</span>
+          <span>{brochureProductName(product)}</span>
         </div>
         <div className="brochure-banner-prices">
           {validSale(product) &&
@@ -1626,6 +1620,8 @@ function StandardProductCard({
   const screenInches = tvScreenInches(product);
   const otherInches = otherScreenInches(product);
   const phoneCorner = usesPhoneCornerAnnotation(product);
+  const phonePhoto = isMobilePhone(product);
+  const photoSizeRatio = phonePhoto ? 0.98 : 1;
   const allowScreenArtwork =
     !photoReplaced && !hasApplePhotos(product) && hasEditableScreen(product);
   const inches = photoReplaced ? undefined : screenInches || otherInches;
@@ -1739,8 +1735,9 @@ function StandardProductCard({
         ? photoBase
         : null,
     base: photoBase,
-    externalAnnotation: Boolean(otherInches),
-    allowOverflow: manualPhoto,
+    externalAnnotation: Boolean(inches && otherInches),
+    allowOverflow: manualPhoto && !phonePhoto,
+    sizeRatio: photoSizeRatio,
   });
   const photoRotation = rotate("photo", `${t("Product photo")} · ${product.name}`, {
     transformOrigin: `${fittedImagePlacement.x}% ${fittedImagePlacement.y}%`,
@@ -1781,7 +1778,7 @@ function StandardProductCard({
       initial: {
         x: ((imageRect.left - rect.left + imageRect.width / 2) / rect.width) * 100,
         y: ((imageRect.top - rect.top + imageRect.height / 2) / rect.height) * 100,
-        scale: fittedImagePlacement.scale ?? 1,
+        scale: fittedImagePlacement.scale / photoSizeRatio,
       },
     };
     event.currentTarget
@@ -2073,6 +2070,10 @@ function StandardProductCard({
       data-product-code={String(product.code)}
       data-manual-photo={manualPhoto ? "true" : undefined}
       data-large-photo={largePhoto ? "true" : undefined}
+      data-laundry-photo={interior && supportsCapacityLabel(product) &&
+        productDesign.photo.mode !== "custom" && !sideDetails &&
+        !contentPlacement.details && !contentPlacement.price && !sourceFrame?.photo
+          ? "true" : undefined}
       data-cover-card-default={
         !Object.values(contentPlacement).some(Boolean) ? "true" : undefined
       }
@@ -2154,12 +2155,12 @@ function StandardProductCard({
           data-product-name="true"
           {...rotate("name", `${t("Product name")} · ${product.name}`)}
           {...inlineText(
-            product.name,
+            printedName,
             t("Product name"),
             changeProduct ? (value) => changeProduct("name", value) : undefined,
           )}
         >
-          {product.name}
+          {printedName}
         </span>
       )}
       {nameAtTop && warrantyLine}

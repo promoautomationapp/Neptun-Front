@@ -11,6 +11,7 @@ import {
   buildProofreadItems,
   dirtyProofreadItems,
   needsTextReview,
+  proofreadDetailKey,
 } from "./reviewText";
 import {
   buildImagePreparationRequest,
@@ -188,7 +189,18 @@ export function applyAiProposals(draft: Campaign, proposals: AiProposal[]) {
         (item) => String(item.code) === proposal.code,
       );
       if (!product) continue;
-      if (proposal.field === "specLabel") {
+      if (proposal.field === "brochureDetail") {
+        const rows = product.brochureDetails;
+        const index = rows?.findIndex((row, index) =>
+          proofreadDetailKey(row, index) === proposal.specKey &&
+          (typeof row === "string" ? row : row.text) === proposal.original,
+        ) ?? -1;
+        if (!rows || index < 0) continue;
+        const row = rows[index]!;
+        rows[index] = typeof row === "string"
+          ? proposal.suggested
+          : { ...row, text: proposal.suggested };
+      } else if (proposal.field === "specLabel") {
         if (
           proposal.specKey !== proposal.original ||
           !(proposal.specKey in (product.specs || {})) ||
@@ -274,7 +286,7 @@ export function AiReview({
     String((campaign.products || []).find((item) => item.image)?.code || ""),
   );
   const products = campaign.products || [];
-  const pendingProducts = products.filter((product: Product) =>
+  const pendingProducts = mode === "text" ? [] : products.filter((product: Product) =>
     needsImagePreparation(
       product,
       productImageBackgroundContext(campaign, product),
@@ -459,11 +471,13 @@ export function AiReview({
       title={t(
         mode === "images"
           ? "Re-cut product image"
-          : mode === "complete"
+          : mode === "text"
+            ? "Text review"
+            : mode === "complete"
             ? "Final AI check"
             : "AI review",
       )}
-      kicker={t(mode === "images" ? "PRODUCT IMAGES" : "IMAGES & COPY")}
+      kicker={mode === "text" ? undefined : t(mode === "images" ? "PRODUCT IMAGES" : "IMAGES & COPY")}
       onClose={onClose}
       wide
     >
@@ -510,7 +524,9 @@ export function AiReview({
                 ? t(
                     "Select a product, compare its image, and re-cut only that image if needed.",
                   )
-                : mode === "complete"
+                : mode === "text"
+                  ? t("Review the suggested spelling and wording corrections before applying them.")
+                  : mode === "complete"
                   ? t(
                       "Review the final text corrections. They start selected; unselect any you want to leave unchanged, or decline all and complete.",
                     )
@@ -521,9 +537,9 @@ export function AiReview({
             {!!errors.length && (
               <div className="cs-ai-errors">
                 <p>
-                  {t(
-                    "Some items still need AI preparation. Completed images are saved; try the remaining items again.",
-                  )}
+                  {t(mode === "text"
+                    ? "Some text could not be checked. Try again."
+                    : "Some items still need AI preparation. Completed images are saved; try the remaining items again.")}
                 </p>
                 <small>{errors.join(" · ")}</small>
                 <Button onClick={() => prepare(proposals)}>

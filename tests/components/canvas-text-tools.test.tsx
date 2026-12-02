@@ -108,6 +108,18 @@ it("provides clear pointer, text and comment tools with keyboard shortcuts that 
   expect(select).not.toHaveBeenCalled();
 });
 
+it("keeps compact toolbar actions named and shows a custom hint on hover", () => {
+  const view = render(<CanvasTools activeTool="pointer" onSelect={vi.fn()} enableRotation iconOnly />);
+  const rotate = view.getByRole("button", { name: "Rotate elements" });
+  expect(rotate.querySelector("svg")).not.toBeNull();
+  expect(rotate.querySelector("span:not([hidden])")).toBeNull();
+  expect(rotate.hasAttribute("title")).toBe(false);
+  fireEvent.pointerEnter(rotate, { pointerType: "mouse" });
+  expect(view.getByRole("tooltip").textContent).toBe("Rotate elements · R");
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(view.queryByRole("tooltip")).toBeNull();
+});
+
 it("edits a page text layer directly and commits once on Enter without opening an image picker", () => {
   const { text, change, container } = fixture();
   text.focus();

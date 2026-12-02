@@ -19,7 +19,7 @@ export function supportsCapacityLabel(product: Partial<Product>) {
     )
   )
     return false;
-  return /\b(?:washing\s+machines?|washer(?:s|[ -]dryer)?|laundry\s+dryers?|tumble\s+dryers?|dryers?|rrobalares\w*|lavatri[çc]\w*|tharese(?:\s+(?:te\s+)?(?:rrob\w*|tesha\w*))?|makine\s+lar\w*)\b/i.test(
+  return /\b(?:washing\s+machines?|washer(?:s|[ -]dryer)?|laundry\s+dryers?|tumble\s+dryers?|dryers?|rrobalar\w*|rrobathar\w*|lavatri[çc]\w*|tharese(?:\s+(?:te\s+)?(?:rrob\w*|tesha\w*))?|makine\s+lar\w*)\b/i.test(
     name,
   );
 }

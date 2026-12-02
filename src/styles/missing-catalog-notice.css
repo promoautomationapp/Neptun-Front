@@ -82,6 +82,11 @@
   overflow-wrap: anywhere;
   text-transform: none;
 }
+.brochure-product > .missing-catalog-badge {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 6;
+}
 .missing-catalog-placeholder {
   height: 100%;
   min-height: 0;

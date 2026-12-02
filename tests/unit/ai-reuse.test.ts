@@ -1,5 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import type { Campaign, Product } from "../../src/domain/models";
+import * as client from "../../src/api/client";
+import * as ai from "../../src/features/ai/ai.api";
+import { startCampaignAiReview } from "../../src/features/ai/campaign-review";
+import { applyAiProposals } from "../../src/features/brochure/AiReview";
 import { needsImagePreparation } from "../../src/features/brochure/imageReview";
 import {
   buildProofreadItems,
@@ -33,6 +37,44 @@ const items = (draft: Campaign) =>
     description: true,
     specs: true,
   }).items;
+
+it("checks imported brochure details in text-only mode and preserves their saved order", async () => {
+  const draft = campaign();
+  const offer = draft.products[0]!;
+  offer.brochureDetails = ["Enelarese", { key: "capacity", text: "Permasat 60 cm" }];
+  offer.aiCutoutValidated = false;
+  const status = vi.spyOn(client, "request").mockResolvedValue({ configured: true });
+  const request = vi.spyOn(ai, "requestAi").mockResolvedValue({ changes: [] });
+  try {
+    const task = startCampaignAiReview(draft, "text");
+    await task.promise;
+    expect(request.mock.calls.map(([path]) => path)).toEqual(["ai-proofread"]);
+    expect(task.getSnapshot().checkedText.map(({ text }) => text))
+      .toEqual(expect.arrayContaining(["Enelarese", "Permasat 60 cm"]));
+
+    const review = buildProofreadItems(draft, new Set([offer.code]), { specs: true });
+    const entry = review.items.find(({ text }) => text === "Permasat 60 cm")!;
+    const proposal = {
+      ...review.metadata.get(entry.id)!,
+      id: entry.id,
+      type: "text" as const,
+      original: entry.text,
+      suggested: "Përmasat 60 cm",
+      approved: true,
+    };
+    offer.brochureDetails.reverse();
+    expect(applyAiProposals(draft, [proposal])).toBe(1);
+    expect(offer.brochureDetails).toEqual([
+      { key: "capacity", text: "Përmasat 60 cm" },
+      "Enelarese",
+    ]);
+    expect(applyAiProposals(draft, [proposal])).toBe(0);
+  } finally {
+    request.mockRestore();
+    status.mockRestore();
+  }
+});
+
 describe("invisible persisted AI reuse", () => {
   it("keeps validated cutouts, including after serialization and a background change", () => {
     const restored = JSON.parse(JSON.stringify(product)) as Product;

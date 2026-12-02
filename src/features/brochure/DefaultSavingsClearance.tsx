@@ -45,7 +45,11 @@ export function DefaultSavingsClearance({
         const cardBox = card.getBoundingClientRect();
         const scale = cardBox.width / (card.offsetWidth || cardBox.width);
         if (!scale || !cardBox.width) return;
-        const artwork = card.dataset.appleProduct === "true"
+        const primary = card.closest(".brochure-interior,.bf-interior")
+          ? card.querySelector<HTMLImageElement>(".brochure-product-image")
+          : null;
+        const visible = productArtworkPhotoBox(primary, card);
+        const artwork = visible || card.dataset.appleProduct === "true"
           ? badge.querySelector(".savings-circle-artwork")?.getBoundingClientRect()
           : null;
         const badgeBox = artwork?.width ? artwork : badge.getBoundingClientRect();
@@ -65,13 +69,26 @@ export function DefaultSavingsClearance({
           card.closest(".brochure-page")?.getBoundingClientRect().width ||
           cardBox.width;
         const gap = (6 * pageWidth) / 1080;
+        const originalTop = badgeBox.top - offset.y * scale;
+        if (visible && !badge.querySelector(".savings-circle-artwork > image")) {
+          const photoTop = cardBox.top + visible.y * cardBox.height / 100;
+          const minimum = Math.max(photoBox.top, photoTop) + gap;
+          const maximum = priceTop - gap - badgeBox.height;
+          if (maximum >= minimum) {
+            const centered = (photoTop + priceTop - badgeBox.height) / 2;
+            const top = Math.max(minimum, Math.min(maximum, centered));
+            offset = { x: 0, y: Math.round((top - originalTop) / scale * 1000) / 1000 };
+            const translate = offset.y ? `0 ${offset.y}px` : original;
+            if (badge.style.translate !== translate) badge.style.translate = translate;
+            return;
+          }
+        }
         const requestedBottom = badgeBox.bottom - offset.y * scale;
         const horizontalOverlap =
           badgeBox.right > priceBox.left && badgeBox.left < priceBox.right;
         const clearance = horizontalOverlap
           ? Math.min(0, (priceTop - gap - requestedBottom) / scale)
           : 0;
-        const originalTop = badgeBox.top - offset.y * scale;
         const next = Math.max(
           clearance,
           (photoBox.top + gap - originalTop) / scale,

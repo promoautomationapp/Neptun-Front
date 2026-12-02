@@ -461,6 +461,11 @@ export function ApplePhotoClearance({
           const priceRects = prices.flatMap(paintedRects);
           const priceTop = Math.min(bounds.y + bounds.height, ...priceRects.map(({ y }) => y));
           const abovePrice = { ...bounds, height: Math.max(0, priceTop - gap - bounds.y) };
+          if (requested && targets.length === 1 &&
+              card.closest(".brochure-interior,.bf-interior") &&
+              !saving.querySelector(".savings-circle-artwork > image")) {
+            requested.y = (targets[0]!.requested.y + priceTop - requested.height) / 2;
+          }
           const fit =
             requested &&
             fitSavingsBesidePhotos(

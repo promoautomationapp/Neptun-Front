@@ -23,6 +23,7 @@ export function productImageFit({
   padding = 0,
   externalAnnotation = false,
   allowOverflow = false,
+  sizeRatio = 1,
 }: {
   naturalWidth: number;
   naturalHeight: number;
@@ -36,8 +37,9 @@ export function productImageFit({
   padding?: number;
   externalAnnotation?: boolean;
   allowOverflow?: boolean;
+  sizeRatio?: number;
 }) {
-  const unchanged = { ...base };
+  const unchanged = { ...base, scale: base.scale * sizeRatio };
   if (
     ![
       naturalWidth,
@@ -125,7 +127,7 @@ export function productImageFit({
           wrapWidth / (nativeWidth + extraRight),
           wrapHeight / (nativeHeight + extraTop),
         ),
-  );
+  ) * sizeRatio;
   const offsetX = ((left + right) / 2 - 0.5) * naturalWidth * contain * scale;
   const offsetY = ((top + bottom) / 2 - 0.5) * naturalHeight * contain * scale;
   const halfWidth = (visibleWidth * contain * scale) / 2;

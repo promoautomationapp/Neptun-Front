@@ -1,0 +1,12 @@
+.cs-toolbar-tooltip {
+  position: fixed;
+  z-index: 990;
+  max-width: calc(100vw - 16px);
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #19344e;
+  color: #fff;
+  font: 600 12px/1.35 "DM Sans", Arial, sans-serif;
+  box-shadow: 0 3px 10px #102e4826;
+  pointer-events: none;
+}

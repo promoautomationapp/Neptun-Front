@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { t } from "./i18n";
 import { RotateIcon } from "./BrochureRotateTool";
+import { ToolbarTooltip } from "./ToolbarTooltip";
 import "../../styles/canvas-tools.css";
 
 export type CanvasTool = "pointer" | "text" | "comment" | "rotate";
@@ -10,6 +11,7 @@ export interface CanvasToolsProps {
   disabled?: boolean;
   commentCount?: number;
   enableRotation?: boolean;
+  iconOnly?: boolean;
 }
 const tools = [
   { id: "pointer", label: "Pointer", caption: "Pointer", shortcut: "V" },
@@ -29,6 +31,7 @@ export function CanvasTools({
   disabled,
   commentCount = 0,
   enableRotation = false,
+  iconOnly = false,
 }: CanvasToolsProps) {
   useEffect(() => {
     if (disabled) return;
@@ -75,7 +78,7 @@ export function CanvasTools({
             }
             aria-pressed={activeTool === tool.id}
             aria-keyshortcuts={tool.shortcut}
-            title={`${t(tool.label)} · ${tool.shortcut}`}
+            title={iconOnly && tool.id !== "pointer" ? undefined : `${t(tool.label)} · ${tool.shortcut}`}
             onClick={() => onSelect(tool.id)}
           >
             {tool.id === "rotate" ? (
@@ -101,7 +104,9 @@ export function CanvasTools({
                 )}
               </svg>
             )}
-            <span>{t(tool.caption)}</span>
+            {iconOnly && tool.id !== "pointer"
+              ? <ToolbarTooltip label={`${t(tool.label)} · ${tool.shortcut}`} />
+              : <span>{t(tool.caption)}</span>}
             {tool.id === "comment" && commentCount > 0 && (
               <span className="cs-canvas-comment-count">{commentCount}</span>
             )}

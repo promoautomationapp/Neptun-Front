@@ -78,14 +78,10 @@ export function CampaignDatesMenu({
     });
   return (
     <ActionMenu
-      label={
-        <>
-          <EditorIcon name="calendar" />
-          {t("Campaign dates")}
-        </>
-      }
+      label={<EditorIcon name="calendar" />}
       triggerLabel={t("Campaign dates")}
       className="cs-canvas-banner-menu"
+      iconOnly
       portal
     >
       <button type="button" onClick={() => apply([pageKey])}>

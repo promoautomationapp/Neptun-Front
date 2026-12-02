@@ -153,10 +153,39 @@
   transform-origin: right center;
 }
 
-.brochure-page.brochure-interior
+.brochure-page:is(.brochure-interior, .bf-interior)
   :is(.brochure-red-reference-saving, .brochure-saving):not([data-saving-manual="true"])
   > .savings-circle-artwork:not(:has(> image)) {
-  scale: 1.04;
+  scale: 1;
+}
+
+.brochure-page:is(.brochure-interior, .bf-interior)
+  .brochure-product-image-wrap
+  > .brochure-red-reference-saving:not([data-saving-manual="true"]):has(> .savings-circle-artwork:not(:has(> image))) {
+  width: min(24%, 10.4cqw);
+  height: auto;
+  aspect-ratio: 1;
+}
+.brochure-page.bf-interior .bf-product-frame .brochure-product.black-friday-offer
+  .brochure-product-image-wrap
+  > .brochure-red-reference-saving:not([data-saving-manual="true"]):has(> .savings-circle-artwork:not(:has(> image))) {
+  width: min(var(--bf-saving-width, 18%), 7.55cqw);
+}
+
+.brochure-page.brochure-interior
+  .brochure-product[data-laundry-photo="true"]:not(.blue-reference-offer)
+  > .brochure-product-bottom {
+  margin-block-start: -1.3cqw;
+}
+.brochure-page.brochure-interior
+  .brochure-product[data-laundry-photo="true"][data-short-product-caption]
+  > .brochure-product-bottom {
+  margin-block-start: -2.45cqw;
+}
+.brochure-page.bf-interior .bf-product-frame
+  .brochure-product.black-friday-offer[data-laundry-photo="true"]
+  > .brochure-product-image-wrap {
+  height: calc(var(--bf-photo-height, 65%) + 1.3cqw) !important;
 }
 
 /* The printed price width stays constant across column counts and prices. */

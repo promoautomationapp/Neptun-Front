@@ -385,7 +385,7 @@ interface BrochureEditorProps extends StoreControlsProps {
     details?: Record<string, JsonValue | undefined>,
   ) => Promise<boolean>;
   onToast: (message: string) => void;
-  onAiReview: () => void;
+  onAiReview: (mode?: "text") => void;
   onReCut: () => void;
   onPrint: () => void;
   onExport: (page: number) => void;
@@ -2976,7 +2976,15 @@ export function BrochureEditor({
             <button
               className="cs-button secondary"
               type="button"
-              onClick={onAiReview}
+              onClick={() => onAiReview("text")}
+            >
+              <span aria-hidden="true">✦</span>
+              <strong>{t("Check text with AI")}</strong>
+            </button>
+            <button
+              className="cs-button secondary"
+              type="button"
+              onClick={() => onAiReview()}
             >
               <span aria-hidden="true">✦</span>
               <span>
@@ -3213,6 +3221,7 @@ export function BrochureEditor({
                 }
                 onSelect={chooseCanvasTool}
                 enableRotation
+                iconOnly
                 disabled={previewMode}
                 commentCount={
                   (campaign.reviewComments || []).filter((item) => !item.fixed)
@@ -3296,13 +3305,9 @@ export function BrochureEditor({
               )}
               {canEditCanvas && (
                 <ActionMenu
-                  label={
-                    <>
-                      <EditorIcon name="image" />
-                      {t("Images")}
-                    </>
-                  }
+                  label={<EditorIcon name="image" />}
                   className="cs-canvas-images"
+                  iconOnly
                   portal
                   portalClassName="cs-canvas-images-panel"
                   triggerLabel={t("Images")}
@@ -6807,7 +6812,7 @@ export default function App({
                     onUpdate={updateCampaign}
                     onPreparePhotos={prepareProductPhotos}
                     onToast={setToast}
-                    onAiReview={() => openAiReview("manual")}
+                    onAiReview={(mode) => openAiReview(mode ?? "manual")}
                     onReCut={() => setModal("repair-photos")}
                     onAddProducts={() => setModal("manual")}
                     onImportProducts={() => setModal("import")}

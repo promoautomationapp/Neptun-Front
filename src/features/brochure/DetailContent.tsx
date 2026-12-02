@@ -7,6 +7,7 @@ import { detailTypography, isScalarDetail } from "./detailTypography";
 import { phoneMemoryAmounts } from "./mobileDetails";
 import { detailEnergyClasses } from "./conditionerDetails";
 import { detailCountLabel, normalizedDetail } from "./detailFacts";
+import { albanianBrochureText } from "./brochureCopy";
 import {
   isIphoneIosDetail,
   iphoneIosDetailText,
@@ -115,19 +116,20 @@ export function FittedDetailValue({
   }, [text, className, fitKey]);
   return (
     <b ref={ref} className={`detail-fitted-value ${className}`}>
-      {text}
+      {typeof text === "string" ? albanianBrochureText(text) : text}
     </b>
   );
 }
 
 export function DetailContent({
   product,
-  label,
+  label: sourceLabel,
   value,
   imported = false,
   layout,
   reference,
 }: DetailContentProps) {
+  const label = albanianBrochureText(sourceLabel);
   if (isIphoneIosDetail(product, label, String(value)))
     return (
       <FittedDetailValue
@@ -135,7 +137,7 @@ export function DetailContent({
         fitKey={`${reference}:${layout}`}
       />
     );
-  const source = String(value);
+  const source = albanianBrochureText(String(value));
   // Power is a value-only box in the supplied strip reference. Recognize only
   // that explicit label/unit pair; unrelated imported wording stays intact.
   const text = source.replace(

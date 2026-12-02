@@ -13,6 +13,7 @@ import { NeptunWordmark } from "./NeptunWordmark";
 import { inlineText } from "./inlineText";
 import { OCTOBER_ASSETS } from "./octoberDesign";
 import { t } from "./i18n";
+import { albanianBrochureText } from "./brochureCopy";
 
 export type PageDecorationChange = (changes: Partial<PageLayout>) => void;
 
@@ -33,7 +34,7 @@ export function PageDecorations({
   };
   const pageKey = `product-${page.index}`;
   const apple = page.products.length > 0 && page.products.every(isAppleProduct);
-  const title = config.headerText ?? pageCategoryLabel(page.products);
+  const title = albanianBrochureText(config.headerText ?? pageCategoryLabel(page.products));
   const asset = (
     key: string,
     label: string,

@@ -159,15 +159,17 @@ it.each([
       dimensions.wrapHeight / dimensions.naturalHeight,
     );
     for (const preservePlacement of [false, true]) {
-      const fit = productImageFit({
+      const options = {
         ...dimensions,
         imageBoxWidth: dimensions.wrapWidth,
         imageBoxHeight: dimensions.wrapHeight,
-        base: { x: 72, y: 55, scale: 1.2 },
+        base: { x: 72, y: preservePlacement ? 5 : 55, scale: 1.2 },
         padding: 0.015,
         externalAnnotation: true,
         preservePlacement,
-      });
+      };
+      const fit = productImageFit({ ...options, sizeRatio: 0.98 });
+      expect(fit.scale).toBeCloseTo(productImageFit(options).scale * 0.98);
       const width = dimensions.naturalWidth * contain * fit.scale;
       const height = dimensions.naturalHeight * contain * fit.scale;
       const photo = {

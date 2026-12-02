@@ -1396,6 +1396,7 @@ const translations: Record<string, string> = {
   "Edit price here": "Ndrysho çmimin këtu",
   "AI assistant": "Asistenti AI",
   "Check text & photos": "Kontrollo tekstet dhe fotot",
+  "Check text with AI": "Kontrollo tekstin me AI",
   "Review wording and product images":
     "Rishiko tekstet dhe imazhet e produkteve",
   "Fix a product cutout": "Përmirëso foton e produktit",
@@ -2535,6 +2536,10 @@ const translations: Record<string, string> = {
   "Checking selected text…": "Po kontrollohet teksti i zgjedhur…",
   "Removing backgrounds": "Po hiqen sfondet",
   "Text review": "Kontrolli i tekstit",
+  "Some text could not be checked. Try again.":
+    "Një pjesë e tekstit nuk u kontrollua. Provo përsëri.",
+  "Review the suggested spelling and wording corrections before applying them.":
+    "Shqyrto sugjerimet për drejtshkrimin dhe formulimin para se t’i zbatosh.",
   "Compare each suggestion with the original. Every item starts as Keep original.":
     "Krahasoni çdo sugjerim me origjinalin. Çdo ndryshim fillon me zgjedhjen Mbaj origjinalin.",
   "No changes were suggested. Your campaign has not been changed.":

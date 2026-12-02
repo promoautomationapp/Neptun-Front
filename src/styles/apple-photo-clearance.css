@@ -6,3 +6,6 @@
   margin: 0;
   border: 0;
 }
+.brochure-product-image-wrap > .apple-photo-clearance-primary[data-apple-photo-clearance="true"] > .brochure-product-image {
+  filter: none;
+}

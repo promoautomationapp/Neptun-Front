@@ -8,6 +8,7 @@ import {
   savedDetailEntries,
 } from "./detailFacts";
 import { detailTypography, isScalarDetail } from "./detailTypography";
+import { albanianBrochureText, brochureProductName } from "./brochureCopy";
 
 // Each member keeps its own copy, even though all members share one offer price.
 export function defaultBundleMemberText(member: Product): string {
@@ -40,7 +41,10 @@ export function defaultBundleMemberText(member: Product): string {
   const warranty = member.hideWarranty ? "" : detailPlainText(member.warranty);
   if (warranty && !rows.some((line) => /garanc|warrant/i.test(line)))
     rows.push(`${warranty} GARANCION`);
-  return [detailPlainText(member.name), ...rows].filter(Boolean).join("\n");
+  return [detailPlainText(brochureProductName(member, false)), ...rows]
+    .filter(Boolean)
+    .map(albanianBrochureText)
+    .join("\n");
 }
 
 export function bundleMemberText(offer: Product, member: Product): string {

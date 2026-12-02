@@ -2,6 +2,7 @@ import React from "react";
 import type { Box } from "../../domain/models";
 import type { BlackFridayFrame } from "./blackFridayDesign";
 import { textFontCss } from "./textFonts";
+import { albanianBrochureText } from "./brochureCopy";
 
 export interface SourceDetail extends Box {
   id: string;
@@ -96,10 +97,10 @@ export function BlackFridayDetailContent({
                 fontSize: `${detail.fontSize ? run.fontSize / detail.fontSize : 1}em`,
               }}
             >
-              {sourceText(run.text)}
+              {albanianBrochureText(sourceText(run.text))}
             </em>
           ))
-        : sourceText(text)}
+        : albanianBrochureText(sourceText(text))}
     </span>
   );
 }

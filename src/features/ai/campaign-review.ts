@@ -62,7 +62,7 @@ export function startCampaignAiReview(
     setProposals = (value: AiProposal[]) => set("proposals", value);
   const checkedTextKeys = { current: new Set<string>() };
   const products = campaign.products;
-  const pendingProducts = products.filter((product) =>
+  const pendingProducts = mode === "text" ? [] : products.filter((product) =>
     needsImagePreparation(
       product,
       productImageBackgroundContext(campaign, product),

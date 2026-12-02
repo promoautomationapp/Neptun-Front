@@ -1,4 +1,4 @@
-import type { Campaign } from "../../domain/models";
+import type { Campaign, Product } from "../../domain/models";
 import { includesStoresPage, selectedStoreIndexes } from "./storesSelection";
 
 export interface ProofreadFields {
@@ -32,6 +32,12 @@ interface ReviewedProposal {
 // Stable field keys let a brochure review check only text that changed.
 function key(scope: string, code: string, field: string, specKey = "") {
   return JSON.stringify([scope, String(code ?? ""), field, specKey]);
+}
+
+export function proofreadDetailKey(detail: NonNullable<Product["brochureDetails"]>[number], index: number) {
+  return typeof detail === "string"
+    ? JSON.stringify(["index", index])
+    : JSON.stringify(["key", detail.key]);
 }
 
 export function legacyTextSnapshot(campaign: Campaign) {
@@ -168,6 +174,17 @@ export function buildProofreadItems(
         product.brand,
       );
     if (fields.specs) {
+      for (const [index, detail] of (product.brochureDetails || []).entries()) {
+        add(
+          "product",
+          String(product.code),
+          "brochureDetail",
+          `${label} · Brochure detail ${index + 1}`,
+          typeof detail === "string" ? detail : detail.text,
+          product.brand,
+          proofreadDetailKey(detail, index),
+        );
+      }
       for (const [index, [specKey, value]] of Object.entries(
         product.specs || {},
       ).entries()) {

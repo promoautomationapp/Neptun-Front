@@ -14,6 +14,7 @@ export function useProductImageFit({
   placement,
   externalAnnotation = false,
   allowOverflow = false,
+  sizeRatio = 1,
 }: {
   imageRef: RefObject<HTMLImageElement | null>;
   wrapRef: RefObject<HTMLDivElement | null>;
@@ -23,6 +24,7 @@ export function useProductImageFit({
   placement?: Placement | null;
   externalAnnotation?: boolean;
   allowOverflow?: boolean;
+  sizeRatio?: number;
 }) {
   const [fitted, setFitted] = React.useState<{
     source?: string;
@@ -51,6 +53,7 @@ export function useProductImageFit({
         padding: 0.015,
         externalAnnotation,
         allowOverflow,
+        sizeRatio,
       });
       setFitted((previous) =>
         previous &&
@@ -76,6 +79,7 @@ export function useProductImageFit({
     placement,
     externalAnnotation,
     allowOverflow,
+    sizeRatio,
     base.x,
     base.y,
     base.scale,
@@ -86,7 +90,7 @@ export function useProductImageFit({
     () =>
       fitted && fitted.source === source
         ? fitted.value
-        : { ...base, ...placement },
-    [placement, fitted, source, base.x, base.y, base.scale],
+        : { ...base, ...placement, scale: (placement?.scale ?? base.scale) * sizeRatio },
+    [placement, fitted, source, base.x, base.y, base.scale, sizeRatio],
   );
 }

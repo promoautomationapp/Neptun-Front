@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { ToolbarTooltip } from "./ToolbarTooltip";
 import "../../styles/action-menu-portal.css";
 
 /** Native keyboard disclosure with dismissal shared by the editor action menus. */
@@ -16,6 +17,7 @@ export function ActionMenu({
   portal = false,
   portalClassName = "",
   triggerLabel,
+  iconOnly = false,
   hideOnExport = false,
 }: {
   label: React.ReactNode;
@@ -24,6 +26,7 @@ export function ActionMenu({
   portal?: boolean;
   portalClassName?: string;
   triggerLabel?: string;
+  iconOnly?: boolean;
   hideOnExport?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -127,10 +130,10 @@ export function ActionMenu({
       <summary
         aria-expanded={open}
         aria-label={triggerLabel}
-        title={triggerLabel}
+        title={iconOnly ? undefined : triggerLabel}
       >
         {label}
-        <svg
+        {iconOnly ? triggerLabel && !open && <ToolbarTooltip label={triggerLabel} /> : <svg
           className="cs-action-menu-chevron"
           width="14"
           height="14"
@@ -141,7 +144,7 @@ export function ActionMenu({
           aria-hidden="true"
         >
           <path d="m5 7.5 5 5 5-5" />
-        </svg>
+        </svg>}
       </summary>
       {open &&
         (portal && mounted ? createPortal(content, document.body) : content)}

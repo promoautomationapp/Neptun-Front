@@ -187,7 +187,7 @@ export function RedReferencePrice({
       </defs>
       {showRegular && (
         <g fill={regularColor}>
-          <path d={parts.oldBand.path} fill={`url(#red-old-${id})`} />
+          <path data-offer-regular-band="true" d={parts.oldBand.path} fill={`url(#red-old-${id})`} />
           <Amount
             runs={regularRuns}
             frame={parts.old}
@@ -314,23 +314,25 @@ export function SavingsCircleArtwork({
   const labelBaseline = savingBaseline(parts, 0);
   const amountBaseline = savingBaseline(parts, 1);
   // Text lies above/below the center, where the circular edge is narrower.
-  // Reserve a safe chord for both lines, including the rotated euro glyph.
+  // Reserve a safe chord for both lines and apply the source tracking.
   const textWidth = circle.width * 0.7;
   const longAmount = savingMode !== "percentage" && /^\d{4,}/.test(saving.text);
   const amountText = longAmount ? saving.text.replace(/€$/, " €") : saving.text;
+  const labelTracking = Number(parts.saving.runs[0]?.tracking || 0) / 1000;
+  const amountTracking = Number(parts.saving.runs[2]?.tracking || 0) / 1000;
   const labelSize = fittedRedText(
     saving.label,
     redReferenceRunSize(parts.saving.runs, 0),
     textWidth,
     "regular",
-    -0.02,
+    labelTracking,
   );
   const amountSize = fittedRedText(
     amountText,
     redReferenceRunSize(parts.saving.runs, 2),
     textWidth,
     "bold",
-    -0.035,
+    amountTracking,
   );
   return (
     <svg
@@ -363,7 +365,7 @@ export function SavingsCircleArtwork({
           y={labelBaseline[1]}
           fontSize={labelSize}
           fontWeight={400}
-          letterSpacing={labelSize * -0.02}
+          letterSpacing={labelSize * labelTracking}
           transform={`rotate(-1 ${labelBaseline.join(" ")})`}
         >
           {saving.label}
@@ -374,7 +376,7 @@ export function SavingsCircleArtwork({
           y={amountBaseline[1]}
           fontSize={amountSize}
           fontWeight={700}
-          letterSpacing={amountSize * -0.035}
+          letterSpacing={amountSize * amountTracking}
           transform={`rotate(-1 ${amountBaseline.join(" ")})`}
         >
           {amountText}
