@@ -326,6 +326,9 @@ export function CreateCampaign({
       autoProductLayout,
       centerSingleProductRows: true,
       uppercaseFirstFilledDetail: true,
+      ...(selectedPreset.design.brochureReferenceDesign === "drilonin-shtator" && {
+        monthlyProductDefaults: true,
+      }),
       ...brochureFormatSelection(brochureFormat, initialSettings.customFormats),
       productBackgroundColor: backgroundGradient ? "" : backgroundColor,
       productBackgroundGradient: backgroundGradient,
@@ -755,6 +758,7 @@ export interface ImportSalesProps {
   catalog: Product[];
   initialFile?: File;
   showReplaceProducts?: boolean;
+  preferCatalogBrand?: boolean;
   onApply: (
     products: Product[],
     skipped?: number,
@@ -767,6 +771,7 @@ export function ImportSales({
   catalog,
   initialFile,
   showReplaceProducts = false,
+  preferCatalogBrand = false,
   onApply,
   onClose,
 }: ImportSalesProps) {
@@ -885,26 +890,26 @@ export function ImportSales({
         rowOffset,
         brochureColumns.regularCol,
         brochureColumns.setCol,
-        brochureColumns,
+        { ...brochureColumns, preferCatalogBrand },
       ),
-    [rows, codeCol, priceCol, catalog, rowOffset, brochureColumns],
+    [rows, codeCol, priceCol, catalog, rowOffset, brochureColumns, preferCatalogBrand],
   );
   const brochureAnalysis = useMemo(
     () =>
       brochureColumns.positionCol >= 0
         ? analyzeBrochureRows(
             rows,
-            { ...brochureColumns, codeCol, priceCol },
+            { ...brochureColumns, codeCol, priceCol, preferCatalogBrand },
             catalog,
             rowOffset,
           )
         : analyzeBrochureRows(
             [],
-            { ...brochureColumns, codeCol, priceCol },
+            { ...brochureColumns, codeCol, priceCol, preferCatalogBrand },
             catalog,
             rowOffset,
           ),
-    [rows, brochureColumns, codeCol, priceCol, catalog, rowOffset],
+    [rows, brochureColumns, codeCol, priceCol, catalog, rowOffset, preferCatalogBrand],
   );
   const isBrochureImport =
     brochureColumns.positionCol >= 0 &&

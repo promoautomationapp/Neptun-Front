@@ -145,3 +145,25 @@ export function isMobilePhone(product: Partial<Product> = {}) {
     /\b(?:KAMERA|CAMERA|CPU|RAM)\b/.test(facts)
   );
 }
+
+export function isSamsungGalaxyPhone(product: Partial<Product>) {
+  const name = normalized(product.name);
+  const brand = normalized(product.brand);
+  if (brand ? brand !== "SAMSUNG" : !/\bSAMSUNG\b/.test(name)) return false;
+  const identity = normalized([product.name, product.subcategory].join(" "));
+  if (isBrochureAccessory(product) || accessory.test(identity) ||
+      otherDevice.test(identity) || /\b(?:TAB|TABLETS?|BOOK|RING)\b/.test(identity))
+    return false;
+  return [name, normalized(product.model)].some((value) => {
+    const model = value
+      .replace(/^(?:SMARTPHONES?|(?:MOBILE|CELL(?:ULAR)?)\s+PHONES?|TELEFON(?:A|E)?(?:\s+(?:MOBIL[EI]?|CELULARE?))?)\s+/, "")
+      .replace(/^SAMSUNG\s+/, "");
+    return /^(?:GALAXY\s+)?(?:[ASMFJC]\d{1,2}|SM-[ASFGMNJ]\d{3}[A-Z0-9]*|(?:NOTE|(?:Z\s*)?(?:FOLD|FLIP)|X\s*COVER)(?:\s*\d{1,2})?)\b/.test(model);
+  });
+}
+
+export function isDishwasher(product: Partial<Product>) {
+  return /\b(?:DISHWASHERS?|EN[EO]LARESE\w*|LARESE\s+ENESH)\b/.test(
+    normalized([product.name, product.subcategory, product.categoryPath, product.category].join(" ")),
+  );
+}

@@ -1162,7 +1162,7 @@ function ProductBannerArtwork({
           ) : (
             <ProductBrandArtwork campaign={campaign} product={product} />
           )}
-          <span>{brochureProductName(product)}</span>
+          <span>{brochureProductName(product, undefined, campaign)}</span>
         </div>
         <div className="brochure-banner-prices">
           {validSale(product) &&
@@ -1767,6 +1767,15 @@ function StandardProductCard({
   const specs = blueGroups
     ? blueGroups.map((group) => [group.key, group.text] as [string, string])
     : legacySpecs;
+  const filledDetail = (key: string, value: string, index: number) =>
+    defaultDetailFill(campaign, conditioner ? headlineKeys.has(key) : defaultFilledDetail(product, key, value, index));
+  const uppercaseDetailIndex = campaign.monthlyProductDefaults
+    ? specs.findIndex(([key, value], index) => {
+        const style = product.detailBlockStyles?.[key];
+        return !product.detailBlockPlacements?.[key]?.hidden &&
+          (style === "filled" || (style !== "outline" && filledDetail(key, value, index)));
+      })
+    : 0;
   const hasSpecStrip = specs.length > 0 || Boolean(warranty && warrantyInStrip);
   const changeProduct = onProductChange
     ? (
@@ -1787,7 +1796,7 @@ function StandardProductCard({
     : regions;
   const nameAtTop =
     brandHeaderAtTop && isAppleProduct(product) && !contentPlacement.details;
-  const printedName = brochureProductName(product);
+  const printedName = brochureProductName(product, undefined, campaign);
   const preserveAppleName = campaign.uppercaseFirstFilledDetail && isAppleProduct(product);
   const displayName = preserveAppleName
     ? formatDetailTextCase(printedName, "original")
@@ -1804,6 +1813,7 @@ function StandardProductCard({
     : product.image;
   const [localCutout, setLocalCutout] = React.useState<{ source: string; image: string }>();
   const canUseLocalCutout = !hasApplePhotos(product) &&
+    !(campaign.monthlyProductDefaults && product.brochureImageManual) &&
     (Boolean(driloninDesign(campaign)) ||
       Boolean(product.aiOriginalImage || product.imageSearch) ||
       !(product.skipAiCutout && product.aiReviewedImageSource === product.image));
@@ -1845,6 +1855,8 @@ function StandardProductCard({
     externalAnnotation: Boolean(inches && otherInches),
     keepAboveCaption: !sideDetails,
     allowOverflow: allowPhotoOverflow,
+    fitAvailableFrame: campaign.monthlyProductDefaults && !placement &&
+      productDesign.photo.mode === "automatic",
     sizeRatio: photoSizeRatio,
   });
   const photoRotation = rotate("photo", `${t("Product photo")} · ${product.name}`, {
@@ -2813,13 +2825,13 @@ function StandardProductCard({
                 product={product}
                 detailKey={key}
                 respectDetailCase={campaign.uppercaseFirstFilledDetail}
-                uppercaseWhenFilled={campaign.uppercaseFirstFilledDetail && index === 0 &&
+                uppercaseWhenFilled={campaign.uppercaseFirstFilledDetail && index === uppercaseDetailIndex &&
                   !manuallyEditedDetail(product, key, value)}
                 style={blackFridayDetailStyle(
                   sourceFrame,
                   blackFridayDetail(sourceFrame, index),
                 )}
-                className={`${isMemoryDetail(key, value) ? "detail-memory" : ""} ${defaultDetailFill(campaign, conditioner ? headlineKeys.has(key) : defaultFilledDetail(product, key, value, index)) ? "detail-filled" : ""}`}
+                className={`${isMemoryDetail(key, value) ? "detail-memory" : ""} ${filledDetail(key, value, index) ? "detail-filled" : ""}`}
                 onChange={changeProduct}
                 draggable={
                   Boolean(onReorderDetails) &&

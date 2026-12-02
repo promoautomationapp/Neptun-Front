@@ -99,6 +99,11 @@ export function mergeBrochureImportProducts(
           : prior,
         refreshed,
       ),
+      ...(prior?.brochureBrandManual && {
+        brand: prior.brand,
+        brandLogo: prior.brandLogo,
+        brandImageUrl: prior.brandImageUrl,
+      }),
     };
   };
   if (replace === "all") return incoming.map(mergeOffer);

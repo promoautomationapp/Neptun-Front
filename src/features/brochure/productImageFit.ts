@@ -23,6 +23,7 @@ export function productImageFit({
   padding = 0,
   externalAnnotation = false,
   allowOverflow = false,
+  fitAvailableFrame = false,
   sizeRatio = 1,
 }: {
   naturalWidth: number;
@@ -37,6 +38,7 @@ export function productImageFit({
   padding?: number;
   externalAnnotation?: boolean;
   allowOverflow?: boolean;
+  fitAvailableFrame?: boolean;
   sizeRatio?: number;
 }) {
   const unchanged = { ...base, scale: base.scale * sizeRatio };
@@ -108,7 +110,7 @@ export function productImageFit({
     ? Math.max(0, annotation.left + annotation.width - nativeWidth)
     : 0;
   const extraTop = annotation ? Math.max(0, -annotation.top) : 0;
-  const maxScale = preservePlacement
+  const maxScale = preservePlacement || fitAvailableFrame
     ? Math.min(
         (wrapWidth * (1 - inset * 2)) / (nativeWidth + extraRight),
         (wrapHeight * (1 - inset * 2)) / (nativeHeight + extraTop),

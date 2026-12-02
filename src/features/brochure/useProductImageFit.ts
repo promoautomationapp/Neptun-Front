@@ -14,6 +14,7 @@ export function useProductImageFit({
   placement,
   externalAnnotation = false,
   allowOverflow = false,
+  fitAvailableFrame = false,
   sizeRatio = 1,
   keepAboveCaption = false,
 }: {
@@ -25,6 +26,7 @@ export function useProductImageFit({
   placement?: Placement | null;
   externalAnnotation?: boolean;
   allowOverflow?: boolean;
+  fitAvailableFrame?: boolean;
   sizeRatio?: number;
   keepAboveCaption?: boolean;
 }) {
@@ -70,6 +72,7 @@ export function useProductImageFit({
         padding: 0.015,
         externalAnnotation,
         allowOverflow,
+        fitAvailableFrame,
         sizeRatio,
       });
       value.y /= yRatio;
@@ -105,6 +108,7 @@ export function useProductImageFit({
     placement,
     externalAnnotation,
     allowOverflow,
+    fitAvailableFrame,
     sizeRatio,
     keepAboveCaption,
     base.x,

@@ -86,25 +86,43 @@ function isPrinter(product: Partial<Product>) {
     /^(?:printer|shtypes)\b/i.test(name);
 }
 
-function printerHasWifi(
+function hasWifi(
   product: Partial<Product>,
   source: Array<[string, string]>,
+  { printer = false, directNetworkFacts = false } = {},
 ) {
-  const wirelessSpecs = source.flatMap(([key, value]): Array<[string, string]> => {
-    if (!/^(?:wireless(?:\s+(?:connectivity|capability))?|wlan)$/i.test(key))
-      return [];
-    if (explicitNo.test(value)) return [["wifi", value]];
+  const networkFields = directNetworkFacts
+    ? [...source, ...Object.entries(product).filter(([key, value]) =>
+        /^(?:wlan|wireless(?:connectivity|capability)?)$/i.test(key) &&
+        ["boolean", "number", "string"].includes(typeof value),
+      ).map(([key, value]): [string, string] => [key, plainText(value)])]
+    : source;
+  const networkLabel = directNetworkFacts
+    ? /^(?:wireless(?:[\s_-]*(?:connectivity|capability))?|wlan)$/i
+    : /^(?:wireless(?:\s+(?:connectivity|capability))?|wlan)$/i;
+  const wirelessSpecs = networkFields.flatMap(([key, value]): Array<[string, string]> => {
+    if (directNetworkFacts && /\b802\.11[a-z0-9]*\b/i.test(value)) {
+      const denied = explicitNo.test(value) ||
+        /\b(?:without|no|pa|optional|opsionale)\s+(?:support\s+for\s+)?802\.11/i.test(value) ||
+        /\b802\.11[a-z0-9]*\s*[-:]?\s*(?:not\s+(?:available|supported|included)|optional|opsionale)\b/i.test(value);
+      return [["wifi", denied ? "no" : "yes"]];
+    }
+    if (!networkLabel.test(key)) return [];
+    // Other wireless products can be Bluetooth-only. A generic yes/no is
+    // meaningful on printer network specs or a specific WLAN field.
+    const networkAnswer = !directNetworkFacts || printer || /^wlan$/i.test(key);
+    if (explicitNo.test(value)) return networkAnswer ? [["wifi", value]] : [];
     if (/\b(?:802\.11|wlan)\b/i.test(value) ||
-        /^(?:true|yes|po|1|supported|available|included)$/i.test(value))
+        (networkAnswer && /^(?:true|yes|po|1|supported|available|included)$/i.test(value)))
       return [["wifi", "yes"]];
     return [];
   });
   // HP's specifications confirm Wi-Fi for the M141w (7MD74A).
-  if (/\bHP\b/i.test(`${product.brand || ""} ${product.name || ""}`) &&
+  if (printer && /\bHP\b/i.test(`${product.brand || ""} ${product.name || ""}`) &&
       /\b(?:M141W|7MD74A)\b/i.test(product.name || "")) {
     wirelessSpecs.push(["wifi", "yes"]);
   }
-  return hasFeature([...source, ...wirelessSpecs], "wifi");
+  return hasFeature([...networkFields, ...wirelessSpecs], "wifi");
 }
 
 function hasLgMagicRemote(product: Partial<Product>) {
@@ -267,8 +285,9 @@ export function defaultProductArtworks(
       };
     });
   }
-  if (hasLgMagicRemote(product))
-    return [{
+  const monthly = campaign.monthlyProductDefaults === true;
+  const remote: Artwork[] = hasLgMagicRemote(product)
+    ? [{
       id: "lg-magic-remote",
       type: "image",
       label: "LG Magic Remote",
@@ -278,21 +297,25 @@ export function defaultProductArtworks(
       y: 85,
       width: 18,
       zIndex: 14,
-    }];
+    }]
+    : [];
+  if (!monthly && remote.length) return remote;
   const conditioner = isAirConditioner(product);
   const printer = isPrinter(product);
-  if (!conditioner && !printer) return [];
+  if (!monthly && !conditioner && !printer) return [];
   const source = sourceEntries(product);
   const artworks: Artwork[] = [];
-  if (conditioner ? hasFeature(source, "wifi") : printerHasWifi(product, source))
+  if (monthly ? hasWifi(product, source, { printer, directNetworkFacts: true })
+    : conditioner ? hasFeature(source, "wifi") : hasWifi(product, source, { printer }))
     artworks.push({
-      id: conditioner ? "ac-wifi" : "printer-wifi",
+      id: conditioner ? "ac-wifi" : printer ? "printer-wifi" : "product-wifi",
       type: "wifi",
       label: "WiFi",
-      image: `${BADGE_ROOT}/wifi.svg`,
+      image: monthly ? "/product-badges/wifi.svg" : `${BADGE_ROOT}/wifi.svg`,
       relativeTo: "image",
-      x: 90,
-      y: conditioner ? -28 : 5,
+      // Keep the screen-size corner clear on TVs. The badge follows the photo.
+      x: monthly && isTelevision(product) ? 3 : monthly ? 87 : 90,
+      y: monthly ? (conditioner ? -20 : 3) : conditioner ? -28 : 5,
       width: 10,
     });
   if (conditioner && hasInverter(source))
@@ -318,7 +341,7 @@ export function defaultProductArtworks(
       y: 47,
       width: 12,
     });
-  return artworks.flatMap((artwork) => {
+  return [...remote, ...artworks.flatMap((artwork) => {
     const key =
       artwork.type === "energy"
         ? artwork.label === "A+++"
@@ -329,7 +352,7 @@ export function defaultProductArtworks(
     return choice?.visible === false
       ? []
       : [{ ...artwork, image: productBadgeImage(choice?.image || artwork.image) }];
-  });
+  })];
 }
 
 export function effectiveProductArtworks(

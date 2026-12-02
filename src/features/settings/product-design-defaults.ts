@@ -6,10 +6,17 @@ import {
 } from "./settings.schema";
 import {
   defaultProductImageScale,
+  isTelevision,
   otherScreenInches,
+  tvScreenInches,
 } from "../brochure/tvSpecs";
-import { hasApplePhotos } from "../brochure/productTypes";
-import { tvScreenInches } from "../brochure/tvSpecs";
+import {
+  hasApplePhotos,
+  isDishwasher,
+  isMobilePhone,
+  isSamsungGalaxyPhone,
+} from "../brochure/productTypes";
+import { normalizedDetail } from "../brochure/detailFacts";
 
 const baseline = productDesignSchema.parse({});
 
@@ -19,6 +26,19 @@ export function productDesignFor(
 ): ProductDesignDefaults {
   const parsed = productDesignSchema.safeParse(campaign.productDesign);
   return parsed.success ? parsed.data : baseline;
+}
+
+function monthlyPhotoScale(product: Partial<Product>) {
+  const text = normalizedDetail(`${product.subcategory || ""} ${product.name || ""}`);
+  if (/\b(?:frigorifer\w*|ngrires\w*|friz\w*|refrigerators?|fridges?|freezers?|rroba?larese\w*|rrobatharese\w*|washing machines?|washers?|dryers?)\b/.test(text))
+    return 1.25;
+  if (/\bimac\b/.test(text)) return 1.2;
+  if (/\b(?:fshese\s+vertikale|stick\s+vacuums?|cordless\s+vacuums?)\b/.test(text))
+    return 1.25;
+  if (isDishwasher(product)) return 1.1;
+  if (isMobilePhone(product) || isSamsungGalaxyPhone(product) || otherScreenInches(product))
+    return 1.15;
+  return 1.06;
 }
 
 export function defaultPhotoPlacement(
@@ -41,11 +61,14 @@ export function defaultPhotoPlacement(
   const fittedScale = audioAccessory
     ? 0.89
     : photo.automaticTvSizing ? defaultProductImageScale(product) : 1;
-  const scale =
+  const referenceTvSizing =
     campaign.brochureReferenceDesign?.startsWith("drilonin-") &&
     photo.automaticTvSizing &&
-    tvScreenInches(product)
-      ? 1 - (1 - fittedScale) * 0.16
+    tvScreenInches(product);
+  const scale = referenceTvSizing
+    ? 1 - (1 - fittedScale) * 0.16
+    : campaign.monthlyProductDefaults && !isTelevision(product)
+      ? monthlyPhotoScale(product)
       : fittedScale;
   return {
     x:

@@ -46,6 +46,29 @@ export interface ExcelProductColumns {
   setCol?: number;
   positionCol?: number;
   colorCol?: number;
+  preferCatalogBrand?: boolean;
+}
+
+function matchedCatalogBrand(product: Product | null) {
+  const brand = product?.brand?.trim();
+  return brand && !/^(?:other|unknown|unbranded|n\/a|none|te tjera|-)$/i.test(normalize(brand))
+    ? brand
+    : undefined;
+}
+
+/** Keep the exact SKU's brand if the design is chosen after its worksheet. */
+export function withImportedCatalogBrand(product: Product): Product {
+  const members = product.bundleProducts?.map(withImportedCatalogBrand);
+  const brands = new Map(
+    members?.flatMap((member) => member.brand ? [[normalize(member.brand), member.brand] as const] : []),
+  );
+  const brand = members?.length
+    ? [...brands.values()].join(" / ")
+    : product.excelSource?.catalogBrand;
+  if (product.brochureBrandManual || !brand) return members
+    ? { ...product, bundleProducts: members }
+    : product;
+  return { ...product, brand, ...(members && { bundleProducts: members }) };
 }
 
 export function inferExcelProductColumns(headers: readonly unknown[]) {
@@ -119,7 +142,8 @@ export function excelRowProduct(
     const match = line.match(/^([^:]{1,80}):\s*(.+)$/);
     if (match?.[1] && match[2]) facts[match[1].trim()] = match[2].trim();
   }
-  const brand = cell(row, columns.brandCol);
+  const catalogBrand = matchedCatalogBrand(catalogProduct);
+  const brand = (columns.preferCatalogBrand && catalogBrand) || cell(row, columns.brandCol);
   const category = cell(row, columns.categoryCol);
   const warranty = cell(row, columns.warrantyCol);
   const image = cell(row, columns.imageCol);
@@ -139,6 +163,7 @@ export function excelRowProduct(
     excelSource: {
       row: rowNumber,
       cells,
+      ...(catalogBrand && { catalogBrand }),
       ...(details.length && columns.detailsCol !== undefined && {
         detailsHeader: String(headings[columns.detailsCol] ?? "").trim() || `Column ${columns.detailsCol + 1}`,
       }),

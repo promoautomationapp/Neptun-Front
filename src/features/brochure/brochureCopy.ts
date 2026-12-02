@@ -1,5 +1,5 @@
-import type { Product } from "../../domain/models";
-import { isAppleProduct, isMacBook, isMobilePhone } from "./productTypes";
+import type { Campaign, Product } from "../../domain/models";
+import { isAppleProduct, isMacBook, isMobilePhone, isSamsungGalaxyPhone } from "./productTypes";
 
 const albanianWords: Record<string, string> = {
   cimimi: "çmimi",
@@ -40,10 +40,15 @@ export function albanianBrochureText(text: string) {
 
 /** Technical values stay in the product facts. Match complete tokens so a
  * model such as 55QNED70B3C or a 5G variant keeps its printed identity. */
-export function brochureProductName(product: Product, showBrandLogo = !product.hideBrandLogo) {
+export function brochureProductName(
+  product: Product,
+  showBrandLogo = !product.hideBrandLogo,
+  campaign?: Pick<Campaign, "monthlyProductDefaults">,
+) {
   let name = product.name;
   const brand = product.brand?.trim();
-  const phone = isMobilePhone(product);
+  const galaxy = campaign?.monthlyProductDefaults && isSamsungGalaxyPhone(product);
+  const phone = galaxy || isMobilePhone(product);
   if (brand && showBrandLogo && !isAppleProduct(product)) {
     const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
     name = name.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, "gi"), "$1");
@@ -61,7 +66,9 @@ export function brochureProductName(product: Product, showBrandLogo = !product.h
     .replace(/(?:\s*\/\s*){2,}/g, " ")
     .replace(/^[\s/,|]+|[\s/,|]+$/g, "")
     .replace(/\s{2,}/g, " ");
-  if (phone && (brand ? /^samsung$/i.test(brand) : /\bsamsung\b/i.test(product.name))) {
+  if (campaign?.monthlyProductDefaults
+    ? galaxy
+    : phone && (brand ? /^samsung$/i.test(brand) : /\bsamsung\b/i.test(product.name))) {
     cleaned = cleaned.replace(/^(?:smartphones?|(?:mobile|cell(?:ular)?)\s+phones?|telefon(?:a|e)?(?:\s+(?:mobil[ei]?|celulare?))?)\s+/i, "");
     if (cleaned && !/\bgalaxy\b/i.test(cleaned)) {
       const brandPrefix = cleaned.match(/^samsung\s+/i)?.[0] || "";

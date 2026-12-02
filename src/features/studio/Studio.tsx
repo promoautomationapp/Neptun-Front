@@ -223,6 +223,7 @@ import { useCampaignEditHistory } from "../brochure/useCampaignEditHistory";
 import { brochureColorVariantCampaign, materializeCampaignColorVariants } from "../brochure/campaignColorVariants";
 import { hasExcelPageAssignments, restoreExcelPageAssignments } from "../brochure/excelPageAssignments";
 import { mergeBrochureImportProducts } from "../brochure/brochureReimport";
+import { withImportedCatalogBrand } from "../brochure/excelProducts";
 import { CampaignHistoryControls } from "../brochure/CampaignHistoryControls";
 import {
   placeProductOnPage,
@@ -5953,6 +5954,8 @@ export default function App({
     })();
   }
   function createCampaign(item: Campaign) {
+    if (item.monthlyProductDefaults)
+      item.products = item.products.map(withImportedCatalogBrand);
     if (item.products.some((product) => Number.isInteger(product.brochurePage))) {
       item.products = packMonthlyTvPage(item, item.products);
       materializeProductPages(item);
@@ -7141,6 +7144,7 @@ export default function App({
       {modal === "import" && campaign && (
         <ImportSales
           catalog={catalog}
+          preferCatalogBrand={campaign.monthlyProductDefaults}
           showReplaceProducts
           onApply={addProducts}
           onClose={() => setModal(null)}
@@ -7266,6 +7270,12 @@ export default function App({
                     if (current) {
                       const changes =
                         typeof field === "object" ? field : { [field]: value };
+                      if (draft.monthlyProductDefaults && typeof changes.brand === "string" &&
+                          normalize(changes.brand) !== normalize(current.brand || "")) {
+                        current.brochureBrandManual = true;
+                        delete current.brandLogo;
+                        delete current.brandImageUrl;
+                      }
                       Object.assign(current, changes);
                       if (Object.hasOwn(changes, "specs"))
                         current.autoSpecsDisabled = true;

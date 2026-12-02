@@ -37,6 +37,16 @@ interface DriloninDesign {
 }
 
 const designs = source as Record<keyof typeof source, DriloninDesign>;
+const monthlyCoverAwards: Artwork = {
+  id: "drilonin-shtator-awards",
+  type: "image",
+  name: "BestBuy and QUDAL awards",
+  image: "/brochure-presets/drilonin/shtator/bestbuy-qudal.webp",
+  x: 78.59,
+  y: 92.78,
+  width: 15.91,
+  zIndex: 6,
+};
 const originalArtworks = new Map(
   Object.values(designs)
     .flatMap((design) => Object.values(design.pageArtworks).flat())
@@ -300,7 +310,11 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
       brochureVisualStyle: "current",
       brochureFormat: DEFAULT_BROCHURE_FORMAT,
       coverTemplate: "blueClean",
-      coverProductLayout: large ? "hero" : "pair",
+      coverProductLayout: large ? "bottom-row" : "pair",
+      ...(large && {
+        coverProductLayoutManual: true,
+        coverElementPlacements: { band: { x: 0, y: 30.44, width: 100 } },
+      }),
       coverBackgroundColor: source.coverColor,
       coverBackgroundImage: monthlyGradient ? "" : source.coverBackground || "",
       coverBackgroundGradient: source.coverGradient || null,
@@ -317,7 +331,7 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
       showCoverLogo: false,
       showCoverHeadline: false,
       showCoverMessage: false,
-      showCoverBand: false,
+      showCoverBand: large,
       showCoverGradient: false,
       brochureFooter: { style: "reference", visible: false },
       includeBackCover: Boolean(source.pageArtworks.back?.length),
@@ -357,7 +371,7 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
       pageArtworks: Object.fromEntries(
         Object.entries(source.pageArtworks).map(([page, artworks]) => [
           page,
-          artworks
+          (large && page === "cover" ? [...artworks, monthlyCoverAwards] : artworks)
             .filter(
               (artwork) =>
                 !isSamplePromotion(artwork) &&

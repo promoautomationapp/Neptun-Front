@@ -125,6 +125,7 @@ export interface BrochureRecoveryEntry {
   storesDisplayVersion?: number;
 }
 export interface Campaign {
+  monthlyProductDefaults?: boolean;
   brochureRecovery?: BrochureRecoveryEntry[];
   pageAppearances?: Record<string, PageAppearance>;
   uppercaseFirstFilledDetail?: boolean;
@@ -439,6 +440,7 @@ export interface Product {
   excelSource?: {
     row: number;
     cells: Record<string, string>;
+    catalogBrand?: string;
     detailsHeader?: string;
     placeholderName?: string;
   };
@@ -515,7 +517,9 @@ export interface Product {
   url?: string;
   aiOriginalImage?: string;
   brand?: string;
+  brandImageUrl?: string;
   brandLogo?: string;
+  brochureBrandManual?: boolean;
   hideBrandLogo?: boolean;
   brochureImagePlacement?: ProductBrochureImagePlacement | null;
   brochureImageManual?: boolean;
@@ -528,6 +532,7 @@ export interface Product {
   imageChoices?: string[];
   imageUrl?: string;
   images?: string[];
+  model?: string;
   name: string;
   positioned?: boolean;
   postDetails?: string;
