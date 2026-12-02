@@ -6,7 +6,7 @@ import { FileUpload } from "../../components/FileUpload";
 import { EditorIcon } from "./EditorIcon";
 import { LayerOpacityControl } from "./LayerOpacityControl";
 import { bannerImageOverlayStyle } from "./pageBanners";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import "../../styles/page-banners.css";
 
 export function BannerImage({ artwork }: { artwork: Artwork }) {

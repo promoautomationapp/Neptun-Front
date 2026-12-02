@@ -20,7 +20,7 @@ import {
   makeCoverImageLayer,
   resolvedCoverProductLayout,
 } from "./coverPresentation";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import {
   coverElementPlacement,
   coverRibbonColors,

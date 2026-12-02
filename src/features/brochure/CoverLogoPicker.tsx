@@ -8,7 +8,7 @@ import { reusableImages } from "../settings/ReusableImages";
 import type { LogoAsset } from "../settings/settings.schema";
 import { t } from "./i18n";
 import { EditorIcon } from "./EditorIcon";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import "./cover-logo-picker.css";
 
 export interface CoverLogoPickerProps {

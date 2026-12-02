@@ -3,7 +3,7 @@ import {
   resizeFromCorner,
   type ResizeCorner,
 } from "./resizeCorners";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import React, { useEffect, useRef, useState } from "react";
 import type { Artwork, Campaign } from "../../domain/models";
 import "../../styles/page-layers.css";

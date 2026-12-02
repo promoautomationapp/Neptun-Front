@@ -13,12 +13,14 @@ export function brochureExportSnapshot(
   campaign: Campaign,
   format: ExportFormat,
   page?: number,
+  compression?: "compact" | "lossless",
 ) {
   const acknowledged = acknowledgedCampaignVersion(campaign.id);
   return {
     campaignId: campaign.id,
     format,
     page,
+    compression,
     revision: Math.max(acknowledged ?? 0, campaign.version ?? 0) || undefined,
     pendingChanges: hasUnsavedCampaign(campaign.id),
   };

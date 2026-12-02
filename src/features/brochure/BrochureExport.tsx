@@ -22,12 +22,14 @@ import {
 import { coverProducts } from "./campaignPages";
 import { productPdfLinkCoverage, productPdfLinks } from "./pdfProductLinks";
 import { brochureExportSnapshot, logBrochureExport } from "./brochureExportActivity";
+import { brochureIsOffline } from "./brochureDraftImages";
+import { campaignEditSignature } from "./campaignEditHistory";
 
 function exportImageUrl(value: string): string;
 function exportImageUrl(value: undefined): undefined;
 function exportImageUrl(value: string | undefined): string | undefined;
 function exportImageUrl(value: string | undefined): string | undefined {
-  if (typeof value !== "string" || !value.startsWith("https://")) return value;
+  if (brochureIsOffline() || typeof value !== "string" || !value.startsWith("https://")) return value;
   try {
     const url = new URL(value);
     return /(?:^|\.)neptun-ks\.com$/i.test(url.hostname)
@@ -246,7 +248,7 @@ export function missingExportPhotos(
 /** html-to-image skips SVG descendants when detecting used font families. */
 export async function brochureExportFontCSS(
   root: HTMLElement,
-  embed: (node: HTMLElement) => Promise<string> = getFontEmbedCSS,
+  embed: typeof getFontEmbedCSS = getFontEmbedCSS,
 ) {
   const document = root.ownerDocument;
   const view = document.defaultView;
@@ -265,7 +267,9 @@ export async function brochureExportFontCSS(
   }
   root.append(probes);
   try {
-    const css = await embed(root);
+    const css = await embed(root, {
+      fetchRequestInit: { cache: "force-cache" },
+    });
     if (
       /url\(\s*["']?\s*["']?\s*\)/i.test(css) ||
       (!css &&
@@ -367,7 +371,7 @@ export async function captureBrochurePage(
       pixelRatio: geometry.pixelRatio,
       skipAutoScale: true,
       includeQueryParams: true,
-      fetchRequestInit: { signal: resources.signal },
+      fetchRequestInit: { signal: resources.signal, cache: "force-cache" },
       // Covers CSS/SVG resources and a photo that fails during embedding after
       // it had loaded in the export stage. The layout stays intact.
       get imagePlaceholder() {
@@ -409,39 +413,49 @@ export function brochureExportPageNode(stage: HTMLElement, index: number) {
   );
 }
 
+function exportLayout(campaign: Campaign) {
+  const pages = splitPages(campaign);
+  const hasStoresPage = includesStoresPage(campaign);
+  const hasBackCover = includesBackCover(campaign);
+  const pageCount = brochurePageCount(campaign, pages.length);
+  const pageFormat = resolveBrochureFormat(campaign);
+  const geometry = brochureExportGeometry(pageFormat, undefined, "high-quality");
+  const labels = [
+    t("Cover"),
+    ...pages.map((_, index) => `${t("Page")} ${index + 2}`),
+    ...(hasStoresPage ? [t("Stores & details")] : []),
+    ...(hasBackCover ? [t("Back cover")] : []),
+  ];
+  return { pages, hasStoresPage, hasBackCover, pageCount, pageFormat, geometry, labels };
+}
+
 export function BrochureExport({
   campaign,
+  getCurrentCampaign,
   settings,
   initialPage = 0,
   onClose,
   onPrintPdf,
 }: {
   campaign: Campaign;
+  getCurrentCampaign?: () => Campaign | undefined;
   settings: Settings;
   initialPage?: number;
   onClose: () => void;
   onPrintPdf?: (pageIndex: number | undefined) => void;
 }) {
-  const pages = useMemo(() => splitPages(campaign), [campaign]);
-  const exportCampaign = useMemo(
-    () => exportCampaignImages(campaign),
-    [campaign],
+  const { pages, pageCount, pageFormat, geometry, labels } = useMemo(
+    () => exportLayout(campaign), [campaign],
   );
-  const exportPages = useMemo(
-    () => splitPages(exportCampaign),
-    [exportCampaign],
-  );
-  const hasStoresPage = includesStoresPage(campaign);
-  const hasBackCover = includesBackCover(campaign);
-  const pageCount = brochurePageCount(campaign, pages.length);
-  const pageFormat = resolveBrochureFormat(campaign);
   const [format, setFormat] = useState("pdf");
-  const geometry = brochureExportGeometry(pageFormat, undefined, "high-quality");
+  const [compactPdf, setCompactPdf] = useState(false);
   const [scope, setScope] = useState("all");
   const [pageIndex, setPageIndex] = useState(
     Math.max(0, Math.min(pageCount - 1, initialPage)),
   );
   const [renderIndexes, setRenderIndexes] = useState<number[]>([]);
+  const [renderJob, setRenderJob] = useState<{ campaign: Campaign; settings: Settings } | null>(null);
+  const paper = useMemo(() => renderJob && exportLayout(renderJob.campaign), [renderJob]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
@@ -449,19 +463,16 @@ export function BrochureExport({
     blob: Blob;
     filename: string;
     snapshot: ReturnType<typeof brochureExportSnapshot>;
+    design: string;
+    settings: Settings;
   } | null>(null);
   const [unavailablePhotos, setUnavailablePhotos] = useState<string[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
-  const labels = [
-    t("Cover"),
-    ...pages.map((_, index) => `${t("Page")} ${index + 2}`),
-    ...(hasStoresPage ? [t("Stores & details")] : []),
-    ...(hasBackCover ? [t("Back cover")] : []),
-  ];
+  const currentPage = Math.max(0, Math.min(pageCount - 1, pageIndex));
   const selectedIndexes =
     scope === "all"
       ? Array.from({ length: pageCount }, (_, index) => index)
-      : [pageIndex];
+      : [currentPage];
   const linkCoverage = productPdfLinkCoverage(
     selectedIndexes.flatMap((index) =>
       index === 0 ? coverProducts(campaign) : pages[index - 1]?.products || [],
@@ -473,7 +484,9 @@ export function BrochureExport({
       labels[index] || `${t("Page")} ${index + 1}`,
     ),
   );
-  const warnings = pendingFile ? unavailablePhotos : knownMissing;
+  const currentDesign = useMemo(() => campaignEditSignature(campaign), [campaign]);
+  const prepared = pendingFile?.design === currentDesign && pendingFile.settings === settings;
+  const warnings = prepared ? unavailablePhotos : knownMissing;
   function resetPreparedDownload() {
     setPendingFile(null);
     setUnavailablePhotos([]);
@@ -481,22 +494,40 @@ export function BrochureExport({
 
   async function download() {
     if (busy) return;
+    const latest = getCurrentCampaign ? getCurrentCampaign() : campaign;
+    if (!latest) {
+      setError(t("This brochure has been deleted."));
+      return;
+    }
+    const design = campaignEditSignature(latest);
+    if (pendingFile?.design === design && pendingFile.settings === settings) {
+      saveBlob(pendingFile.blob, pendingFile.filename);
+      logBrochureExport(pendingFile.snapshot);
+      onClose();
+      return;
+    }
+    const { pageCount, pages, geometry, labels } = exportLayout(latest);
+    const selectedPage = Math.max(0, Math.min(pageCount - 1, pageIndex));
+    const indexes = scope === "all" ? Array.from({ length: pageCount }, (_, index) => index) : [selectedPage];
     const snapshot = brochureExportSnapshot(
-      campaign,
+      latest,
       format === "jpg" ? "jpeg" : format === "png" ? "png" : "pdf",
-      scope === "one" ? pageIndex + 1 : undefined,
+      scope === "one" ? selectedPage + 1 : undefined,
+      format === "pdf" ? compactPdf ? "compact" : "lossless" : undefined,
     );
+    const exportCampaign = exportCampaignImages(latest);
     setBusy(true);
     setError("");
     resetPreparedDownload();
-    const indexes =
-      scope === "all"
-        ? Array.from({ length: pageCount }, (_, index) => index)
-        : [pageIndex];
+    setRenderJob({ campaign: exportCampaign, settings });
     try {
+      const knownMissing = indexes.flatMap((index) => missingExportPhotos(
+        index === 0 ? coverProducts(latest) : pages[index - 1]?.products || [],
+        labels[index] || `${t("Page")} ${index + 1}`,
+      ));
       const unavailable = new Set(knownMissing);
       let file: { blob: Blob; filename: string } | undefined;
-      const base = fileBase(campaign.name);
+      const base = fileBase(latest.name);
       let pdf: jsPDF | undefined;
       let zip: JSZip | undefined;
       if (format === "pdf") {
@@ -527,7 +558,7 @@ export function BrochureExport({
           const name = image?.getAttribute("alt")?.trim() || t("Page artwork");
           const products =
             index === 0
-              ? coverProducts(campaign)
+              ? coverProducts(latest)
               : pages[index - 1]?.products || [];
           const product = products
             .flatMap((offer) =>
@@ -571,20 +602,23 @@ export function BrochureExport({
               [geometry.pdfWidthMm, geometry.pdfHeightMm],
               geometry.orientation,
             );
+          const image = compactPdf
+            ? new Uint8Array(await (await canvasBlob(canvas, "image/jpeg", 0.98)).arrayBuffer())
+            : canvas;
           pdf.addImage(
-            canvas,
-            "PNG",
+            image,
+            compactPdf ? "JPEG" : "PNG",
             0,
             0,
             geometry.pdfWidthMm,
             geometry.pdfHeightMm,
             undefined,
-            "FAST",
+            "SLOW",
           );
           const products =
             index === 0
               ? coverProducts(exportCampaign)
-              : exportPages[index - 1]?.products || [];
+              : pages[index - 1]?.products || [];
           for (const link of productPdfLinks(
             page,
             products,
@@ -611,7 +645,7 @@ export function BrochureExport({
       if (pdf)
         file = {
           blob: pdf.output("blob"),
-          filename: `${base}${scope === "all" ? "" : `-page-${String(pageIndex + 1).padStart(2, "0")}`}.pdf`,
+          filename: `${base}${scope === "all" ? "" : `-page-${String(selectedPage + 1).padStart(2, "0")}`}.pdf`,
         };
       if (zip) {
         setProgress(t("Packing pages…"));
@@ -627,7 +661,7 @@ export function BrochureExport({
       if (!file) throw new Error(t("Could not create the image file."));
       if ([...unavailable].some((item) => !knownMissing.includes(item))) {
         setUnavailablePhotos([...unavailable]);
-        setPendingFile({ ...file, snapshot });
+        setPendingFile({ ...file, snapshot, design, settings });
         return;
       }
       saveBlob(file.blob, file.filename);
@@ -643,6 +677,7 @@ export function BrochureExport({
     } finally {
       setProgress("");
       setRenderIndexes([]);
+      setRenderJob(null);
       setBusy(false);
     }
   }
@@ -690,6 +725,23 @@ export function BrochureExport({
               </button>
             ))}
           </div>
+          {format === "pdf" && (
+            <label className="cs-export-compact">
+              <input
+                type="checkbox"
+                checked={compactPdf}
+                disabled={busy}
+                onChange={(event) => {
+                  resetPreparedDownload();
+                  setCompactPdf(event.target.checked);
+                }}
+              />
+              <span>
+                <strong>{t("Compact PDF")}</strong>
+                <small>{t("Same resolution with high-quality image compression.")}</small>
+              </span>
+            </label>
+          )}
           <div
             className="cs-export-scope"
             role="group"
@@ -724,7 +776,7 @@ export function BrochureExport({
             <label className="cs-export-page-select">
               <span>{t("Choose page")}</span>
               <SearchableSelect
-                value={pageIndex}
+                value={currentPage}
                 disabled={busy}
                 onChange={(event) => {
                   resetPreparedDownload();
@@ -799,20 +851,14 @@ export function BrochureExport({
             {t("Cancel")}
           </Button>
           {format === "pdf" && onPrintPdf && (
-            <Button disabled={busy} onClick={() => onPrintPdf(scope === "one" ? pageIndex : undefined)}>
+            <Button disabled={busy} onClick={() => onPrintPdf(scope === "one" ? currentPage : undefined)}>
               {t("Save vector PDF")}
             </Button>
           )}
           <Button
             tone="primary"
             disabled={busy}
-            onClick={() => {
-              if (pendingFile) {
-                saveBlob(pendingFile.blob, pendingFile.filename);
-                logBrochureExport(pendingFile.snapshot);
-                onClose();
-              } else void download();
-            }}
+            onClick={() => void download()}
           >
             {busy
               ? t("Preparing export…")
@@ -820,15 +866,15 @@ export function BrochureExport({
           </Button>
         </div>
       </Modal>
-      {renderIndexes.length > 0 && (
+      {renderJob && paper && renderIndexes.length > 0 && (
         <div
           className="cs-export-stage"
           ref={stageRef}
           aria-hidden="true"
           style={{
-            "--export-page-width": `${geometry.previewWidth}px`,
-            "--export-page-height": `${geometry.previewHeight}px`,
-            "--brochure-page-aspect": pageFormat.aspectRatio,
+            "--export-page-width": `${paper.geometry.previewWidth}px`,
+            "--export-page-height": `${paper.geometry.previewHeight}px`,
+            "--brochure-page-aspect": paper.pageFormat.aspectRatio,
           }}
         >
           {renderIndexes.map((index) => (
@@ -838,16 +884,16 @@ export function BrochureExport({
               key={index}
             >
               {index === 0 ? (
-                <CoverPage campaign={exportCampaign} settings={settings} />
-              ) : hasBackCover && index === pageCount - 1 ? (
-                <BackCoverPage campaign={exportCampaign} />
-              ) : hasStoresPage && index === exportPages.length + 1 ? (
-                <StoresPage campaign={exportCampaign} settings={settings} />
-              ) : exportPages[index - 1] ? (
+                <CoverPage campaign={renderJob.campaign} settings={renderJob.settings} />
+              ) : paper.hasBackCover && index === paper.pageCount - 1 ? (
+                <BackCoverPage campaign={renderJob.campaign} />
+              ) : paper.hasStoresPage && index === paper.pages.length + 1 ? (
+                <StoresPage campaign={renderJob.campaign} settings={renderJob.settings} />
+              ) : paper.pages[index - 1] ? (
                 <ProductPage
-                  campaign={exportCampaign}
-                  settings={settings}
-                  page={exportPages[index - 1]!}
+                  campaign={renderJob.campaign}
+                  settings={renderJob.settings}
+                  page={paper.pages[index - 1]!}
                 />
               ) : null}
             </div>

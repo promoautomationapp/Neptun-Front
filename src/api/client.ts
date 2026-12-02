@@ -163,7 +163,7 @@ export async function apiFetch(
   if (api) sessionExpired(path, response);
   return response;
 }
-export async function uploadImage(file: File): Promise<string> {
+export async function uploadImage(file: File, signal?: AbortSignal): Promise<string> {
   const intent = await request(
     "/api/assets/uploads",
     z.object({
@@ -171,7 +171,7 @@ export async function uploadImage(file: File): Promise<string> {
       uploadUrl: z.string(),
       headers: z.record(z.string(), z.string()),
     }),
-    { method: "POST", body: { size: file.size, mimeType: file.type } },
+    { method: "POST", body: { size: file.size, mimeType: file.type }, signal },
   );
   const url = intent.uploadUrl.startsWith("/api/")
     ? `${API_URL}${intent.uploadUrl}`
@@ -180,6 +180,7 @@ export async function uploadImage(file: File): Promise<string> {
     method: "PUT",
     headers: intent.headers,
     body: file,
+    signal,
     ...(intent.uploadUrl.startsWith("/api/")
       ? { credentials: "include" as const }
       : {}),
@@ -189,7 +190,7 @@ export async function uploadImage(file: File): Promise<string> {
     await request(
       `/api/assets/uploads/${intent.id}/confirm`,
       z.object({ url: z.string() }),
-      { method: "POST" },
+      { method: "POST", signal },
     )
   ).url;
 }

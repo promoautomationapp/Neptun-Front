@@ -8,7 +8,7 @@ import { BannerImageFields } from "./PageBannerFields";
 import type { Campaign, CampaignMutator } from "../../domain/models";
 import type { PageArtworkLayer } from "./PageArtwork";
 import React from "react";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { pageBackgroundContrastColor } from "./pageBackground";
 import "../../styles/page-layers.css";
 import {

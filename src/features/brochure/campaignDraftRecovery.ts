@@ -8,6 +8,7 @@ import {
 export interface CampaignDraft {
   latest: Campaign;
   attempted?: Campaign;
+  attemptedLocalUpdatedAt?: string;
   message?: string;
   retryAt?: number;
   conflict?: boolean;
@@ -24,7 +25,7 @@ const ownerListeners = new Set<() => void>();
 
 let database: Promise<IDBDatabase | null> | undefined;
 function draftDatabase() {
-  return database ??= new Promise((resolve) => {
+  return (database ??= new Promise((resolve) => {
     if (typeof indexedDB === "undefined") {
       resolve(null);
       return;
@@ -33,7 +34,7 @@ function draftDatabase() {
     opening.onupgradeneeded = () => opening.result.createObjectStore("drafts");
     opening.onsuccess = () => resolve(opening.result);
     opening.onerror = opening.onblocked = () => resolve(null);
-  });
+  }));
 }
 
 function draftRange(owner: string) {
@@ -58,6 +59,8 @@ async function writeDraft(
 }
 
 function restoreDraft(value: CampaignDraft) {
+  // IndexedDB can contain undefined properties that the JSON API omits.
+  value = JSON.parse(JSON.stringify(value)) as CampaignDraft;
   const latest = campaignSchema.parse(value.latest);
   const attempted = value.attempted
     ? campaignSchema.parse(value.attempted)
@@ -69,10 +72,42 @@ function restoreDraft(value: CampaignDraft) {
   const draft = { ...value, latest, attempted };
   drafts.set(latest.id, draft);
   setCampaignSaveStatus(latest.id, {
-    state: draft.conflict ? "conflict" : "offline",
+    state: draft.conflict
+      ? "conflict"
+      : draft.message && navigator.onLine !== false
+        ? "error"
+        : "offline",
     message: draft.message,
     retryAt: draft.retryAt,
   });
+}
+
+function storedDraft(storage: Storage, key: string): CampaignDraft | undefined {
+  try {
+    return JSON.parse(storage.getItem(key) || "null") || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function isNewer(
+  draft: CampaignDraft | undefined,
+  updatedAt: string | undefined,
+) {
+  return (draft?.latest?.updatedAt || "") > (updatedAt || "");
+}
+
+function restoreFallbacks(storage: Storage, owner: string) {
+  for (const key of Object.keys(storage)) {
+    if (!key.startsWith(prefix + owner)) continue;
+    try {
+      const draft = storedDraft(storage, key);
+      if (draft && key === prefix + owner + draft.latest?.id)
+        restoreDraft(draft);
+    } catch {
+      // Keep loading the other drafts if a cached record is invalid.
+    }
+  }
 }
 
 export const campaignSaveOwner = () => ownerKey;
@@ -90,8 +125,9 @@ export function setCampaignSaveOwner(owner: Owner | null, discard = false) {
     const previous = ownerKey;
     void writeDraft((store) => store.delete(draftRange(previous)));
     try {
-      for (const key of Object.keys(sessionStorage))
-        if (key.startsWith(prefix + previous)) sessionStorage.removeItem(key);
+      for (const storage of [localStorage, sessionStorage])
+        for (const key of Object.keys(storage))
+          if (key.startsWith(prefix + previous)) storage.removeItem(key);
     } catch {
       /* The durable draft store is independent of session storage. */
     }
@@ -105,15 +141,8 @@ export function setCampaignSaveOwner(owner: Owner | null, discard = false) {
   if (!next) return;
 
   try {
-    for (const key of Object.keys(sessionStorage)) {
-      if (!key.startsWith(prefix + next)) continue;
-      try {
-        const draft = JSON.parse(sessionStorage.getItem(key) || "null");
-        if (key === prefix + next + draft?.latest?.id) restoreDraft(draft);
-      } catch {
-        sessionStorage.removeItem(key);
-      }
-    }
+    restoreFallbacks(localStorage, next);
+    restoreFallbacks(sessionStorage, next);
   } catch {
     /* IndexedDB can still restore drafts when session storage is unavailable. */
   }
@@ -121,7 +150,10 @@ export function setCampaignSaveOwner(owner: Owner | null, discard = false) {
     const db = await draftDatabase();
     if (!db) return;
     const saved = await new Promise<CampaignDraft[]>((resolve, reject) => {
-      const request = db.transaction("drafts").objectStore("drafts").getAll(draftRange(next));
+      const request = db
+        .transaction("drafts")
+        .objectStore("drafts")
+        .getAll(draftRange(next));
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -139,26 +171,67 @@ export function setCampaignSaveOwner(owner: Owner | null, discard = false) {
 }
 export const campaignDraft = (id: string) => drafts.get(id);
 export async function rememberCampaignDraft(draft: CampaignDraft) {
+  const updatedAt = draft.latest.updatedAt;
+  if (isNewer(drafts.get(draft.latest.id), updatedAt)) return true;
   drafts.set(draft.latest.id, draft);
   if (!ownerKey) return false;
   const key = prefix + ownerKey + draft.latest.id;
-  const stored = await writeDraft((store) => store.put(draft, key));
+  let fallback = false;
+  // Save small edits synchronously in case the tab closes before IndexedDB commits.
   try {
-    if (stored) sessionStorage.removeItem(key);
-    else if (drafts.get(draft.latest.id) === draft && key === prefix + ownerKey + draft.latest.id)
-      sessionStorage.setItem(key, JSON.stringify(draft));
-    return stored || sessionStorage.getItem(key) !== null;
+    if (!isNewer(storedDraft(localStorage, key), updatedAt))
+      localStorage.setItem(key, JSON.stringify(draft));
+    fallback = true;
   } catch {
-    return stored;
+    // IndexedDB can hold larger drafts, including offline photos.
   }
+  const stored = await writeDraft((store) => {
+    const request = store.get(key);
+    request.onsuccess = () => {
+      if (!isNewer(request.result as CampaignDraft | undefined, updatedAt))
+        store.put(draft, key);
+    };
+  });
+  try {
+    if (stored) {
+      if (!isNewer(storedDraft(sessionStorage, key), updatedAt))
+        sessionStorage.removeItem(key);
+      if (
+        drafts.get(draft.latest.id) === draft &&
+        !isNewer(storedDraft(localStorage, key), updatedAt)
+      )
+        localStorage.removeItem(key);
+    } else if (
+      drafts.get(draft.latest.id) === draft &&
+      key === prefix + ownerKey + draft.latest.id
+    ) {
+      sessionStorage.setItem(key, JSON.stringify(draft));
+      fallback = true;
+    }
+  } catch {
+    // The other storage layer may still have succeeded.
+  }
+  return stored || fallback;
 }
-export function forgetCampaignDraft(id: string) {
+export function forgetCampaignDraft(id: string, updatedAt?: string) {
+  if (updatedAt && isNewer(drafts.get(id), updatedAt)) return;
   drafts.delete(id);
   if (!ownerKey) return;
   const key = prefix + ownerKey + id;
-  void writeDraft((store) => store.delete(key));
+  void writeDraft((store) => {
+    const request = store.get(key);
+    request.onsuccess = () => {
+      if (
+        !updatedAt ||
+        !isNewer(request.result as CampaignDraft | undefined, updatedAt)
+      )
+        store.delete(key);
+    };
+  });
   try {
-    sessionStorage.removeItem(key);
+    for (const storage of [localStorage, sessionStorage])
+      if (!updatedAt || !isNewer(storedDraft(storage, key), updatedAt))
+        storage.removeItem(key);
   } catch {
     /* Optional fallback store. */
   }

@@ -11,7 +11,7 @@ import {
 } from "./pageBackground";
 import { ColorField } from "./ColorField";
 import { GRADIENT_DIRECTIONS } from "./gradientDirections";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 
 export interface BackgroundPickerProps {
   color?: string;

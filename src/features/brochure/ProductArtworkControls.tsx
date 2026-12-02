@@ -5,7 +5,7 @@ import {
   defaultProductArtworks,
 } from "./productArtwork";
 import { ImageUploadButton } from "./ImageUploadButton";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { t } from "./i18n";
 import {
   patchProductArtwork,

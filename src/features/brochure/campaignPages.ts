@@ -202,6 +202,12 @@ function buildPages(campaign: Campaign) {
   );
   const lastBannerPage = Math.max(
     1,
+    ...Object.entries(campaign.pages || {}).flatMap(([key, page]) => {
+      const index = Number(key);
+      return page.keepEmpty && Number.isInteger(index) && index >= 0 && index <= 997
+        ? [index + 2]
+        : [];
+    }),
     ...Object.entries(campaign.pageArtworks || {}).flatMap(([key, layers]) => {
       const match = /^product-(\d+)$/.exec(key);
       return match && Number(match[1]) <= 997 && layers.some((artwork) => artwork.productBanner)
@@ -292,6 +298,13 @@ function buildPages(campaign: Campaign) {
 
 export function splitPages(campaign: Campaign) {
   return buildPages(campaign).pages;
+}
+
+export function productPageConfiguration(campaign: Campaign, pageIndex: number) {
+  const { pages, sourceIndexes } = buildPages(campaign);
+  const page = pages[pageIndex];
+  if (!page) return;
+  return { page, config: campaign.pages?.[sourceIndexes[pageIndex]!] };
 }
 
 // Materialize only after an explicit edit, so loading a saved design is pure.

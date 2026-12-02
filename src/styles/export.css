@@ -29,3 +29,14 @@
   .cs-export-options button { min-height: 58px; }
   .cs-export-options small { margin-top: 1px; }
 }
+.cs-export-compact {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  padding-block: 0.25rem;
+}
+
+.cs-export-compact small {
+  display: block;
+  margin-top: 0.15rem;
+}

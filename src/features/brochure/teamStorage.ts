@@ -17,6 +17,7 @@ import {
 } from "./campaignDraftRecovery";
 import { campaignSchema } from "../../domain/schemas";
 import type { Campaign, JsonValue, Settings } from "../../domain/models";
+import { brochureIsOffline as isOffline, resolvedDraftImages, uploadDraftImages } from "./brochureDraftImages";
 
 export { getSession, login, logout } from "../auth/auth.api";
 export const getMembers = async () =>
@@ -50,6 +51,8 @@ const fetchCampaign = async (id: string, signal?: AbortSignal) =>
   ).campaign;
 export const getCampaigns = async (signal?: AbortSignal) => {
   await campaignDraftsReady();
+  if (isOffline() && pendingCampaignDrafts().length)
+    return recoverCampaignDrafts([]);
   const remote = await request(
     "/api/team/campaigns?includeDisabled=true",
     z.object({ campaigns: z.array(campaignSchema) }),
@@ -72,10 +75,12 @@ interface PendingSave {
 }
 const pendingSaves = new Map<string, PendingSave>();
 const acknowledgedVersions = new Map<string, number>();
+const uploadedDraftImages = new Map<string, string>();
 subscribeCampaignSaveOwner(() => {
   for (const pending of pendingSaves.values()) pending.controller.abort();
   pendingSaves.clear();
   acknowledgedVersions.clear();
+  uploadedDraftImages.clear();
 });
 export function hasAcknowledgedCampaign(id: string): boolean {
   return acknowledgedVersions.has(id);
@@ -143,8 +148,6 @@ async function reconcileSave(
     "VERSION_CONFLICT",
   );
 }
-const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-
 function waitUntilOnline(signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const cleanup = () => {
@@ -182,12 +185,26 @@ function syncCampaignDrafts() {
   if (isOffline()) return;
   for (const draft of pendingCampaignDrafts()) {
     const id = draft.latest.id;
-    if (!draft.conflict && !pendingSaves.has(id))
+    if (!draft.conflict && !pendingSaves.has(id) &&
+        (!draft.retryAt || draft.retryAt <= Date.now()))
       void retryCampaignSave(id).catch(() => {});
   }
+  scheduleDraftSync();
 }
-if (typeof window !== "undefined")
+let draftSyncTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleDraftSync() {
+  clearTimeout(draftSyncTimer);
+  if (isOffline()) return;
+  const next = Math.min(...pendingCampaignDrafts()
+    .filter((draft) => draft.retryAt && !draft.conflict && !pendingSaves.has(draft.latest.id))
+    .map((draft) => draft.retryAt!));
+  if (Number.isFinite(next))
+    draftSyncTimer = setTimeout(syncCampaignDrafts, Math.max(0, next - Date.now()));
+}
+if (typeof window !== "undefined") {
   window.addEventListener("online", syncCampaignDrafts);
+  window.addEventListener("focus", syncCampaignDrafts);
+}
 
 export function retryCampaignSave(id: string): Promise<Campaign> {
   const draft = campaignDraft(id);
@@ -220,6 +237,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
   pendingSaves.set(campaign.id, state);
   const signal = state.controller.signal;
   const active = () => owner === campaignSaveOwner() && !signal.aborted;
+  const queuedCampaign = () => state.latest;
   const remember = () =>
     active() && rememberCampaignDraft({ ...draft, latest: state.latest ?? draft.latest });
   const pauseOffline = async () => {
@@ -239,6 +257,12 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
   });
   state.promise = (async () => {
     let saved = campaign;
+    const matchesAttempt = (attempt: Campaign) =>
+      state.latest && (
+        (draft.attemptedLocalUpdatedAt &&
+          state.latest.updatedAt === draft.attemptedLocalUpdatedAt) ||
+        saveSignature(resolvedDraftImages(state.latest, uploadedDraftImages)) === saveSignature(attempt)
+      );
     await pauseOffline();
     // Debounce rapid pointer/typing changes into the latest full snapshot.
     await waitForRetry(300, signal);
@@ -248,10 +272,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
       const reconciled = await reconcileSave(draft.attempted, signal);
       if (reconciled?.version)
         acknowledgedVersions.set(reconciled.id, reconciled.version);
-      if (
-        reconciled &&
-        saveSignature(state.latest!) === saveSignature(draft.attempted)
-      ) {
+      if (reconciled && matchesAttempt(draft.attempted)) {
         saved = reconciled;
         state.latest = null;
       }
@@ -267,12 +288,16 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
       const version = acknowledged
         ? Math.max(acknowledged, next.version ?? 1)
         : next.version;
-      const attempted = { ...next, ...(version ? { version } : {}) };
-      draft.attempted = attempted;
       draft.message = undefined;
       draft.retryAt = undefined;
-      remember();
+      let attempted: Campaign | undefined;
       try {
+        const withAssets = await uploadDraftImages(next, uploadedDraftImages, signal);
+        signal.throwIfAborted();
+        attempted = { ...withAssets, ...(version ? { version } : {}) };
+        draft.attempted = attempted;
+        draft.attemptedLocalUpdatedAt = next.updatedAt;
+        remember();
         saved = (
           await request(
             "/api/team/campaigns",
@@ -305,11 +330,11 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
         });
         await pauseOffline();
         await waitForRetry(draft.retryAt - Date.now(), signal);
-        const reconciled = await reconcileSave(attempted, signal);
+        const reconciled = attempted && await reconcileSave(attempted, signal);
         if (reconciled) {
           saved = reconciled;
           if (saved.version) acknowledgedVersions.set(saved.id, saved.version);
-          if (saveSignature(state.latest) === saveSignature(attempted))
+          if (matchesAttempt(attempted!))
             state.latest = null;
         }
         // An unchanged version is safe to retry with the latest coalesced edits.
@@ -318,11 +343,16 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
       signal.throwIfAborted();
       if (saved.version) acknowledgedVersions.set(saved.id, saved.version);
       draft.attempted = undefined;
-      remember();
-      if (state.latest) await waitForRetry(300, signal);
+      draft.attemptedLocalUpdatedAt = undefined;
+      const queued = queuedCampaign();
+      if (queued) {
+        state.latest = { ...queued, version: saved.version ?? queued.version };
+        remember();
+        await waitForRetry(300, signal);
+      }
     }
     if (active()) {
-      forgetCampaignDraft(campaign.id);
+      forgetCampaignDraft(campaign.id, draft.latest.updatedAt);
       setCampaignSaveStatus(campaign.id, {
         state: "saved",
         savedAt: saved.updatedAt,
@@ -336,8 +366,9 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
         draft.latest = state.latest ?? current?.latest ?? draft.latest;
         draft.message =
           error instanceof Error ? error.message : "Could not save changes.";
-        if (error instanceof ApiError && error.retryAfterSeconds)
-          draft.retryAt = Date.now() + error.retryAfterSeconds * 1000;
+        draft.retryAt = transientSaveError(error)
+          ? Date.now() + Math.max(30, error instanceof ApiError ? error.retryAfterSeconds ?? 0 : 0) * 1000
+          : undefined;
         draft.conflict =
           error instanceof ApiError && error.code === "VERSION_CONFLICT";
         rememberCampaignDraft(draft);
@@ -355,6 +386,10 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
     .finally(() => {
       if (pendingSaves.get(campaign.id) === state)
         pendingSaves.delete(campaign.id);
+      if (!pendingSaves.size)
+        while (uploadedDraftImages.size > 12)
+          uploadedDraftImages.delete(uploadedDraftImages.keys().next().value!);
+      scheduleDraftSync();
     });
   return state.promise;
 }

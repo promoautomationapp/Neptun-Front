@@ -73,7 +73,13 @@ const messages: Record<string, string> = {
   Workspace: "Hapësira e punës",
   "Campaign saved": "U ruajt fushata",
   "Brochure edits saved": "U ruajtën ndryshimet e broshurës",
+  "Brochure product deleted": "U fshi produkti nga broshura",
+  "Brochure page deleted": "U fshi faqja e broshurës",
+  "Brochure product restored": "U rikthye produkti në broshurë",
+  "Brochure page restored": "U rikthye faqja e broshurës",
   "PDF download": "Shkarkimi i PDF-së",
+  "Compact PDF": "PDF kompakt",
+  "Lossless PDF": "PDF pa humbje cilësie",
   "PNG download": "Shkarkimi i PNG-së",
   "JPG download": "Shkarkimi i JPG-së",
   "Print dialog opened": "U hap dialogu i printimit",
@@ -149,6 +155,10 @@ const actionNames: Record<string, string> = {
   "notification.email-failed": "Mention email failed",
   "campaign.save": "Campaign saved",
   "campaign.edit": "Brochure edits saved",
+  "campaign.delete-product": "Brochure product deleted",
+  "campaign.delete-page": "Brochure page deleted",
+  "campaign.restore-product": "Brochure product restored",
+  "campaign.restore-page": "Brochure page restored",
   "campaign.export.pdf": "PDF download",
   "campaign.export.png": "PNG download",
   "campaign.export.jpeg": "JPG download",
@@ -224,6 +234,7 @@ const changeNames: Record<string, string> = {
   images: "Product images",
   added: "Product added",
   removed: "Product removed",
+  restored: "Brochure changes",
   product: "Product changed",
   artwork: "Page artwork",
   "banner-savings": "Banner savings circle",
@@ -520,6 +531,9 @@ export function ActivityPage({ user }: { user: Pick<User, "role"> }) {
                               <p>
                                 {text("Revision")} {row.context.revision}
                               </p>
+                            )}
+                            {row.context.compression && (
+                              <p>{text(row.context.compression === "compact" ? "Compact PDF" : "Lossless PDF")}</p>
                             )}
                             {row.context.occurredAt && (
                               <p>

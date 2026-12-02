@@ -31,6 +31,7 @@ export function ProductImageEditor({
   onEditScreen,
   onEditArtwork,
   canResumeSearch = false,
+  readUpload = readImage,
 }: {
   product: Product;
   settings?: Settings;
@@ -42,6 +43,7 @@ export function ProductImageEditor({
   onEditScreen?: () => void;
   onEditArtwork?: () => void;
   canResumeSearch?: boolean;
+  readUpload?: typeof readImage;
 }) {
   const catalogPhotos = useCatalogPhotos(catalogProduct);
   const photoProduct = catalogPhotos.product;
@@ -198,7 +200,7 @@ export function ProductImageEditor({
       return;
     }
     try {
-      chooseSource(await readImage(file), "upload");
+      chooseSource(await readUpload(file), "upload");
       setSourceMode("upload");
     } catch {
       setError(t("Could not read this image."));

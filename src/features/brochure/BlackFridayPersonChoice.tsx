@@ -9,7 +9,7 @@ import {
   type BlackFridayPersonChoice as PersonChoice,
 } from "./blackFridayPerson";
 import { EditorIcon } from "./EditorIcon";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { t } from "./i18n";
 import "../../styles/black-friday-person-choice.css";
 

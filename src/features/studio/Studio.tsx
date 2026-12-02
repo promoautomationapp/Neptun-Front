@@ -144,6 +144,9 @@ import {
 } from "../brochure/AiReview";
 import { BrochureExport, exportCampaignImages, readyImages } from "../brochure/BrochureExport";
 import { brochureExportSnapshot, logBrochureExport } from "../brochure/brochureExportActivity";
+import { campaignDraft } from "../brochure/campaignDraftRecovery";
+import { BrochureHistory } from "../brochure/BrochureHistory";
+import { rememberRemovedPage, rememberRemovedProduct, rememberRemovedSupplement, restoreBrochureDeletion } from "../brochure/brochureRecovery";
 import { BackCoverPage } from "../brochure/BackCoverPage";
 import {
   MONTHLY_COVER_MESSAGE_ID,
@@ -277,7 +280,8 @@ import {
   reviewCampaign,
   saveCampaign,
 } from "../brochure/teamStorage";
-import { downloadJson, normalize, readImage } from "../brochure/utils";
+import { downloadJson, normalize } from "../brochure/utils";
+import { readBrochureImage as readImage } from "../brochure/brochureDraftImages";
 import {
   BROCHURE_ASSETS,
   brochureAssetSource,
@@ -333,7 +337,7 @@ const logo = "/api/assets/app/logo";
 type SessionUser = NonNullable<Awaited<ReturnType<typeof getSession>>["user"]>;
 type TeamMember = Awaited<ReturnType<typeof getMembers>>[number];
 type CampaignUpdater = (mutator: CampaignMutator) => void;
-async function confirmProductRemoval(product: Product, onUpdate: CampaignUpdater) {
+async function confirmProductRemoval(product: Product, onUpdate: CampaignUpdater, user: SessionUser) {
   const confirmed = await confirmDialog({
     title: `${t("Remove product")} · ${product.name}`,
     message: t("Remove this offer from the brochure? The catalog product is kept."),
@@ -341,7 +345,11 @@ async function confirmProductRemoval(product: Product, onUpdate: CampaignUpdater
     cancelLabel: t("Cancel"),
     danger: true,
   });
-  if (confirmed) onUpdate((draft) => removeCampaignProduct(draft, String(product.code)));
+  if (confirmed) onUpdate((draft) => {
+    const code = String(product.code);
+    rememberRemovedProduct(draft, code, user.role === "superadmin" ? "Support" : user.name);
+    removeCampaignProduct(draft, code);
+  });
   return confirmed;
 }
 interface CampaignControlsProps {
@@ -381,7 +389,8 @@ interface BrochureEditorProps extends StoreControlsProps {
   canMakeSocial?: boolean;
   canUseCatalog?: boolean;
   initialPage?: number;
-  prepareForPrint?: boolean;
+  printCampaign?: Campaign;
+  getPrintCampaign?: () => Campaign | undefined;
   printPageIndex?: number;
   onPageChange?: (page: number) => void;
   notificationTarget?: {
@@ -2218,7 +2227,8 @@ const BrochurePrintStack = React.memo(function BrochurePrintStack({ campaign, se
 });
 
 export function BrochureEditor({
-  prepareForPrint = false,
+  printCampaign,
+  getPrintCampaign,
   printPageIndex,
   canMakeSocial = true,
   canUseCatalog = true,
@@ -2246,18 +2256,19 @@ export function BrochureEditor({
   initialPage = 0,
   onPageChange,
 }: BrochureEditorProps) {
-  const [browserPrinting, setBrowserPrinting] = useState(false);
+  const [browserPrintCampaign, setBrowserPrintCampaign] = useState<Campaign>();
   const printTracked = useRef(false);
   useEffect(() => {
     const before = () => {
-      if (!prepareForPrint && !printTracked.current)
-        logBrochureExport(brochureExportSnapshot(campaign, "print"));
+      if (printCampaign || printTracked.current) return;
+      const latest = getPrintCampaign?.() ?? campaign;
       printTracked.current = true;
-      flushSync(() => setBrowserPrinting(true));
+      logBrochureExport(brochureExportSnapshot(latest, "print"));
+      flushSync(() => setBrowserPrintCampaign(latest));
     };
     const after = () => {
       printTracked.current = false;
-      setBrowserPrinting(false);
+      setBrowserPrintCampaign(undefined);
     };
     window.addEventListener("beforeprint", before);
     window.addEventListener("afterprint", after);
@@ -2265,10 +2276,10 @@ export function BrochureEditor({
       window.removeEventListener("beforeprint", before);
       window.removeEventListener("afterprint", after);
     };
-  }, [campaign, prepareForPrint]);
+  }, [campaign, printCampaign, getPrintCampaign]);
   const pages = useMemo(() => splitPages(campaign), [campaign]);
   const pageFormat = resolveBrochureFormat(campaign);
-  const formatGeometry = brochureExportGeometry(pageFormat);
+  const formatGeometry = brochureExportGeometry(printCampaign ?? browserPrintCampaign ?? campaign);
   const televisions = useMemo(() => campaignTelevisionPhotos(campaign), [campaign]);
   const hasStoresPage = includesStoresPage(campaign);
   const hasBackCover = includesBackCover(campaign);
@@ -2301,6 +2312,7 @@ export function BrochureEditor({
   const [dropCode, setDropCode] = useState<string | null>(null);
   const [overPage, setOverPage] = useState<number | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
+  const [showBrochureHistory, setShowBrochureHistory] = useState(false);
   const [inlinePreview, setInlinePreview] = useState(false);
   const editModeButton = React.useRef<HTMLButtonElement>(null);
   const fullPreviewButton = React.useRef<HTMLButtonElement>(null);
@@ -2770,9 +2782,17 @@ export function BrochureEditor({
     });
     if (!confirmed) return;
     onUpdate((draft) => {
-      if (page) deleteProductPage(draft, page.index);
-      else if (onBackCover) draft.includeBackCover = false;
+      const actor = user.role === "superadmin" ? "Support" : user.name;
+      if (page) {
+        rememberRemovedPage(draft, page.index, title, actor);
+        deleteProductPage(draft, page.index);
+      }
+      else if (onBackCover) {
+        rememberRemovedSupplement(draft, "back", title, actor);
+        draft.includeBackCover = false;
+      }
       else {
+        rememberRemovedSupplement(draft, "stores", title, actor);
         draft.includeStoresPage = false;
         draft.includeStoresFooter = false;
         draft.storesDisplayVersion = 1;
@@ -3070,6 +3090,9 @@ export function BrochureEditor({
                 {t("Add products")}
               </Button>
             )}
+            <Button onClick={() => setShowBrochureHistory(true)}>
+              {t("Brochure history")}
+            </Button>
             {canMakeSocial && (
               <Button
                 onClick={() =>
@@ -3214,6 +3237,23 @@ export function BrochureEditor({
             <Button onClick={() => setShowLayers(false)}>{t("Done")}</Button>
           </div>
         </Modal>
+      )}
+      {showBrochureHistory && (
+        <BrochureHistory
+          campaign={campaign}
+          onClose={() => setShowBrochureHistory(false)}
+          onRestore={(id) => {
+            const result: { restored?: ReturnType<typeof restoreBrochureDeletion> } = {};
+            onUpdate((draft) => { result.restored = restoreBrochureDeletion(draft, id); });
+            if (!result.restored) {
+              onToast(t("This item is already in the brochure."));
+              return;
+            }
+            if (result.restored.pageNumber !== undefined)
+              setSelected(result.restored.pageNumber - 2);
+            onToast(t("Item restored to the brochure."));
+          }}
+        />
       )}
       {previewMode && (
         <BrochurePreview
@@ -3731,7 +3771,7 @@ export function BrochureEditor({
                   onEditSavings={canEditCanvas ? onEditSavings : undefined}
                   onDropImage={canEditCanvas ? dropImage : undefined}
                   onMove={canEditCanvas ? openMove : undefined}
-                  onRemoveProduct={canEditCanvas ? (product) => { void confirmProductRemoval(product, onUpdate); } : undefined}
+                  onRemoveProduct={canEditCanvas ? (product) => { void confirmProductRemoval(product, onUpdate, user); } : undefined}
                   onPlaceImage={canEditCanvas ? placeImage : undefined}
                   onLayoutRegion={canEditCanvas ? layoutRegion : undefined}
                   onReorderDetails={canEditCanvas ? reorderDetails : undefined}
@@ -3782,7 +3822,7 @@ export function BrochureEditor({
                   onEditSavings={canEditCanvas ? onEditSavings : undefined}
                   onDropImage={canEditCanvas ? dropImage : undefined}
                   onMove={canEditCanvas ? openMove : undefined}
-                  onRemoveProduct={canEditCanvas ? (product) => { void confirmProductRemoval(product, onUpdate); } : undefined}
+                  onRemoveProduct={canEditCanvas ? (product) => { void confirmProductRemoval(product, onUpdate, user); } : undefined}
                   onPlaceImage={canEditCanvas ? placeImage : undefined}
                   onResizeCard={canEditCanvas ? resizeCard : undefined}
                   onLayoutRegion={canEditCanvas ? layoutRegion : undefined}
@@ -4315,7 +4355,13 @@ export function BrochureEditor({
           </aside>
         )}
       </div>
-      {(prepareForPrint || browserPrinting) && <BrochurePrintStack campaign={campaign} settings={settings} pageIndex={printPageIndex} />}
+      {(printCampaign || browserPrintCampaign) && (
+        <BrochurePrintStack
+          campaign={(printCampaign || browserPrintCampaign)!}
+          settings={settings}
+          pageIndex={printPageIndex}
+        />
+      )}
       {moveTarget && (
         <Modal
           title={t("Move product")}
@@ -4792,6 +4838,7 @@ export default function App({
   const [toast, setToast] = useState("");
   const {
     campaigns,
+    getCurrentCampaign,
     setCampaigns,
     updateCampaign,
     undoCampaign,
@@ -4849,7 +4896,11 @@ export default function App({
         : current,
     );
   }, [access, section, user]);
-  const [pendingPrint, setPendingPrint] = useState<{ id: string; pageIndex?: number } | null>(null);
+  const [pendingPrint, setPendingPrint] = useState<{
+    campaign: Campaign;
+    pageIndex?: number;
+    audit: ReturnType<typeof brochureExportSnapshot>;
+  } | null>(null);
   const [exportId, setExportId] = useState<string | null>(null);
   const [exportPage, setExportPage] = useState(0);
   React.useLayoutEffect(() => {
@@ -4972,6 +5023,7 @@ export default function App({
         disposed ||
         refreshing ||
         !workspaceIsActive() ||
+        navigator.onLine === false ||
         focused?.matches?.("input, textarea, [contenteditable=true]") ||
         hasPendingSaves()
       )
@@ -5069,6 +5121,27 @@ export default function App({
         : undefined,
     [storedCampaign],
   );
+  function currentExportCampaign(id: string) {
+    const current = getCurrentCampaign(id);
+    if (!current) return;
+    const cached = campaignDraft(id)?.latest;
+    const source = cached && (cached.updatedAt || "") > (current.updatedAt || "")
+      ? cached
+      : current;
+    return withoutInheritedMonthlyDates(brochureColorVariantCampaign(source));
+  }
+  const exportCampaign = exportId ? currentExportCampaign(exportId) : undefined;
+  function queuePrint(id: string, pageIndex?: number) {
+    const latest = currentExportCampaign(id);
+    if (!latest) return;
+    const pageCount = brochurePageCount(latest, splitPages(latest).length);
+    const index = pageIndex === undefined ? undefined : Math.max(0, Math.min(pageCount - 1, pageIndex));
+    setPendingPrint({
+      campaign: latest,
+      pageIndex: index,
+      audit: brochureExportSnapshot(latest, "print", index === undefined ? undefined : index + 1),
+    });
+  }
   const imageEditProduct = campaign?.products.find(
     (product) => product.code === imageEditCode,
   );
@@ -5089,12 +5162,13 @@ export default function App({
   useEffect(() => {
     if (
       !pendingPrint ||
-      campaign?.id !== pendingPrint.id ||
+      campaign?.id !== pendingPrint.campaign.id ||
       section !== "editor" ||
       editorTab !== "brochure"
     )
       return;
     let cancelled = false;
+    const printSource = pendingPrint.campaign;
     const links: HTMLAnchorElement[] = [];
     const previousTitle = document.title;
     const timer = requestAnimationFrame(async () => {
@@ -5103,11 +5177,11 @@ export default function App({
       await readyImages(stack);
       await new Promise((resolve) => requestAnimationFrame(resolve));
       if (cancelled) return;
-      const pages = splitPages(campaign);
-      const { pdfWidthMm, pdfHeightMm } = brochureExportGeometry(campaign);
+      const pages = splitPages(printSource);
+      const { pdfWidthMm, pdfHeightMm } = brochureExportGeometry(printSource);
       stack.querySelectorAll<HTMLElement>(".brochure-output-page").forEach((sheet, position) => {
         const index = pendingPrint.pageIndex ?? position;
-        const products = index === 0 ? coverProducts(campaign) : pages[index - 1]?.products || [];
+        const products = index === 0 ? coverProducts(printSource) : pages[index - 1]?.products || [];
         for (const rect of productPdfLinks(sheet, products, pdfWidthMm, pdfHeightMm)) {
           const link = document.createElement("a");
           link.href = rect.url;
@@ -5123,12 +5197,8 @@ export default function App({
           links.push(link);
         }
       });
-      document.title = `${campaign.name} · NEPTUN`;
-      logBrochureExport(brochureExportSnapshot(
-        latestCampaigns.current.find((item) => item.id === campaign.id) ?? campaign,
-        "print",
-        pendingPrint.pageIndex === undefined ? undefined : pendingPrint.pageIndex + 1,
-      ));
+      document.title = `${printSource.name} · NEPTUN`;
+      logBrochureExport(pendingPrint.audit);
       window.print();
       document.title = previousTitle;
       setPendingPrint(null);
@@ -5139,7 +5209,7 @@ export default function App({
       links.forEach((link) => link.remove());
       document.title = previousTitle;
     };
-  }, [pendingPrint, campaign?.id, campaign?.name, section, editorTab]);
+  }, [pendingPrint, campaign?.id, section, editorTab]);
   async function openReviewNotification(
     target: Pick<
       WorkspaceNotification,
@@ -5246,7 +5316,12 @@ export default function App({
       });
       window.dispatchEvent(new Event("neptun:notifications-updated"));
       setCampaigns((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item)),
+        mergeCampaignSnapshots(
+          current,
+          current.map((item) => (item.id === updated.id ? updated : item)),
+          updated.id,
+          true,
+        ),
       );
       return true;
     } catch (error) {
@@ -5736,7 +5811,7 @@ export default function App({
       aiDestination === "export"
     )
       setEditorTab("brochure");
-    if (aiDestination === "print" && activeId) setPendingPrint({ id: activeId });
+    if (aiDestination === "print" && activeId) queuePrint(activeId);
     if (aiDestination === "export") setExportId(activeId);
     setToast(
       t(
@@ -6916,7 +6991,8 @@ export default function App({
                       routePage.campaignId === campaign.id ? routePage.index : 0
                     }
                     onPageChange={rememberBrochurePage}
-                    prepareForPrint={pendingPrint?.id === campaign.id}
+                    printCampaign={pendingPrint?.campaign.id === campaign.id ? pendingPrint.campaign : undefined}
+                    getPrintCampaign={() => currentExportCampaign(campaign.id)}
                     printPageIndex={pendingPrint?.pageIndex}
                     onUpdate={updateCampaign}
                     onPreparePhotos={prepareProductPhotos}
@@ -6952,7 +7028,7 @@ export default function App({
                       setSection("social");
                     }}
                     onPrint={() => {
-                      setPendingPrint({ id: campaign.id });
+                      queuePrint(campaign.id);
                     }}
                     onExport={(pageIndex: React.SetStateAction<number>) => {
                       setExportPage(pageIndex);
@@ -7129,14 +7205,15 @@ export default function App({
           onClose={() => setModal(null)}
         />
       )}
-      {exportId && campaigns.find((item) => item.id === exportId) && (
+      {exportId && exportCampaign && (
         <BrochureExport
-          campaign={campaigns.find((item) => item.id === exportId)!}
+          campaign={exportCampaign}
+          getCurrentCampaign={() => currentExportCampaign(exportId)}
           settings={settings}
           initialPage={exportPage}
           onClose={() => setExportId(null)}
           onPrintPdf={(pageIndex) => {
-            setPendingPrint({ id: exportId, pageIndex });
+            queuePrint(exportId, pageIndex);
             setExportId(null);
           }}
         />
@@ -7205,13 +7282,14 @@ export default function App({
               : undefined
           }
           onRemoveProduct={detail.editable ? async () => {
-            if (await confirmProductRemoval(detail.product, updateCampaign)) setDetail(null);
+            if (await confirmProductRemoval(detail.product, updateCampaign, user)) setDetail(null);
           } : undefined}
           onClose={() => setDetail(null)}
         />
       )}
       {imageEditCode && campaign && imageEditProduct && (
         <ProductImageEditor
+          readUpload={readImage}
           settings={settings}
           product={imageEditProduct}
           onEditArtwork={() => {
@@ -7291,6 +7369,7 @@ export default function App({
       )}
       {screenEditCode && screenEditProduct && (
         <ScreenImageEditor
+          readUpload={readImage}
           settings={settings}
           product={campaignTelevisionPhoto(campaign, screenEditProduct)}
           tvCount={campaignTelevisions(campaign).length}

@@ -103,9 +103,7 @@ export function useCampaignEditHistory({
     [endInteraction],
   );
   const save = useCallback((campaign: Campaign) => {
-    const saved = Promise.resolve().then(() =>
-      optionsRef.current.persist(campaign),
-    );
+    const saved = (async () => optionsRef.current.persist(campaign))();
     void saved.catch((error) => optionsRef.current.onError?.(error));
     return saved;
   }, []);
@@ -134,7 +132,7 @@ export function useCampaignEditHistory({
           saved: Promise.resolve(before),
           changed: false,
         };
-      after.updatedAt = new Date().toISOString();
+      after.updatedAt = nextEditTime(before);
       setCampaigns((current) =>
         current.map((campaign) => (campaign.id === id ? after : campaign)),
       );
@@ -153,7 +151,7 @@ export function useCampaignEditHistory({
       const snapshot = historyRef.current[direction](current);
       if (!snapshot) return false;
       const restored = restoreCampaignEdit(snapshot, current);
-      restored.updatedAt = new Date().toISOString();
+      restored.updatedAt = nextEditTime(current);
       setCampaigns((items) =>
         items.map((campaign) => (campaign.id === id ? restored : campaign)),
       );
@@ -209,6 +207,8 @@ export function useCampaignEditHistory({
   }, [activeId, enabled, restore]);
   return {
     campaigns,
+    getCurrentCampaign: (id: string) =>
+      campaignsRef.current.find((item) => item.id === id && !item.disabledAt),
     setCampaigns,
     updateCampaign,
     undoCampaign,
@@ -235,4 +235,8 @@ export function useCampaignEditHistory({
       },
     },
   };
+}
+
+function nextEditTime(campaign: Campaign) {
+  return new Date(Math.max(Date.now(), (Date.parse(campaign.updatedAt || "") || 0) + 1)).toISOString();
 }

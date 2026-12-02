@@ -2904,6 +2904,7 @@ function StandardProductCard({
                     : undefined
                 }
                 editText={importedSpecs ? String(value) : `${key}: ${value}`}
+                autoSaveText
                 onSaveText={
                   changeProduct &&
                   !((blueGroups?.[index]?.entries.length || 0) > 1)

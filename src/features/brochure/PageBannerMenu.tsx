@@ -16,7 +16,7 @@ import {
   blackCollectionHeadingInset,
   materializeBlackCollectionPageArtworks,
 } from "./blackFridayDesign";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { t } from "./i18n";
 import "../../styles/page-banners.css";
 

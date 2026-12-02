@@ -105,7 +105,27 @@ export interface PageAppearance {
   screenLabelColor?: string;
   priceStyle?: "auto" | "current" | "card";
 }
+export interface BrochureRecoveryEntry {
+  id: string;
+  deletedAt: string;
+  deletedBy: string;
+  restoredAt?: string;
+  kind: "product" | "page" | "stores" | "back";
+  title: string;
+  pageNumber?: number;
+  products?: Product[];
+  neighbors?: string[];
+  coverBanner?: boolean;
+  page?: PageLayout;
+  artwork?: Artwork[];
+  appearance?: PageAppearance;
+  assets?: Campaign["campaignAssets"];
+  rotations?: Record<string, number>;
+  includeStoresFooter?: boolean;
+  storesDisplayVersion?: number;
+}
 export interface Campaign {
+  brochureRecovery?: BrochureRecoveryEntry[];
   pageAppearances?: Record<string, PageAppearance>;
   uppercaseFirstFilledDetail?: boolean;
   updatedBy?: string;

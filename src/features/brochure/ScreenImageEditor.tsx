@@ -59,6 +59,7 @@ interface ScreenImageEditorProps {
     fitPlan?: TvWallpaperFitPlan,
   ) => void | Promise<void>;
   onClose: () => void;
+  readUpload?: typeof readImage;
 }
 interface ScreenGesture {
   kind: "move" | "resize";
@@ -77,6 +78,7 @@ export function ScreenImageEditor({
   onSelectTelevision,
   onSave,
   onClose,
+  readUpload = readImage,
 }: ScreenImageEditorProps) {
   const photoIdentity = JSON.stringify([
     String(product.code),
@@ -311,7 +313,7 @@ export function ScreenImageEditor({
     }
     const selected = ++wallpaperSelection.current;
     try {
-      const image = await readImage(file);
+      const image = await readUpload(file);
       if (selected === wallpaperSelection.current) applyNewScreen(image);
     } catch {
       setError(t("Could not read this image."));

@@ -51,7 +51,7 @@ export const logout = async () => {
     z.object({ signedOut: z.boolean() }),
     { method: "POST" },
   );
-  setCampaignSaveOwner(null, true);
+  setCampaignSaveOwner(null);
   return result;
 };
 export const changePassword = (currentPassword: string, password: string) =>

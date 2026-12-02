@@ -50,6 +50,7 @@ export interface ProductDetailBlockProps extends Omit<
   onRemove?: (key: string | number) => void;
   onEdit?: (key: string | number) => void;
   onSaveText?: (text: string) => void;
+  autoSaveText?: boolean;
   editText?: string;
   respectDetailCase?: boolean;
   uppercaseWhenFilled?: boolean;
@@ -64,6 +65,7 @@ export function ProductDetailBlock({
   onRemove,
   onEdit,
   onSaveText,
+  autoSaveText = false,
   editText = "",
   respectDetailCase,
   uppercaseWhenFilled,
@@ -108,6 +110,7 @@ export function ProductDetailBlock({
   const editorRef = React.useRef<HTMLSpanElement>(null);
   const moreRef = React.useRef<HTMLButtonElement>(null);
   const [draftText, setDraftText] = React.useState(editText);
+  const originalText = React.useRef(editText);
   const gesture = React.useRef<DetailGesture | null>(null);
   const blockRef = React.useRef<HTMLSpanElement>(null);
   const clickTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -191,6 +194,7 @@ export function ProductDetailBlock({
     }
     if (onEdit) onEdit(detailKey);
     else if (onSaveText) {
+      originalText.current = editText;
       setDraftText(editText);
       setEditing(true);
     }
@@ -202,7 +206,12 @@ export function ProductDetailBlock({
   }
 
   function saveText() {
-    if (draftText.trim()) onSaveText?.(draftText);
+    if (!autoSaveText && draftText.trim()) onSaveText?.(draftText);
+    setEditing(false);
+  }
+  function cancelText() {
+    if (autoSaveText && originalText.current.trim() && originalText.current !== draftText)
+      onSaveText?.(originalText.current);
     setEditing(false);
   }
   function toggleFill(event: React.MouseEvent<HTMLSpanElement>) {
@@ -500,6 +509,7 @@ export function ProductDetailBlock({
           clickTimer.current = setTimeout(() => {
             if (onEdit) onEdit(detailKey);
             else {
+              originalText.current = editText;
               setDraftText(editText);
               setEditing(true);
             }
@@ -732,14 +742,18 @@ export function ProductDetailBlock({
               rows={3}
               value={draftText}
               aria-label={t("Edit this detail")}
-              onChange={(event) => setDraftText(event.target.value)}
+              onChange={(event) => {
+                const text = event.target.value;
+                setDraftText(text);
+                if (autoSaveText && text.trim()) onSaveText?.(text);
+              }}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();
                   saveText();
                 } else if (event.key === "Escape") {
                   event.preventDefault();
-                  setEditing(false);
+                  cancelText();
                 }
               }}
             />
@@ -752,13 +766,13 @@ export function ProductDetailBlock({
             </button>
             <button
               type="button"
-              onClick={() => setEditing(false)}
+              onClick={cancelText}
               aria-label={t("Cancel")}
             >
               ×
             </button>
             <small>
-              {t("Press Enter to save, Shift + Enter for a new line.")}
+              {t(autoSaveText ? "Changes save as you type. Shift + Enter adds a new line." : "Press Enter to save, Shift + Enter for a new line.")}
             </small>
           </span>,
           document.body,

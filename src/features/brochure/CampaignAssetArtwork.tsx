@@ -1,7 +1,7 @@
 import React from "react";
 import type { Campaign, Placement, Product } from "../../domain/models";
 import { ProductDetailBlock } from "./ProductDetailBlock";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { t } from "./i18n";
 import { useImagePicker } from "./ImagePickerProvider";
 export interface CampaignAsset {

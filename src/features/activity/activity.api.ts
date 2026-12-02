@@ -53,6 +53,7 @@ export const activitySchema = z.object({
             .optional(),
           page: z.number().optional(),
           pendingChanges: z.boolean().optional(),
+          compression: z.enum(["compact", "lossless"]).optional(),
           occurredAt: z.iso.datetime().optional(),
         })
         .nullish(),

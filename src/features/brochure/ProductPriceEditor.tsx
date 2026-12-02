@@ -20,7 +20,7 @@ import { usesBlueReferencePrice } from "./priceDesign";
 import { isBlackFridayBrochure } from "./blackFridayDesign";
 import { productInstallmentAmount } from "./productInstallment";
 import { artworkSaving } from "./priceCardModel";
-import { readImage } from "./utils";
+import { readBrochureImage as readImage } from "./brochureDraftImages";
 import "../../styles/savings-badge-controls.css";
 
 export function ProductPriceEditor({
