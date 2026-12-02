@@ -1616,13 +1616,16 @@ function StandardProductCard({
     : sourceSpecs;
   const warranty = productWarranty(product);
   const redReference = usesRedReferencePrice(product, campaign);
+  const refrigerationPhoto =
+    /\b(?:frigorifer\w*|ngrires\w*|friz\w*|refrigerators?|fridges?|freezers?)\b/.test(
+      normalize(`${product.subcategory || ""} ${product.name}`),
+    );
   const largePhoto = !hasApplePhotos(product) && (
     isTelevision(product) ||
     prefersAngledCatalogPhoto(product) ||
-    /\b(?:frigorifer\w*|ngrires\w*|friz\w*|refrigerators?|fridges?|freezers?)\b/.test(
-      normalize(`${product.subcategory || ""} ${product.name}`),
-    )
+    refrigerationPhoto
   );
+  const desktopMac = isAppleProduct(product) && /\biMac\b/i.test(product.name);
   const screenInches = tvScreenInches(product);
   const otherInches = otherScreenInches(product);
   const phoneCorner = usesPhoneCornerAnnotation(product);
@@ -2079,6 +2082,9 @@ function StandardProductCard({
       data-product-code={String(product.code)}
       data-manual-photo={manualPhoto ? "true" : undefined}
       data-large-photo={largePhoto ? "true" : undefined}
+      data-tall-photo={
+        interior && (refrigerationPhoto || desktopMac) ? "true" : undefined
+      }
       data-laundry-photo={interior && supportsCapacityLabel(product) &&
         productDesign.photo.mode !== "custom" && !sideDetails &&
         !contentPlacement.details && !contentPlacement.price && !sourceFrame?.photo

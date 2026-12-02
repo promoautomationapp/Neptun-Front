@@ -151,6 +151,16 @@
   min-height: 0;
 }
 
+/* Use the room above the caption without moving the offer row. */
+.brochure-page.brochure-interior
+  .brochure-product[data-tall-photo="true"][data-fitted-photo-frame="true"]:not(.details-left, .details-right)
+  > .brochure-product-image-wrap {
+  flex: 1 1 0 !important;
+  height: auto !important;
+  min-height: 0;
+  margin-block-end: -3cqw;
+}
+
 .brochure-page
   .brochure-product[data-fitted-photo-frame="true"]:not(.black-friday-offer, .details-left, .details-right)
   > .brochure-product-image-wrap
