@@ -518,6 +518,7 @@ export interface Product {
 }
 
 export interface ProductBrochureImagePlacement {
+  allowOverflow?: boolean;
   fittedFrame?: boolean;
   scale?: number;
   x?: number;

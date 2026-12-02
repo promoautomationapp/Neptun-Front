@@ -208,6 +208,7 @@ it("resets a photo to its snapshotted custom default and shows the same numbers 
     target: { value: "50" },
   });
   expect(change).toHaveBeenCalledWith("brochureImagePlacement", {
+    allowOverflow: true,
     x: 50,
     y: 45,
     scale: 1.15,

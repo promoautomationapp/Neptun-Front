@@ -834,8 +834,7 @@ html[data-theme="dark"]
 .cs-photo-size-buttons {
   position: absolute;
   top: .75cqw;
-  left: 50%;
-  translate: -50% 0;
+  right: .75cqw;
   display: flex;
   gap: 2px;
   padding: 2px;

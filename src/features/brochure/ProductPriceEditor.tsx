@@ -108,6 +108,12 @@ export function ProductPriceEditor({
     { ...product, sale: saleAmount },
     installments,
   );
+  const { __brand: brandPlacement, ...detailPlacements } = product.detailBlockPlacements || {};
+  const hasManualRowLayout = Boolean(
+    product.brochureContentPlacement?.details ||
+    product.brochureContentPlacement?.specs ||
+    Object.keys(detailPlacements).length,
+  );
   const previewProduct = {
     ...product,
     regular: regularAmount,
@@ -342,14 +348,14 @@ export function ProductPriceEditor({
         )}
       </div>
       <div className="cs-modal-actions">
-        {!focusSavings && product.brochureContentPlacement?.price && (
+        {!focusSavings && (hasManualRowLayout || product.brochureContentPlacement?.price) && (
           <label className="cs-choice-row">
             <input
               type="checkbox"
               checked={standardLayout}
               onChange={(event) => setStandardLayout(event.currentTarget.checked)}
             />
-            {t("Use standard price layout")}
+            {t(hasManualRowLayout ? "Use standard offer layout" : "Use standard price layout")}
           </label>
         )}
         <Button onClick={onClose}>{t("Cancel")}</Button>
@@ -360,7 +366,11 @@ export function ProductPriceEditor({
             const brochureContentPlacement = {
               ...product.brochureContentPlacement,
             };
-            if (standardLayout) delete brochureContentPlacement.price;
+            if (standardLayout) {
+              delete brochureContentPlacement.price;
+              delete brochureContentPlacement.details;
+              delete brochureContentPlacement.specs;
+            }
             const savingPlacement = { ...brochureContentPlacement.saving };
             if (showSaving) delete savingPlacement.hidden;
             else savingPlacement.hidden = true;
@@ -377,6 +387,9 @@ export function ProductPriceEditor({
                 savingMode,
                 savingsBadge: Object.keys(appearance).length ? appearance : undefined,
                 confirmedAboveRegular: higher && confirmedHigher,
+                ...(standardLayout && hasManualRowLayout && {
+                  detailBlockPlacements: brandPlacement ? { __brand: brandPlacement } : undefined,
+                }),
                 brochureContentPlacement: Object.keys(brochureContentPlacement)
                   .length
                   ? brochureContentPlacement

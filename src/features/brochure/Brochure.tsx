@@ -1173,7 +1173,7 @@ export interface ProductEditingProps {
   onEditScreen?: (product: Product) => void;
   onDropImage?: (product: Product, file: File) => void;
   onMove?: (product: Product) => void;
-  onPlaceImage?: (product: Product, placement: Placement) => void;
+  onPlaceImage?: (product: Product, placement: NonNullable<Product["brochureImagePlacement"]>) => void;
   onResizeCard?: (
     product: Product,
     size: { width: number; height: number },
@@ -1736,6 +1736,7 @@ function StandardProductCard({
     (product.brochureImagePlacement?.fittedFrame === true ||
       !product.brochureImagePlacement ||
       (interior && product.brochureImagePlacement.fittedFrame !== false));
+  const allowPhotoOverflow = placement?.allowOverflow === true;
   const fittedImagePlacement = useProductImageFit({
     imageRef,
     wrapRef,
@@ -1749,6 +1750,7 @@ function StandardProductCard({
     base: photoBase,
     externalAnnotation: Boolean(inches && otherInches),
     keepAboveCaption: !sideDetails,
+    allowOverflow: allowPhotoOverflow,
     sizeRatio: photoSizeRatio,
   });
   const photoRotation = rotate("photo", `${t("Product photo")} · ${product.name}`, {
@@ -1760,6 +1762,16 @@ function StandardProductCard({
     // Screen overlays and resize coordinates are local to the photo group.
     return measureWithoutRotation(image.parentElement, () => image.getBoundingClientRect());
   }, []);
+  function displayedPhotoPlacement(image: HTMLImageElement, imageRect: DOMRect, area: DOMRect) {
+    const areaWidth = wrapRef.current?.offsetWidth;
+    return {
+      x: ((imageRect.left - area.left + imageRect.width / 2) / area.width) * 100,
+      y: ((imageRect.top - area.top + imageRect.height / 2) / area.height) * 100,
+      scale: image.offsetWidth && areaWidth
+        ? (imageRect.width * areaWidth) / (image.offsetWidth * area.width * photoSizeRatio)
+        : fittedImagePlacement.scale / photoSizeRatio,
+    };
+  }
   function beginImageGesture(
     event:
       | React.PointerEvent<HTMLButtonElement>
@@ -1787,11 +1799,7 @@ function StandardProductCard({
       visibleRect: containedPhotoBox(
         imageRect, image.naturalWidth, image.naturalHeight, visibleImageBounds(image),
       ),
-      initial: {
-        x: ((imageRect.left - rect.left + imageRect.width / 2) / rect.width) * 100,
-        y: ((imageRect.top - rect.top + imageRect.height / 2) / rect.height) * 100,
-        scale: fittedImagePlacement.scale / photoSizeRatio,
-      },
+      initial: displayedPhotoPlacement(image, imageRect, rect),
     };
     event.currentTarget
       .closest(".cs-page-preview")
@@ -1843,7 +1851,7 @@ function StandardProductCard({
               scale: action.initial.scale * scale,
             };
           })();
-    setPlacement(action.next);
+    setPlacement({ ...action.next, allowOverflow: true });
   }
   function endImageGesture(
     event: React.PointerEvent<HTMLElement>,
@@ -1860,6 +1868,7 @@ function StandardProductCard({
     else if (next)
       onPlaceImage?.(product, {
         ...next,
+        allowOverflow: true,
         ...(fittedPhotoFrame ? { fittedFrame: true } : {}),
       });
   }
@@ -2251,7 +2260,7 @@ function StandardProductCard({
               className="apple-photo-clearance-primary"
               {...photoRotation}
               data-apple-photo-clearance={
-                hasApplePhotos(product) ? "true" : undefined
+                hasApplePhotos(product) && !allowPhotoOverflow ? "true" : undefined
               }
               data-apple-photo-manual={
                 hasApplePhotos(product) && hasManualApplePhotoPlacement(product)
@@ -2447,9 +2456,15 @@ function StandardProductCard({
           revision={`${photoRotation["data-rotation-angle"]}:${JSON.stringify(fittedImagePlacement)}`}
           label={`${t("Image")}: ${product.name}`}
           onResizeStep={(factor) => {
+            const area = wrapRef.current?.getBoundingClientRect();
+            const image = imageRef.current;
+            const bounds = photoCanvasBounds();
+            if (!area?.width || !area.height || !image || !bounds) return;
+            const current = displayedPhotoPlacement(image, bounds, area);
             const next = {
-              ...fittedImagePlacement,
-              scale: Math.min(20, Math.max(.2, fittedImagePlacement.scale * factor / photoSizeRatio)),
+              ...current,
+              allowOverflow: true,
+              scale: Math.min(20, Math.max(.2, current.scale * factor)),
               ...(fittedPhotoFrame ? { fittedFrame: true } : {}),
             };
             setPlacement(next);

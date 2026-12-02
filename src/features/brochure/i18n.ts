@@ -2539,6 +2539,7 @@ const translations: Record<string, string> = {
   "Removing backgrounds": "Po hiqen sfondet",
   "Text review": "Kontrolli i tekstit",
   "Use standard price layout": "Përdor paraqitjen standarde të çmimit",
+  "Use standard offer layout": "Përdor paraqitjen standarde të ofertës",
   "Some text could not be checked. Try again.":
     "Një pjesë e tekstit nuk u kontrollua. Provo përsëri.",
   "Review the suggested spelling and wording corrections before applying them.":

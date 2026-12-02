@@ -77,7 +77,7 @@ export function redInstallmentRuns(
   installments: number | string = 12,
   runs: readonly RedGeometryRun[] = geometry.parts.installment.runs,
   monthlyAmount?: number,
-): [RedPriceRun, ...RedPriceRun[]] {
+): RedPriceRun[] {
   const count = Math.min(
     60,
     Math.max(1, Number.parseInt(String(installments), 10) || 12),
@@ -85,10 +85,11 @@ export function redInstallmentRuns(
   const [whole, decimal] = (monthlyAmount ?? Number(sale) / count)
     .toFixed(1)
     .split(".");
-  if (decimal === undefined) throw new Error("Invalid red installment amount.");
+  if (whole === undefined || decimal === undefined)
+    throw new Error("Invalid red installment amount.");
   const prefixSize = redReferenceRunSize(runs, 0);
   const priceSize = redReferenceRunSize(runs, 1);
-  const tracking = -0.035;
+  const tracking = -0.07;
   return [
     { text: `${count}x`, size: prefixSize, tracking },
     { text: `${whole}.`, size: priceSize, tracking },
@@ -98,7 +99,7 @@ export function redInstallmentRuns(
       rise: priceSize * 0.333,
       tracking,
     },
-    { text: "€", size: priceSize, tracking },
+    { text: whole.length === 1 ? " €" : "€", size: priceSize, tracking },
   ];
 }
 

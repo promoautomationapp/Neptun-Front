@@ -27,6 +27,7 @@ export function ProductLayoutControls({
       defaultProductDetailPlacement(product, campaign),
     ),
     ...product.brochureImagePlacement,
+    allowOverflow: true,
   };
   const annotationType = tvScreenInches(product)
     ? "television"

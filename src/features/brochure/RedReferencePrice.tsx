@@ -15,8 +15,8 @@ import {
   redInstallmentRuns,
   redPriceRuns,
   redReferenceRunSize,
+  redRunInkBounds,
   redSvgRuns,
-  redTextWidth,
 } from "./redPriceModel";
 import type { RedPriceRun } from "./redPriceModel";
 import "../../styles/red-reference-price.css";
@@ -134,17 +134,14 @@ export function RedReferencePrice({
   );
   const label = `Çmimi haPPy: ${artworkPrice(product.sale).text} €`;
   const monthlyAmount = productInstallmentAmount(product, installments);
-  const [installmentCount, ...installmentRuns] = redInstallmentRuns(
-    product.sale,
-    installments,
-    parts.installment.runs,
-    monthlyAmount,
+  const installmentRuns = showInstallments
+    ? redInstallmentRuns(product.sale, installments, parts.installment.runs, monthlyAmount)
+    : [];
+  const installmentInk = redRunInkBounds(
+    redSvgRuns(fittedRedRuns(installmentRuns, parts.installment.width)),
   );
-  const installmentLeft = parts.installmentLabel.x;
-  const installmentTextLeft = installmentLeft + Math.max(
-    parts.installmentLabel.width,
-    redTextWidth(installmentCount.text, installmentCount.size, "bold", installmentCount.tracking),
-  ) + 1;
+  const installmentLabelX = parts.installment.x + parts.installment.width
+    - installmentInk.advance + installmentInk.left;
   const gradientEnd = [172, 173, 176];
   const gradientPower = Math.log(0.5) / Math.log(0.818681001663208);
   const regularColor = blackFriday ? "#000000" : blue;
@@ -265,28 +262,14 @@ export function RedReferencePrice({
             height={parts.installmentBand.y - parts.saleBand.height}
           />
           <path data-offer-installment-band="true" d={parts.installmentBand.path} fill={`url(#red-month-${id})`} />
-          <text
-            className="red-installment-count"
-            x={installmentLeft}
-            y={parts.installment.baseline}
-            fontFamily="TSTAR"
-            fontWeight={700}
-            fontSize={installmentCount.size}
-            letterSpacing={installmentCount.tracking * installmentCount.size}
-          >
-            {installmentCount.text}
-          </text>
           <Amount
             runs={installmentRuns}
-            frame={{
-              ...parts.installment,
-              x: installmentTextLeft,
-              width: parts.installment.x + parts.installment.width - installmentTextLeft,
-            }}
+            frame={parts.installment}
+            className="red-installment-values"
           />
           <text
             className="red-installment-label"
-            x={installmentLeft}
+            x={installmentLabelX}
             y={parts.installmentLabel.baseline}
             fontFamily="SkolaSans"
             fontWeight={900}
