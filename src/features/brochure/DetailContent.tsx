@@ -123,9 +123,9 @@ export function FittedDetailValue({
 
 function colorConditionerReading(text: string) {
   const heating = text.match(
-    /[-−–]\s*\d+(?:[.,]\d+)?\s*°\s*[CF]\s*(?:(?:deri(?:\s+n[ëe])?|to|[-–/])\s*)?(\+\s*\d+(?:[.,]\d+)?\s*°\s*[CF])/i,
+    /(\+\s*\d+(?:[.,]\d+)?\s*°\s*[CF])\b/i,
   ) ?? text.match(
-    /(?:^|[\s:])[A-G](?:[ \t]*\+){0,3}[ \t]*(?:\/\s*|\r?\n\s*)([A-G](?:[ \t]*\+){0,3})(?![\w+])/i,
+    /(?:^|[\s:])[A-G](?:[ \t]*\+){0,3}(?:[ \t]*\/\s*|\s+)([A-G](?:[ \t]*\+){0,3})(?![\w+])/i,
   );
   if (!heating?.[1] || heating.index === undefined) return text;
   const end = heating.index + heating[0].length;

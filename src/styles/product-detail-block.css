@@ -195,8 +195,12 @@
   max-width: var(--detail-safe-width, 100%) !important;
 }
 .product-detail-block .detail-heating-reading {
-  color: #bf1e25;
+  color: #ff9b9b;
   font: inherit;
+  white-space: nowrap;
+}
+.product-detail-block.detail-style-filled .detail-heating-reading {
+  color: #c00000;
 }
 .brochure-page .brochure-product-copy .brochure-brand-mark {
   overflow: visible;
