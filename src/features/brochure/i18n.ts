@@ -2928,6 +2928,8 @@ const translations: Record<string, string> = {
   "Remove artwork": "Hiq imazhin",
   "CAMPAIGN STYLE": "STILI I FUSHATËS",
   "BRAND STANDARD": "STANDARDET E MARKËS",
+  "Saved on this device. Changes will sync when you’re online.": "Ruajtur në këtë pajisje. Ndryshimet sinkronizohen kur të lidheni me internetin.",
+  "This browser could not save a local copy of your edits.": "Shfletuesi nuk mundi të ruajë një kopje lokale të ndryshimeve.",
   "Save changes": "Ruaj ndryshimet",
   "Store locations": "Lokacionet e dyqaneve",
   "＋ Add location": "＋ Shto lokacion",

@@ -493,6 +493,7 @@ export interface Product {
   brandLogo?: string;
   hideBrandLogo?: boolean;
   brochureImagePlacement?: ProductBrochureImagePlacement | null;
+  brochureImageManual?: boolean;
   category?: string;
   code: string;
   confirmedAboveRegular?: boolean;

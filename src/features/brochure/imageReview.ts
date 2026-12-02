@@ -134,7 +134,7 @@ export function needsImagePreparation(
 ) {
   if (!product.image) return false;
   if (force) return true;
-  if (product.skipAiCutout) return false;
+  if (product.skipAiCutout || product.brochureImageManual) return false;
   // A prepared or approved source remains reusable across backgrounds and
   // display revisions. Only a new photo or an explicit re-cut needs AI.
   if (product.aiOriginalImage)

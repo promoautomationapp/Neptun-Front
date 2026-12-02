@@ -158,6 +158,19 @@ export function retainPreparedProductPhoto(
     };
   }
   if (!previous?.image) return next;
+  const manualPhoto = previous.brochureImageManual ||
+    (previous.skipAiCutout && previous.aiReviewedImageSource === previous.image);
+  if (manualPhoto && identity(previous.code) === identity(incoming.code)) {
+    const retained = {
+      ...next,
+      image: previous.image,
+      aiOriginalImage: previous.aiOriginalImage,
+      brochureImageManual: true,
+    };
+    for (const field of metadataFields)
+      Object.assign(retained, { [field]: previous[field] });
+    return retained;
+  }
   // An identical Excel-only item has no catalog photo to supply on reimport.
   // Keep its verified result rather than discarding it and searching again.
   const missingImportedPhoto =

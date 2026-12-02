@@ -6,7 +6,7 @@ import {
   subscribeCampaignSaveStatus,
 } from "./campaignSaveStatus";
 import { t } from "./i18n";
-import { retryCampaignSave } from "./teamStorage";
+import { retryCampaignSave, saveCampaignChanges } from "./teamStorage";
 import {
   subscribeWorkspaceActivity,
   workspaceIsActive,
@@ -32,11 +32,13 @@ export function CampaignActivityStatus({
   mode,
   pageLabel,
   compact = false,
+  onToast,
 }: {
   campaignId: string;
   mode: "edit" | "preview";
   pageLabel: string;
   compact?: boolean;
+  onToast?: (message: string) => void;
 }) {
   const sessionId = useRef(crypto.randomUUID());
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -163,6 +165,8 @@ export function CampaignActivityStatus({
             ? retrySeconds > 0
               ? "Retrying save shortly…"
               : "Saving changes…"
+            : save.state === "offline"
+              ? save.message || "Saved on this device. Changes will sync when you’re online."
             : save.state === "conflict"
               ? "Another editor saved changes. Your edits are kept in this tab."
               : save.state === "error"
@@ -176,7 +180,24 @@ export function CampaignActivityStatus({
         save.message && (
           <span className="cs-save-error-reason">{t(save.message)}</span>
         )}
-      {save.state === "error" && (
+      {compact && mode === "edit" && (
+        <button
+          className="cs-save-retry"
+          type="button"
+          onClick={() => {
+            void saveCampaignChanges(campaignId)
+              .then((state) => onToast?.(t(state === "offline"
+                ? "Saved on this device. Changes will sync when you’re online."
+                : "All changes saved")))
+              .catch((error: unknown) =>
+                onToast?.(t(error instanceof Error ? error.message : "Could not save changes.")),
+              );
+          }}
+        >
+          {t("Save changes")}
+        </button>
+      )}
+      {save.state === "error" && !compact && (
         <button
           className="cs-save-retry"
           type="button"

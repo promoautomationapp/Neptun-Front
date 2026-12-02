@@ -2485,8 +2485,7 @@ export function BrochureEditor({
     }
     try {
       const image = await readImage(file);
-      const snapshot = structuredClone(campaign);
-      const replace = (draft: Campaign) => {
+      onUpdate((draft: Campaign) => {
         const item = draft.products.find(
           (entry) => String(entry.code) === String(product.code),
         );
@@ -2496,23 +2495,15 @@ export function BrochureEditor({
           item.image,
           image,
         );
-        item.image = image;
-        item.skipAiCutout = false;
-        for (const key of [
-          "aiOriginalImage",
-          "aiInchesEmbedded",
-          "aiPreparationRevision",
-          "aiBackgroundSignature",
-          "aiCutoutProvider",
-          "aiReviewedImageSource",
-          "aiReviewedPreparationRevision",
-          "aiReviewedBackgroundSignature",
-        ] as const)
-          delete item[key];
-      };
-      replace(snapshot);
-      onUpdate(replace);
-      void onPreparePhotos?.(snapshot);
+        Object.assign(item, discardPreparedProductPhoto({ ...item, image, aiOriginalImage: "" }), {
+          image,
+          brochureImageManual: true,
+          showImage: true,
+          skipAiCutout: true,
+          aiReviewedImageSource: image,
+        });
+        delete item.imageSearch;
+      });
       onToast(t("Product image updated."));
     } catch {
       onToast(t("Could not read this image."));
@@ -3249,6 +3240,7 @@ export function BrochureEditor({
               campaignId={campaign.id}
               mode={canEditCanvas ? "edit" : "preview"}
               pageLabel={title}
+              onToast={onToast}
               compact
             />
           </div>
@@ -7259,6 +7251,7 @@ export default function App({
               );
               if (current.image !== image) delete current.imageSearch;
               current.image = image;
+              current.brochureImageManual = true;
               if (aiOriginalImage) current.aiOriginalImage = aiOriginalImage;
               else delete current.aiOriginalImage;
               current.skipAiCutout = skipAiCutout;

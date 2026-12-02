@@ -6,6 +6,8 @@ import { setCampaignSaveStatus } from "./campaignSaveStatus";
 import { campaignEditSignature } from "./campaignEditHistory";
 import {
   campaignDraft,
+  campaignDraftsReady,
+  pendingCampaignDrafts,
   campaignSaveOwner,
   forgetCampaignDraft,
   recoverCampaignDrafts,
@@ -46,20 +48,23 @@ const fetchCampaign = async (id: string, signal?: AbortSignal) =>
       { signal },
     )
   ).campaign;
-export const getCampaigns = async (signal?: AbortSignal) =>
-  recoverCampaignDrafts(
-    (
-      await request(
-        "/api/team/campaigns?includeDisabled=true",
-        z.object({ campaigns: z.array(campaignSchema) }),
-        { signal },
-      )
-    ).campaigns,
+export const getCampaigns = async (signal?: AbortSignal) => {
+  await campaignDraftsReady();
+  const remote = await request(
+    "/api/team/campaigns?includeDisabled=true",
+    z.object({ campaigns: z.array(campaignSchema) }),
+    { signal },
   );
-export const getCampaign = async (id: string, signal?: AbortSignal) =>
-  recoverCampaignDrafts([await fetchCampaign(id, signal)]).find(
+  const campaigns = recoverCampaignDrafts(remote.campaigns);
+  syncCampaignDrafts();
+  return campaigns;
+};
+export const getCampaign = async (id: string, signal?: AbortSignal) => {
+  await campaignDraftsReady();
+  return recoverCampaignDrafts([await fetchCampaign(id, signal)]).find(
     (item) => item.id === id,
   )!;
+};
 interface PendingSave {
   latest: Campaign | null;
   promise: Promise<Campaign>;
@@ -135,6 +140,52 @@ async function reconcileSave(
     "VERSION_CONFLICT",
   );
 }
+const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
+function waitUntilOnline(signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      window.removeEventListener("online", resume);
+      signal.removeEventListener("abort", abort);
+    };
+    const resume = () => {
+      cleanup();
+      resolve();
+    };
+    const abort = () => {
+      cleanup();
+      reject(signal.reason);
+    };
+    window.addEventListener("online", resume, { once: true });
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+    else if (!isOffline()) resume();
+  });
+}
+
+export async function saveCampaignChanges(id: string) {
+  const draft = campaignDraft(id);
+  if (!draft) return "saved";
+  if (isOffline()) {
+    if (!(await rememberCampaignDraft(draft)))
+      throw new Error("This browser could not save a local copy of your edits.");
+    return "offline";
+  }
+  await (pendingSaves.get(id)?.promise ?? retryCampaignSave(id));
+  return "saved";
+}
+
+function syncCampaignDrafts() {
+  if (isOffline()) return;
+  for (const draft of pendingCampaignDrafts()) {
+    const id = draft.latest.id;
+    if (!draft.conflict && !pendingSaves.has(id))
+      void retryCampaignSave(id).catch(() => {});
+  }
+}
+if (typeof window !== "undefined")
+  window.addEventListener("online", syncCampaignDrafts);
+
 export function retryCampaignSave(id: string): Promise<Campaign> {
   const draft = campaignDraft(id);
   if (!draft) return Promise.reject(new Error("No unsaved changes to retry."));
@@ -166,9 +217,18 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
   pendingSaves.set(campaign.id, state);
   const signal = state.controller.signal;
   const active = () => owner === campaignSaveOwner() && !signal.aborted;
-  const remember = () => {
-    if (active())
-      rememberCampaignDraft({ ...draft, latest: state.latest ?? draft.latest });
+  const remember = () =>
+    active() && rememberCampaignDraft({ ...draft, latest: state.latest ?? draft.latest });
+  const pauseOffline = async () => {
+    if (!isOffline()) return;
+    const stored = await remember();
+    signal.throwIfAborted();
+    setCampaignSaveStatus(campaign.id, {
+      state: "offline",
+      ...(!stored && { message: "This browser could not save a local copy of your edits." }),
+    });
+    await waitUntilOnline(signal);
+    setCampaignSaveStatus(campaign.id, { state: "saving" });
   };
   setCampaignSaveStatus(campaign.id, {
     state: "saving",
@@ -176,6 +236,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
   });
   state.promise = (async () => {
     let saved = campaign;
+    await pauseOffline();
     // Debounce rapid pointer/typing changes into the latest full snapshot.
     await waitForRetry(300, signal);
     if (draft.retryAt && draft.retryAt > Date.now())
@@ -194,6 +255,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
     }
     let retries = 0;
     while (state.latest) {
+      await pauseOffline();
       signal.throwIfAborted();
       const next = state.latest;
       draft.latest = next;
@@ -238,6 +300,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
           message: draft.message,
           retryAt: draft.retryAt,
         });
+        await pauseOffline();
         await waitForRetry(draft.retryAt - Date.now(), signal);
         const reconciled = await reconcileSave(attempted, signal);
         if (reconciled) {

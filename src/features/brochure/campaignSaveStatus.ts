@@ -1,5 +1,5 @@
 export interface CampaignSaveStatus {
-  state: "saved" | "saving" | "error" | "conflict";
+  state: "saved" | "saving" | "offline" | "error" | "conflict";
   message?: string;
   savedAt?: string;
   retryAt?: number;
@@ -21,7 +21,7 @@ export function subscribeCampaignSaveStatus(listener: () => void) {
   };
 }
 export function hasUnsavedCampaign(id: string) {
-  return ["saving", "error", "conflict"].includes(campaignSaveStatus(id).state);
+  return campaignSaveStatus(id).state !== "saved";
 }
 export function hasUnsavedCampaignChanges() {
   return [...states.values()].some((status) => status.state !== "saved");

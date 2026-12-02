@@ -1,6 +1,7 @@
 import type { Artwork, Product } from "../../domain/models";
 import { bundleMemberByCode, updateBundleMember } from "./bundleMemberUpdates";
 import { screenArtworkForPhotoChange } from "./screenGeometry";
+import { discardPreparedProductPhoto } from "./imageReview";
 
 export type ProductArtworkPatch = Pick<
   Partial<Product>,
@@ -48,7 +49,11 @@ export function patchProductArtwork(
   const oldSource =
     previous.image || member.image || member.localImage || member.imageUrl;
   patch.bundleProducts = updateBundleMember(product, previous.memberCode, {
+    ...discardPreparedProductPhoto({ ...member, image: values.image, aiOriginalImage: "" }),
     image: values.image,
+    brochureImageManual: true,
+    skipAiCutout: true,
+    aiReviewedImageSource: values.image,
     ...(member.screenArtwork
       ? {
           screenArtwork: screenArtworkForPhotoChange(
