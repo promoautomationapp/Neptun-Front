@@ -231,3 +231,27 @@ it("keeps warranty last by default and respects the explicit order saved in the 
     "connection",
   ]);
 });
+
+it("prints all three saved rows when the former warranty row contains charging information", () => {
+  const { card } = page({
+    code: "84067777",
+    name: "KUFJE SONY WHCH730N",
+    warranty: "Koha e mbushjes\nderi në 3h\n",
+    autoSpecsDisabled: true,
+    detailBlockPlacements: { __warranty: { hidden: false, x: -1, y: 1 } },
+    brochureContentPlacement: { specs: { x: 2, y: -3 } },
+    brochureDetails: [
+      { key: "Zbritja Euro", text: "Bluetooth\nv6.0" },
+      { key: "__warranty", text: "Koha e mbushjes\nderi në 3h\n" },
+      { key: "source-2", text: "Vitet e Garancionit: 2" },
+    ],
+  });
+  const strip = card.querySelector(".brochure-specs");
+  const blocks = Array.from(strip?.querySelectorAll(".product-detail-block") || []);
+  expect(blocks.map((block) => block.getAttribute("data-detail-key")))
+    .toEqual(["Zbritja Euro", "__warranty", "source-2"]);
+  expect(blocks[1]?.textContent).toContain("deri në 3h");
+  expect(blocks[2]?.querySelector("b")?.textContent).toBe("2");
+  expect(strip?.getAttribute("data-compact-details")).toBe("true");
+  expect(strip?.hasAttribute("data-detail-frame-manual")).toBe(false);
+});

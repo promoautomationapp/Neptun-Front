@@ -5,16 +5,12 @@ import {
   savedDetailEntries,
 } from "./detailFacts";
 
-export function isWarrantyDetail(key: unknown, value: unknown) {
-  return /garanc|warrant|guarantee/i.test(
-    `${detailPlainText(key)} ${detailPlainText(value)}`,
-  );
-}
+const warrantyLabel = /garanc|warrant|guarantee/i;
 
 export function warrantyDuration(value: unknown) {
-  const text = String(value ?? "")
-    .trim()
-    .replace(/^(?:garanc\w*|warranty|guarantee)\s*:\s*/i, "");
+  const input = detailPlainText(value);
+  const label = input.match(/^([^:]+):\s*(.+)$/s);
+  const text = label && warrantyLabel.test(label[1]!) ? label[2]!.trim() : input;
   // Numeric values in the dedicated warranty field mean years, as in the
   // workbook's “Vitet e Garancionit” column.
   const match = (/^\d+$/.test(text) ? `${text} years` : text).match(
@@ -33,35 +29,41 @@ export function warrantyDuration(value: unknown) {
   return { count: months, unit: "MUAJ", months };
 }
 
+function warrantyFact(key: unknown, value: unknown) {
+  const plain = detailPlainText(value);
+  if (!warrantyLabel.test(`${detailPlainText(key)} ${plain}`)) return null;
+  return warrantyDuration(
+    /^\d+$/.test(plain) && /muaj|month/i.test(String(key)) ? `${plain} months` : plain,
+  ) || (warrantyLabel.test(plain)
+    ? warrantyDuration(plain.match(/\b\d+\s*(?:muaj|months?|vit(?:e)?|vjet|years?)\b/i)?.[0])
+    : null);
+}
+
+export function isWarrantyDetail(key: unknown, value: unknown) {
+  return Boolean(warrantyFact(key, value));
+}
+
 /** Excel imports may carry the warranty among detail rows rather than in the
  * catalog's warranty field. Extract one source-backed value before laying out
  * the detail strip, keeping its original source row available in the editor. */
 export function productWarranty(product: Partial<Product>) {
-  if (product.hideWarranty || product.detailBlockPlacements?.__warranty?.hidden)
+  const saved = savedDetailEntries(product) || [];
+  const reusedKey = saved.some(([key, text]) => key === "__warranty" && !isWarrantyDetail(key, text));
+  if (product.hideWarranty || (!reusedKey && product.detailBlockPlacements?.__warranty?.hidden))
     return null;
+  const selected = saved.find(([key, text]) =>
+    isWarrantyDetail(key, text) && product.detailBlockPlacements?.[key]?.hidden !== true,
+  );
+  if (selected) return warrantyFact(...selected);
   const explicit = warrantyDuration(product.warranty);
   if (explicit) return explicit;
   const facts = [
-    ...(savedDetailEntries(product) || []),
     ...catalogDetailFacts(product).map(({ key, value }) => [key, value]),
     ...Object.entries(product.excelSource?.cells || {}),
   ];
   for (const [key, text] of facts) {
-    if (
-      !isWarrantyDetail(key, text) ||
-      product.detailBlockPlacements?.[String(key)]?.hidden
-    )
-      continue;
-    const plain = detailPlainText(text);
-    const duration =
-      warrantyDuration(
-        /^\d+$/.test(plain) && /muaj|month/i.test(String(key))
-          ? `${plain} months`
-          : plain,
-      ) ||
-      warrantyDuration(
-        plain.match(/\b\d+\s*(?:muaj|months?|vit(?:e)?|vjet|years?)\b/i)?.[0],
-      );
+    if (product.detailBlockPlacements?.[String(key)]?.hidden) continue;
+    const duration = warrantyFact(key, text);
     if (duration) return duration;
   }
   return null;

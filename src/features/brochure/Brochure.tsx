@@ -53,7 +53,6 @@ import {
 import {
   defaultPhotoPlacement,
   defaultDetailFill,
-  hasManualDetailLayout,
   defaultRegionScale,
   productDesignFor,
   productGridStyle,
@@ -484,7 +483,8 @@ interface LayoutGesture {
   originalStyle: string;
   originalManual?: string;
   originalSavingManual?: string;
-  moveStandardSaving?: boolean;
+  keepSize?: boolean;
+  placement?: Placement;
   x: number;
   y: number;
   initial: { x: number; y: number; width: number; height: number };
@@ -541,12 +541,11 @@ function LayoutHandles({
     const originalStyle = element.style.cssText;
     const originalManual = element.dataset.nameDividerManual;
     const originalSavingManual = element.dataset.savingManual;
-    const moveStandardSaving = kind === "saving" && type === "move" &&
-      !placement?.width && !element.style.scale &&
-      !!element.querySelector(".savings-circle-artwork > path");
+    const keepSize = type === "move" && (kind === "specs" ||
+      (kind === "saving" && (!element.style.scale || Boolean(placement))));
     const alignedPrice = kind === "price" && Boolean(element.style.translate);
     const aligned =
-      (kind === "details" || kind === "saving" || alignedPrice) && !placement
+      (kind === "details" || kind === "specs" || kind === "saving" || alignedPrice) && !placement
         ? materializeProductNameAlignment(
             element,
             page.width,
@@ -560,25 +559,32 @@ function LayoutHandles({
       height: (rect.height / page.width) * 100,
       ...placement,
     };
-    if (kind === "saving") {
-      element.dataset.savingManual = "true";
-      Object.assign(element.style, savingRegionStyle(initial), { scale: "" });
+    if (kind === "saving" || kind === "specs") {
+      if (kind === "saving") {
+        element.dataset.savingManual = "true";
+        element.style.translate = "";
+        element.style.scale = "";
+      }
+      const style = kind === "saving" ? savingRegionStyle : regionStyle;
+      Object.assign(element.style, style(keepSize ? { ...placement, x: initial.x, y: initial.y } : initial));
       const positioned = element.getBoundingClientRect();
       initial.x += ((rect.left - positioned.left) / page.width) * 100;
       initial.y += ((rect.top - positioned.top) / page.width) * 100;
-      Object.assign(element.style, savingRegionStyle(initial));
+      Object.assign(element.style, style(keepSize ? { ...placement, x: initial.x, y: initial.y } : initial));
     }
+    const movementBounds = kind === "saving" || kind === "specs" ? page
+      : targetSelector || containWithinCard ? card : undefined;
     const limits =
-      targetSelector || containWithinCard
+      movementBounds
         ? {
-            left: initial.x + ((card.left - rect.left) / page.width) * 100,
-            right: initial.x + ((card.right - rect.right) / page.width) * 100,
-            top: initial.y + ((card.top - rect.top) / page.width) * 100,
+            left: initial.x + ((movementBounds.left - rect.left) / page.width) * 100,
+            right: initial.x + ((movementBounds.right - rect.right) / page.width) * 100,
+            top: initial.y + ((movementBounds.top - rect.top) / page.width) * 100,
             bottom:
-              initial.y + ((card.bottom - rect.bottom) / page.width) * 100,
+              initial.y + ((movementBounds.bottom - rect.bottom) / page.width) * 100,
           }
         : undefined;
-    if ((kind === "details" || kind === "saving" || alignedPrice) && !placement)
+    if ((kind === "details" || alignedPrice) && !placement)
       Object.assign(element.style, regionStyle(initial));
     gesture.current = {
       type,
@@ -590,7 +596,8 @@ function LayoutHandles({
       originalStyle,
       originalManual,
       originalSavingManual,
-      moveStandardSaving,
+      keepSize,
+      placement,
       x: event.clientX,
       y: event.clientY,
       initial,
@@ -669,7 +676,9 @@ function LayoutHandles({
               height: value.height / ratio,
             };
           })();
-    Object.assign(action.element.style, regionStyle(next));
+    Object.assign(action.element.style, regionStyle(action.keepSize
+      ? { ...action.placement, x: next.x, y: next.y }
+      : next));
     if (action.contained) {
       // Resizing a right/bottom-anchored region also moves its leading edge.
       // Measure the applied result so containment works for every anchor.
@@ -715,8 +724,7 @@ function LayoutHandles({
       if (action.originalSavingManual === undefined)
         delete action.element.dataset.savingManual;
       else action.element.dataset.savingManual = action.originalSavingManual;
-    } else if (action.moveStandardSaving) {
-      action.element.style.cssText = action.originalStyle;
+    } else if (action.keepSize) {
       const { x, y } = action.next;
       onChange(product, kind, { ...placement, x, y });
     } else onChange(product, kind, action.next);
@@ -864,7 +872,6 @@ function SavingsHandles({
       onChange={onChange}
       baseWidth={13}
       widthScope={widthScope}
-      containWithinCard
       onRemove={() =>
         onChange(product, "saving", { ...placement, hidden: true })
       }
@@ -1671,8 +1678,11 @@ function StandardProductCard({
   const inheritedFont = reference?.startsWith("drilonin-") &&
     productDesign.typography.font === (reference === "drilonin-shtator" ? "TSTAR" : "SkolaSans");
   const customFont = productDesign.typography.font !== "automatic" && !inheritedFont;
-  const manualDetails = hasManualDetailLayout(product);
-  const compactDetails = !blackFriday && !manualDetails;
+  const resizedDetails = Boolean(product.brochureContentPlacement?.specs?.width ||
+    product.brochureContentPlacement?.specs?.height) ||
+    Object.entries(product.detailBlockPlacements || {}).some(([key, placement]) =>
+      key !== "__brand" && key !== "__colors" && Boolean(placement.width || placement.height));
+  const compactDetails = !blackFriday && !resizedDetails;
   const photoBase = defaultPhotoPlacement(
     product,
     campaign,
@@ -1682,22 +1692,28 @@ function StandardProductCard({
   // Apple's orange price uses HTML, but its current design still uses the
   // same compact warranty/detail row shown in the brochure reference.
   const referenceStrip = redReference || style === "current";
-  const warrantyInStrip = referenceStrip && !blueReference;
+  const selectedWarranty = allSpecs.find(([key, text]) =>
+    isWarrantyDetail(key, text) && product.detailBlockPlacements?.[key]?.hidden !== true);
+  const reusedWarrantyKey = allSpecs.some(([key, text]) => key === "__warranty" && !isWarrantyDetail(key, text));
+  const warrantyKey = reusedWarrantyKey ? selectedWarranty?.[0] || "__warranty-fact" : "__warranty";
+  const warrantyInStrip = (referenceStrip && !blueReference) || Boolean(selectedWarranty && importedSpecs);
+  const selectedSpecs = importedSpecs || product.autoSpecsDisabled;
   const printableSpecs = allSpecs.filter(
-    ([key, value]) => /[\p{L}\p{N}]/u.test(detailPlainText(value || key)) && !isWarrantyDetail(key, value) &&
-      (excelSpecs || product.autoSpecsDisabled || manuallyEditedDetail(product, key, value) || !/^\d[\d.,\s]*\s*€$/u.test(detailPlainText(value))) &&
-      (excelSpecs || blackFriday || manualDetails || product.autoSpecsDisabled || manuallyEditedDetail(product, key, value) ||
-        !isScalarDetail(value) || Boolean(detailCountLabel(product, key, value))),
+    ([key, value]) => !isWarrantyDetail(key, value) && (selectedSpecs
+      ? Boolean(value.trim())
+      : /[\p{L}\p{N}]/u.test(detailPlainText(value || key)) &&
+        !/^\d[\d.,\s]*\s*€$/u.test(detailPlainText(value)) &&
+        (blackFriday || resizedDetails || !isScalarDetail(value) || Boolean(detailCountLabel(product, key, value)))),
   );
   const preferredSpecs = visibleOptionalProductDetails(
     product,
     importedSpecs ? printableSpecs : brochureDefaultDetailEntries(product, printableSpecs),
   );
   const legacySpecs =
-    excelSpecs || product.autoSpecsDisabled || manualDetails
+    selectedSpecs || resizedDetails
       ? visibleOptionalProductDetails(product, printableSpecs)
       : brochureVisibleDetailEntries(preferredSpecs, { maxBlocks: AUTOMATIC_BROCHURE_DETAILS });
-  const blueGroups = blueReference && !excelSpecs && !preferredSpecs.some(([key, value]) => manuallyEditedDetail(product, key, value))
+  const blueGroups = blueReference && !selectedSpecs && !preferredSpecs.some(([key, value]) => manuallyEditedDetail(product, key, value))
     ? blueReferenceDetailGroups(product, preferredSpecs, {
         phone:
           sideDetails && isMobilePhone(product) && !isAppleProduct(product),
@@ -2058,7 +2074,7 @@ function StandardProductCard({
   ]);
   const detailRowOrder = (key: React.Key | null | undefined) => {
     const index = allSpecs.findIndex(([sourceKey, value]) =>
-      key === "__warranty"
+      key === warrantyKey
         ? isWarrantyDetail(sourceKey, value)
         : sourceKey === key,
     );
@@ -2095,11 +2111,11 @@ function StandardProductCard({
     warranty && !warrantyInStrip ? (
       <ProductDetailBlock
         product={product}
-        detailKey="__warranty"
+        detailKey={warrantyKey}
         className={`brochure-warranty-line ${nameAtTop ? "brochure-product-top-warranty" : ""}`}
         onChange={changeProduct}
         onEdit={
-          onEditDetails ? () => onEditDetails(product, "__warranty") : undefined
+          onEditDetails ? () => onEditDetails(product, selectedWarranty?.[0] || warrantyKey) : undefined
         }
         onRemove={
           changeProduct ? () => changeProduct("hideWarranty", true) : undefined
@@ -2713,7 +2729,7 @@ function StandardProductCard({
         <ProductNameDivider
           rowRef={priceRowRef}
           firstLine
-          compactCaption={!nameAtTop && !sideDetails && !manualDetails &&
+          compactCaption={!nameAtTop && !sideDetails && !resizedDetails &&
             !contentPlacement.details && !contentPlacement.price && !sourceFrame?.specs}
           alignName={
             (!isBlackFridayBrochure(campaign) || isBlackCollectionBrochure(campaign)) &&
@@ -2732,9 +2748,7 @@ function StandardProductCard({
           data-compact-details={compactDetails ? "true" : undefined}
           data-detail-frame-manual={
             contentPlacement.specs &&
-            (contentPlacement.specs.x ||
-              contentPlacement.specs.y ||
-              contentPlacement.specs.height ||
+            (contentPlacement.specs.height ||
               (contentPlacement.specs.width &&
                 contentPlacement.specs.width !== 100))
               ? "true"
@@ -2885,13 +2899,13 @@ function StandardProductCard({
             )),
             warranty && warrantyInStrip ? (
               <ProductDetailBlock
-                key="__warranty"
+                key={warrantyKey}
                 product={product}
-                detailKey="__warranty"
+                detailKey={warrantyKey}
                 onChange={changeProduct}
                 onEdit={
                   onEditDetails
-                    ? () => onEditDetails(product, "__warranty")
+                    ? () => onEditDetails(product, selectedWarranty?.[0] || warrantyKey)
                     : undefined
                 }
                 onRemove={

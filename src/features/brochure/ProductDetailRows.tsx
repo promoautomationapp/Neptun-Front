@@ -13,7 +13,7 @@ import { EditorIcon } from "./EditorIcon";
 import { t } from "./i18n";
 import { isIphoneIosDetail, visibleOptionalProductDetails } from "./optionalProductDetails";
 import { AUTOMATIC_BROCHURE_DETAILS, brochureDefaultDetailEntries } from "./detailRows";
-import { isWarrantyDetail } from "./warranty";
+import { isWarrantyDetail, warrantyDuration } from "./warranty";
 import { excelDetailCell } from "./excelDetailText";
 
 type Change = (
@@ -36,17 +36,20 @@ export function ProductDetailRows({
     ? savedDetailEntries(product) || []
     : entries.map(([key, text]) => [key, `${key}: ${text}`]);
   const rows: DetailEntry[] =
-    product.warranty &&
+    product.warranty && warrantyDuration(product.warranty) &&
     !sourceRows.some(([key, text]) => isWarrantyDetail(key, text))
-      ? [...sourceRows, ["__warranty", product.warranty]]
+      ? [...sourceRows, [sourceRows.some(([key]) => key === "__warranty") ? "__warranty-fact" : "__warranty", product.warranty]]
       : sourceRows;
+  const reusedWarrantyKey = rows.some(([key, text]) => key === "__warranty" && !isWarrantyDetail(key, text));
   const automaticRows = visibleOptionalProductDetails(product, brochureDefaultDetailEntries(
     product,
     rows.filter(([key, text]) => !isWarrantyDetail(key, text)),
   ));
-  const shownByDefault = new Set((excelDetails ? automaticRows : automaticRows.slice(0, AUTOMATIC_BROCHURE_DETAILS)).map(([key]) => key));
+  const shownByDefault = new Set((supplied ? automaticRows : automaticRows.slice(0, AUTOMATIC_BROCHURE_DETAILS)).map(([key]) => key));
   const isShown = (key: string, text: string) => {
-    if (isWarrantyDetail(key, text)) return product.hideWarranty !== true;
+    if (isWarrantyDetail(key, text)) return product.hideWarranty !== true &&
+      (reusedWarrantyKey || product.detailBlockPlacements?.__warranty?.hidden !== true) &&
+      product.detailBlockPlacements?.[key]?.hidden !== true;
     if (isIphoneIosDetail(product, key, text))
       return product.detailBlockPlacements?.[key]?.hidden === false;
     const hidden = product.detailBlockPlacements?.[key]?.hidden;
@@ -287,7 +290,7 @@ export function ProductDetailRows({
                           ...product.detailBlockPlacements?.[key],
                           hidden: !event.target.checked,
                         },
-                        ...(isWarrantyDetail(key, text)
+                        ...(isWarrantyDetail(key, text) && !reusedWarrantyKey
                           ? {
                               __warranty: {
                                 ...product.detailBlockPlacements?.__warranty,

@@ -5,6 +5,7 @@ export function detailBlockPlacement(value:Placement = {}) {
   return {
     x: number(value.x),
     y: number(value.y),
+    ...(value.hidden !== undefined ? { hidden: value.hidden } : {}),
     ...(value.width !== undefined ? { width: Math.max(5, Math.min(150, number(value.width, 100))) } : {}),
     ...(value.height !== undefined ? { height: Math.max(.5, Math.min(100, number(value.height, 5))) } : {}),
   };

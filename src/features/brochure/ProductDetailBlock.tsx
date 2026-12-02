@@ -227,12 +227,8 @@ export function ProductDetailBlock({
     const block = blockRef.current;
     if (!block) return;
     const page = block.closest(".brochure-page, .social-canvas");
-    const card =
-      block.closest(".brochure-product, .social-offer, .social-product") ||
-      page;
-    if (!page || !card || !block.parentElement) return;
+    if (!page || !block.parentElement) return;
     const pageRect = page.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
     const rect = block.getBoundingClientRect();
     const parent = block.parentElement.getBoundingClientRect();
     if (pageRect.width <= 0 || parent.width <= 0) return;
@@ -251,13 +247,13 @@ export function ProductDetailBlock({
       baseHeight: placement.height ?? (rect.height / pageRect.width) * 100,
       limits: {
         left:
-          placement.x + ((cardRect.left - rect.left) / pageRect.width) * 100,
+          placement.x + ((pageRect.left - rect.left) / pageRect.width) * 100,
         right:
-          placement.x + ((cardRect.right - rect.right) / pageRect.width) * 100,
-        top: placement.y + ((cardRect.top - rect.top) / pageRect.width) * 100,
+          placement.x + ((pageRect.right - rect.right) / pageRect.width) * 100,
+        top: placement.y + ((pageRect.top - rect.top) / pageRect.width) * 100,
         bottom:
           placement.y +
-          ((cardRect.bottom - rect.bottom) / pageRect.width) * 100,
+          ((pageRect.bottom - rect.bottom) / pageRect.width) * 100,
       },
     };
     moved.current = true;

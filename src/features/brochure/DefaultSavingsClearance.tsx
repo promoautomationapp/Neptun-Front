@@ -41,7 +41,11 @@ export function DefaultSavingsClearance({
       mutations?.disconnect();
       try {
         // A first drag materializes this correction into the requested coordinates.
-        if (badge.dataset.nameDividerManual === "true") return;
+        if (badge.dataset.nameDividerManual === "true" || badge.dataset.savingManual === "true") {
+          if (offset.x || offset.y) badge.style.translate = original;
+          offset = { x: 0, y: 0 };
+          return;
+        }
         const cardBox = card.getBoundingClientRect();
         const scale = cardBox.width / (card.offsetWidth || cardBox.width);
         if (!scale || !cardBox.width) return;
@@ -70,15 +74,14 @@ export function DefaultSavingsClearance({
           cardBox.width;
         const gap = (6 * pageWidth) / 1080;
         const originalTop = badgeBox.top - offset.y * scale;
-        const manual = badge.dataset.savingManual === "true";
         if (visible && !badge.querySelector(".savings-circle-artwork > image")) {
           const photoTop = cardBox.top + visible.y * cardBox.height / 100;
           const photoBottom = photoTop + visible.height * cardBox.height / 100;
           const minimum = Math.max(photoBox.top, photoTop) + gap;
           const maximum = priceTop - gap - badgeBox.height;
-          if (manual || maximum >= minimum) {
+          if (maximum >= minimum) {
             const centered = (photoTop + priceTop - badgeBox.height) / 2;
-            const top = manual ? originalTop : Math.max(minimum, Math.min(maximum, centered));
+            const top = Math.max(minimum, Math.min(maximum, centered));
             const photoRight = cardBox.left + (visible.x + visible.width) * cardBox.width / 100;
             const actualLeft = badgeBox.left - offset.x * scale;
             const right = Math.min(photoBox.right, cardBox.right);
@@ -93,7 +96,6 @@ export function DefaultSavingsClearance({
             return;
           }
         }
-        if (manual) return;
         const requestedBottom = badgeBox.bottom - offset.y * scale;
         const horizontalOverlap =
           badgeBox.right > priceBox.left && badgeBox.left < priceBox.right;

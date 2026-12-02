@@ -46,6 +46,7 @@ export function BlueReferenceDetailAlignment({
       if (disposed) return;
       mutations?.disconnect();
       try {
+        if (specs.dataset.nameDividerManual === "true" || badge.dataset.savingManual === "true") return;
         if (card.hasAttribute("data-short-product-caption")) {
           if (offset) {
             specs.style.translate = original;
