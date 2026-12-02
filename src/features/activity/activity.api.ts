@@ -33,6 +33,29 @@ export const activitySchema = z.object({
       requestId: z.string().nullable(),
       createdAt: z.string(),
       source: z.string(),
+      context: z
+        .object({
+          revision: z.number().optional(),
+          sections: z.array(z.string()).optional(),
+          products: z
+            .array(
+              z.object({
+                code: z.string(),
+                name: z.string(),
+                page: z.number().optional(),
+                changes: z.array(z.string()),
+              }),
+            )
+            .optional(),
+          artworkPages: z.array(z.string()).optional(),
+          bannerSavings: z
+            .array(z.object({ page: z.string(), name: z.string() }))
+            .optional(),
+          page: z.number().optional(),
+          pendingChanges: z.boolean().optional(),
+          occurredAt: z.iso.datetime().optional(),
+        })
+        .nullish(),
     }),
   ),
 });

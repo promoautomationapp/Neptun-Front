@@ -72,6 +72,29 @@ const messages: Record<string, string> = {
   Account: "Llogaria",
   Workspace: "Hapësira e punës",
   "Campaign saved": "U ruajt fushata",
+  "Brochure edits saved": "U ruajtën ndryshimet e broshurës",
+  "PDF download": "Shkarkimi i PDF-së",
+  "PNG download": "Shkarkimi i PNG-së",
+  "JPG download": "Shkarkimi i JPG-së",
+  "Print dialog opened": "U hap dialogu i printimit",
+  "Brochure changes": "Ndryshimet e broshurës",
+  "Export details": "Detajet e eksportit",
+  "All pages": "Të gjitha faqet",
+  "Local edits pending sync at export":
+    "Ndryshimet lokale prisnin sinkronizim gjatë eksportit",
+  Revision: "Versioni",
+  "Recorded on device": "Regjistruar në pajisje",
+  "Product details": "Detajet e produktit",
+  "Product images": "Imazhet e produktit",
+  "Product added": "U shtua produkti",
+  "Product removed": "U hoq produkti",
+  "Product changed": "U ndryshua produkti",
+  "Page artwork": "Grafika e faqes",
+  "Banner savings circle": "Rrethi i kursimit në banderolë",
+  "Savings circle": "Rrethi i kursimit",
+  Layout: "Renditja",
+  Pricing: "Çmimet",
+  Design: "Dizajni",
   "Campaign disabled": "U çaktivizua fushata",
   "Campaign enabled": "U aktivizua fushata",
   "Social post disabled": "U çaktivizua postimi",
@@ -125,6 +148,11 @@ const actionNames: Record<string, string> = {
   "notification.email-sent": "Mention email sent",
   "notification.email-failed": "Mention email failed",
   "campaign.save": "Campaign saved",
+  "campaign.edit": "Brochure edits saved",
+  "campaign.export.pdf": "PDF download",
+  "campaign.export.png": "PNG download",
+  "campaign.export.jpeg": "JPG download",
+  "campaign.export.print": "Print dialog opened",
   "campaign.delete": "Campaign disabled",
   "campaign.disable": "Campaign disabled",
   "campaign.restore": "Campaign enabled",
@@ -191,6 +219,25 @@ const targetNames: Record<string, string> = {
 };
 export const activityActionLabel = (value: string) =>
   text(actionNames[value] ?? "Workspace changed");
+const changeNames: Record<string, string> = {
+  details: "Product details",
+  images: "Product images",
+  added: "Product added",
+  removed: "Product removed",
+  product: "Product changed",
+  artwork: "Page artwork",
+  "banner-savings": "Banner savings circle",
+  savings: "Savings circle",
+  layout: "Layout",
+  pricing: "Pricing",
+  design: "Design",
+};
+const changeLabel = (change: string) => text(changeNames[change] ?? change);
+const artworkPageLabel = (key: string) =>
+  key.replace(
+    /^product-(\d+)$/,
+    (_, index) => `${text("Page")} ${Number(index) + 2}`,
+  );
 const today = () =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Belgrade",
@@ -451,6 +498,67 @@ export function ActivityPage({ user }: { user: Pick<User, "role"> }) {
                     </td>
                     <td>
                       {activityActionLabel(row.action)}
+                      {row.context && (
+                        <>
+                          <small>
+                            {row.context.sections
+                              ?.map(changeLabel)
+                              .join(" · ") ??
+                              (row.context.page
+                                ? `${text("Page")} ${row.context.page}`
+                                : text("All pages"))}
+                          </small>
+                          <details>
+                            <summary>
+                              {text(
+                                row.context.sections
+                                  ? "Brochure changes"
+                                  : "Export details",
+                              )}
+                            </summary>
+                            {row.context.revision && (
+                              <p>
+                                {text("Revision")} {row.context.revision}
+                              </p>
+                            )}
+                            {row.context.occurredAt && (
+                              <p>
+                                {text("Recorded on device")} ·{" "}
+                                {stamp(row.context.occurredAt)}
+                              </p>
+                            )}
+                            {row.context.pendingChanges && (
+                              <p>
+                                {text("Local edits pending sync at export")}
+                              </p>
+                            )}
+                            {row.context.artworkPages?.map((page) => (
+                              <p key={page}>
+                                {text("Page artwork")} ·{" "}
+                                {artworkPageLabel(page)}
+                              </p>
+                            ))}
+                            {row.context.bannerSavings?.map((banner, index) => (
+                              <p key={index}>
+                                {text("Banner savings circle")} ·{" "}
+                                {artworkPageLabel(banner.page)}
+                                {banner.name && ` · ${banner.name}`}
+                              </p>
+                            ))}
+                            {row.context.products?.map((product, index) => (
+                              <p key={index}>
+                                {product.name || product.code}
+                                {product.page
+                                  ? ` · ${text("Page")} ${product.page}`
+                                  : ""}
+                                <small>
+                                  {product.changes.map(changeLabel).join(" · ")}
+                                </small>
+                              </p>
+                            ))}
+                          </details>
+                        </>
+                      )}
                       {row.route && (
                         <details>
                           <summary>{text("Request details")}</summary>

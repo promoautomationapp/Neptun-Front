@@ -143,6 +143,7 @@ import {
   recordTextReview,
 } from "../brochure/AiReview";
 import { BrochureExport, exportCampaignImages, readyImages } from "../brochure/BrochureExport";
+import { brochureExportSnapshot, logBrochureExport } from "../brochure/brochureExportActivity";
 import { BackCoverPage } from "../brochure/BackCoverPage";
 import {
   MONTHLY_COVER_MESSAGE_ID,
@@ -2246,16 +2247,25 @@ export function BrochureEditor({
   onPageChange,
 }: BrochureEditorProps) {
   const [browserPrinting, setBrowserPrinting] = useState(false);
+  const printTracked = useRef(false);
   useEffect(() => {
-    const before = () => flushSync(() => setBrowserPrinting(true));
-    const after = () => setBrowserPrinting(false);
+    const before = () => {
+      if (!prepareForPrint && !printTracked.current)
+        logBrochureExport(brochureExportSnapshot(campaign, "print"));
+      printTracked.current = true;
+      flushSync(() => setBrowserPrinting(true));
+    };
+    const after = () => {
+      printTracked.current = false;
+      setBrowserPrinting(false);
+    };
     window.addEventListener("beforeprint", before);
     window.addEventListener("afterprint", after);
     return () => {
       window.removeEventListener("beforeprint", before);
       window.removeEventListener("afterprint", after);
     };
-  }, []);
+  }, [campaign, prepareForPrint]);
   const pages = useMemo(() => splitPages(campaign), [campaign]);
   const pageFormat = resolveBrochureFormat(campaign);
   const formatGeometry = brochureExportGeometry(pageFormat);
@@ -5114,6 +5124,11 @@ export default function App({
         }
       });
       document.title = `${campaign.name} · NEPTUN`;
+      logBrochureExport(brochureExportSnapshot(
+        latestCampaigns.current.find((item) => item.id === campaign.id) ?? campaign,
+        "print",
+        pendingPrint.pageIndex === undefined ? undefined : pendingPrint.pageIndex + 1,
+      ));
       window.print();
       document.title = previousTitle;
       setPendingPrint(null);

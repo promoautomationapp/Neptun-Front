@@ -80,6 +80,9 @@ subscribeCampaignSaveOwner(() => {
 export function hasAcknowledgedCampaign(id: string): boolean {
   return acknowledgedVersions.has(id);
 }
+export function acknowledgedCampaignVersion(id: string) {
+  return acknowledgedVersions.get(id);
+}
 export function hasPendingSaves() {
   return pendingSaves.size > 0;
 }

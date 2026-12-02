@@ -21,6 +21,7 @@ import {
 } from "./brochureFormat";
 import { coverProducts } from "./campaignPages";
 import { productPdfLinkCoverage, productPdfLinks } from "./pdfProductLinks";
+import { brochureExportSnapshot, logBrochureExport } from "./brochureExportActivity";
 
 function exportImageUrl(value: string): string;
 function exportImageUrl(value: undefined): undefined;
@@ -447,6 +448,7 @@ export function BrochureExport({
   const [pendingFile, setPendingFile] = useState<{
     blob: Blob;
     filename: string;
+    snapshot: ReturnType<typeof brochureExportSnapshot>;
   } | null>(null);
   const [unavailablePhotos, setUnavailablePhotos] = useState<string[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -479,6 +481,11 @@ export function BrochureExport({
 
   async function download() {
     if (busy) return;
+    const snapshot = brochureExportSnapshot(
+      campaign,
+      format === "jpg" ? "jpeg" : format === "png" ? "png" : "pdf",
+      scope === "one" ? pageIndex + 1 : undefined,
+    );
     setBusy(true);
     setError("");
     resetPreparedDownload();
@@ -620,12 +627,14 @@ export function BrochureExport({
       if (!file) throw new Error(t("Could not create the image file."));
       if ([...unavailable].some((item) => !knownMissing.includes(item))) {
         setUnavailablePhotos([...unavailable]);
-        setPendingFile(file);
+        setPendingFile({ ...file, snapshot });
         return;
       }
       saveBlob(file.blob, file.filename);
+      logBrochureExport(snapshot);
       onClose();
     } catch (cause) {
+      logBrochureExport(snapshot, "failed");
       setError(
         cause instanceof Error
           ? cause.message
@@ -800,6 +809,7 @@ export function BrochureExport({
             onClick={() => {
               if (pendingFile) {
                 saveBlob(pendingFile.blob, pendingFile.filename);
+                logBrochureExport(pendingFile.snapshot);
                 onClose();
               } else void download();
             }}
