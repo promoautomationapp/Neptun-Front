@@ -383,6 +383,7 @@ export function collapseImportedColorVariants(
       {
         code: product.code,
         name: product.name,
+        ...(product.url && { url: product.url }),
         color: parent.color || undefined,
       },
     ];
@@ -390,6 +391,7 @@ export function collapseImportedColorVariants(
       {
         code: candidate.product.code,
         name: candidate.product.name,
+        ...(candidate.product.url && { url: candidate.product.url }),
         color: candidate.color || undefined,
       },
     ];

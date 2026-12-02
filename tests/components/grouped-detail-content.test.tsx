@@ -71,8 +71,8 @@ it("renders compact grouped phone facts with storage above RAM and no redundant 
   expect(battery).toContain("Bateria:\nLi-Ion 5000mAh");
 });
 
-it("renders power as a value-only measurement and keeps unrelated imported facts intact", () => {
-  for (const value of ["Fuqia860W", "Fuqia: 860W", "Power 860W"]) {
+it("preserves full imported power and Bluetooth labels", () => {
+  for (const [value, expected] of [["Fuqia: 6W", "Fuqia 6W"], ["Power 860W", "Power 860W"]]) {
     expect(
       renderToStaticMarkup(
         <DetailContent
@@ -84,7 +84,7 @@ it("renders power as a value-only measurement and keeps unrelated imported facts
           reference="red"
         />,
       ),
-    ).toBe('<b class="detail-fitted-value detail-metric">860W</b>');
+    ).toContain(expected);
   }
   expect(
     renderToStaticMarkup(

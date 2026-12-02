@@ -4,6 +4,7 @@ import {
   savedDetailEntries,
   type DetailEntry,
 } from "./detailFacts";
+import { excelDetailCell } from "./excelDetailText";
 
 export const AUTOMATIC_BROCHURE_DETAILS = 5;
 
@@ -90,21 +91,23 @@ export interface DetailRowsChanges {
 function displayedRowsChanges(
   product: Partial<Product>,
   rows: readonly DetailEntry[],
+  editedIndex?: number,
 ): DetailRowsChanges {
   const saved = savedDetailEntries(product);
   const originalRows = new Map(
     saved?.map(([key], index) => [key, product.brochureDetails?.[index]]),
   );
-  const manual = Array.isArray(product.brochureDetails);
+  const supplied = Array.isArray(product.brochureDetails) || Boolean(excelDetailCell(product));
   const nextKeys: string[] = [];
   const brochureDetails = rows.map(([key, value], index) => {
     const original = originalRows.get(key);
     if (isStructuredDetailRow(original)) {
       nextKeys.push(original.key);
-      return { ...original, text: value };
+      return { ...original, text: value, ...(index === editedIndex && { manual: true }) };
     }
     nextKeys.push(String(index));
-    return manual ? value : `${key}: ${value}`;
+    if (index === editedIndex) return { key: String(index), text: value, manual: true };
+    return supplied ? value : `${key}: ${value}`;
   });
   const remap = <T>(edits: Record<string, T> | undefined): Record<string, T> =>
     Object.fromEntries([
@@ -175,13 +178,14 @@ export function editDisplayedDetail(
   index: number,
   text: string,
 ): DetailRowsChanges {
-  const manual = Array.isArray(product.brochureDetails);
+  const supplied = Array.isArray(product.brochureDetails) || Boolean(excelDetailCell(product));
   const values: DetailEntry[] = rows.map(([key, value], position) => [
     key,
-    position === index ? text : manual ? value : `${key}: ${value}`,
+    position === index ? text : supplied ? value : `${key}: ${value}`,
   ]);
   return displayedRowsChanges(
     { ...product, brochureDetails: product.brochureDetails || [] },
     values,
+    index,
   );
 }

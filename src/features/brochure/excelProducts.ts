@@ -1,6 +1,7 @@
 import type { Product } from "../../domain/models";
 import type { ImportRow } from "./importRowGroups";
-import { groupImportedPhoneDetails } from "./mobileDetails";
+import { excelDetailCell, excelDetailsColumn, splitExcelDetails } from "./excelDetailText";
+export { splitExcelDetails } from "./excelDetailText";
 import {
   createBundleOffer,
   importCode,
@@ -60,9 +61,7 @@ export function inferExcelProductColumns(headers: readonly unknown[]) {
     nameCol: find(
       /^(?:description|product name|item name|name|emri|emri i produktit|pershkrimi|artikull)$/,
     ),
-    detailsCol: find(
-      /technical specifications|specifications|specifika|detaj|details/,
-    ),
+    detailsCol: excelDetailsColumn(headers),
     brandCol: find(/^(?:brand|brands|brendi|marka)$/),
     categoryCol: find(
       /^(?:category|category path|main cat|kategoria|kategori)$/,
@@ -77,19 +76,6 @@ function cell(row: ImportRow, column: number | undefined) {
   return column !== undefined && column >= 0
     ? String(row[column] ?? "").trim()
     : "";
-}
-
-export function splitExcelDetails(value: unknown) {
-  const source = String(value ?? "");
-  const separated =
-    !/[\r\n]/.test(source) && source.split(",").length >= 4
-      ? source.replace(/,\s*/g, "\n")
-      : source;
-  return separated
-    .replace(/<\s*br\s*\/?\s*>/gi, "\n")
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^\s*(?:[•*\-–]+|\d+[.)])\s*/, "").trim())
-    .filter(Boolean);
 }
 
 /** Keeps the worksheet's facts without inferring or inventing specifications. */
@@ -150,20 +136,26 @@ export function excelRowProduct(
     ...(Object.keys(facts).length
       ? { specs: { ...catalogProduct?.specs, ...facts } }
       : {}),
-    excelSource: { row: rowNumber, cells },
+    excelSource: {
+      row: rowNumber,
+      cells,
+      ...(details.length && columns.detailsCol !== undefined && {
+        detailsHeader: String(headings[columns.detailsCol] ?? "").trim() || `Column ${columns.detailsCol + 1}`,
+      }),
+    },
     ...(!catalogProduct
       ? { catalogMissing: true, missingCatalogCodes: [code] }
       : {}),
   };
-  if (details.length)
-    product.brochureDetails = groupImportedPhoneDetails(product, details);
+  const sourceDetails = details.length ? details : splitExcelDetails(excelDetailCell(product));
+  if (sourceDetails.length) product.brochureDetails = sourceDetails;
   if (image && /^https:\/\//i.test(image) && image !== catalogProduct?.image)
     Object.assign(
       product,
       discardPreparedProductPhoto({ ...product, aiOriginalImage: "", image }),
     );
   applyBlackFridaySourceImage(product, image, {
-    hasDetails: details.length > 0,
+    hasDetails: sourceDetails.length > 0,
     hasWarranty: Boolean(warranty),
   });
   return product;

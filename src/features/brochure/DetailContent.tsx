@@ -8,6 +8,7 @@ import { phoneMemoryAmounts } from "./mobileDetails";
 import { detailEnergyClasses } from "./conditionerDetails";
 import { detailCountLabel, normalizedDetail } from "./detailFacts";
 import { albanianBrochureText } from "./brochureCopy";
+import { excelDetailCell } from "./excelDetailText";
 import {
   isIphoneIosDetail,
   iphoneIosDetailText,
@@ -26,6 +27,7 @@ export interface DetailContentProps {
   label: string;
   value: unknown;
   imported?: boolean;
+  manual?: boolean;
   layout?: "strip" | "left";
   reference?: DetailReference;
 }
@@ -126,9 +128,12 @@ export function DetailContent({
   label: sourceLabel,
   value,
   imported = false,
+  manual = false,
   layout,
   reference,
 }: DetailContentProps) {
+  if (manual)
+    return <FittedDetailValue text={<>{String(value)}</>} className="detail-manual-text" fitKey={`${reference}:${layout}`} />;
   const label = albanianBrochureText(sourceLabel);
   if (isIphoneIosDetail(product, label, String(value)))
     return (
@@ -140,14 +145,15 @@ export function DetailContent({
   const source = albanianBrochureText(String(value));
   // Power is a value-only box in the supplied strip reference. Recognize only
   // that explicit label/unit pair; unrelated imported wording stays intact.
-  const text = source.replace(
+  const excel = imported && Boolean(excelDetailCell(product));
+  const text = imported ? source : source.replace(
     /^(?:Fuqia|Power)\s*:?\s*(?=\d+(?:[.,]\d+)?\s*W\b)/i,
     "",
   );
   const phone = isMobilePhone(product) && !isAppleProduct(product);
   const cameraText = (camera: string) =>
     `${/^(?:Front|Selfie)\b/i.test(camera) ? "" : "Kamera: "}${camera.replace(/[,;]?\s*\bFront\s*:?\s*/i, "\nFront: ").trim()}`;
-  if (layout === "strip" && imported && phone) {
+  if (layout === "strip" && imported && !excel && phone) {
     const suppliedMemory = text.match(
       /^(Memor(?:j[aeëe]*|i[aeëe]*)|Memory|Storage|RAM)(?:\s*:\s*|\s+)([\s\S]+)$/i,
     );
@@ -206,7 +212,7 @@ export function DetailContent({
         />
       );
   }
-  if (isAirConditioner(product)) {
+  if (!excel && isAirConditioner(product)) {
     const temperatureText = text.replace(
       /^(?:Temperatura|Niveli\s+operativ|Operating\s+(?:temperature|range))\s*:\s*/i,
       "",

@@ -21,7 +21,7 @@ export interface DetailTypography {
 
 // Keep headings on counts whose meaning cannot be inferred from their units.
 export function detailTypography(text: unknown, { label, imported = false }: DetailTypographyOptions = {}): DetailTypography {
-  const source = String(text);
+  const source = imported ? String(text).replace(/^\s*[*•]+[\t ]*/, "") : String(text);
   const colonPair = imported && source.match(/^([^:\r\n]+):([\t \r\n]*)([\s\S]+)$/);
   const colonValue = colonPair && /\p{L}/u.test(colonPair[1]!) && !/^\s*https?\s*$/i.test(colonPair[1]!)
     ? colonPair[3]!.trim() : "";

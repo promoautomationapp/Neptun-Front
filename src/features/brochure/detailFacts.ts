@@ -1,4 +1,5 @@
 import type { Product } from "../../domain/models";
+import { automaticExcelDetailLines, excelDetailCell, legacyExcelDetailLines, splitExcelDetails } from "./excelDetailText";
 
 export type DetailEntry = [string, string];
 
@@ -11,6 +12,7 @@ export interface CatalogDetailFact {
 export interface StructuredDetailRow {
   key: string;
   text: string;
+  manual?: boolean;
 }
 
 export function isStructuredDetailRow(
@@ -27,7 +29,7 @@ export function isStructuredDetailRow(
   );
 }
 
-export interface SavedDetailSource {
+export interface SavedDetailSource extends Omit<Partial<Product>, "brochureDetails"> {
   brochureDetails?: readonly unknown[];
   autoSpecsDisabled?: boolean;
   specs?: Record<string, string>;
@@ -113,8 +115,7 @@ export function catalogDetailFacts(
         !/detail|spec|karakter|pershkr|përshkr|description|feature/i.test(key)
       )
         return [{ key: detailPlainText(key), value: detailPlainText(value) }];
-      return detailPlainText(value)
-        .split(/\n+/)
+      return splitExcelDetails(detailPlainText(value))
         .map((line) => {
           const text = line.replace(/^\s*[*•·]\s*/, "").trim();
           const colon = text.indexOf(":");
@@ -155,6 +156,8 @@ export function isDeniedDetail(value: unknown): boolean {
 export function savedDetailEntries(
   product: SavedDetailSource,
 ): DetailEntry[] | undefined {
+  const excel = automaticExcelDetailLines(product);
+  if (excel) return excel.map((text, index) => [String(index), text]);
   if (Array.isArray(product.brochureDetails))
     return product.brochureDetails.map((line: unknown, index): DetailEntry => {
       if (line && typeof line === "object" && !Array.isArray(line)) {
@@ -171,4 +174,17 @@ export function savedDetailEntries(
     });
   if (product.autoSpecsDisabled) return Object.entries(product.specs || {});
   return undefined;
+}
+
+/** Old editor rows carried no manual flag. Compare to the retained worksheet
+ * to preserve edits while continuing to format untouched imported labels. */
+export function manuallyEditedDetail(product: Partial<Product>, key: string, text: string) {
+  const row = product.brochureDetails?.find((entry, index) =>
+    (isStructuredDetailRow(entry) ? entry.key : String(index)) === key,
+  );
+  if (isStructuredDetailRow(row) && row.manual !== undefined) return row.manual;
+  if (row === undefined) return false;
+  const original = excelDetailCell(product);
+  if (!original) return isStructuredDetailRow(row) && product.autoSpecsDisabled === true;
+  return ![...splitExcelDetails(original), ...legacyExcelDetailLines(original)].includes(text);
 }

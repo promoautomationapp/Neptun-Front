@@ -193,8 +193,7 @@ export function ProductDetailBlock({
   }
 
   function saveText() {
-    const value = draftText.trim();
-    if (value) onSaveText?.(value);
+    if (draftText.trim()) onSaveText?.(draftText);
     setEditing(false);
   }
   function toggleFill(event: React.MouseEvent<HTMLSpanElement>) {

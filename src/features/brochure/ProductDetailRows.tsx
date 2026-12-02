@@ -3,6 +3,8 @@ import { useRef, useState, type PointerEvent } from "react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import {
   catalogDetailFacts,
+  isStructuredDetailRow,
+  manuallyEditedDetail,
   normalizedDetail,
   savedDetailEntries,
   type DetailEntry,
@@ -12,6 +14,7 @@ import { t } from "./i18n";
 import { isIphoneIosDetail, visibleOptionalProductDetails } from "./optionalProductDetails";
 import { AUTOMATIC_BROCHURE_DETAILS, brochureDefaultDetailEntries } from "./detailRows";
 import { isWarrantyDetail } from "./warranty";
+import { excelDetailCell } from "./excelDetailText";
 
 type Change = (
   field: keyof Product | Partial<Product>,
@@ -27,7 +30,8 @@ export function ProductDetailRows({
   entries: DetailEntry[];
   onChange: Change;
 }) {
-  const supplied = Array.isArray(product.brochureDetails);
+  const excelDetails = Boolean(excelDetailCell(product));
+  const supplied = Array.isArray(product.brochureDetails) || (excelDetails && !product.autoSpecsDisabled);
   const sourceRows: DetailEntry[] = supplied
     ? savedDetailEntries(product) || []
     : entries.map(([key, text]) => [key, `${key}: ${text}`]);
@@ -39,15 +43,14 @@ export function ProductDetailRows({
   const automaticRows = visibleOptionalProductDetails(product, brochureDefaultDetailEntries(
     product,
     rows.filter(([key, text]) => !isWarrantyDetail(key, text)),
-  )).slice(0, AUTOMATIC_BROCHURE_DETAILS);
-  const shownByDefault = new Set(automaticRows.map(([key]) => key));
+  ));
+  const shownByDefault = new Set((excelDetails ? automaticRows : automaticRows.slice(0, AUTOMATIC_BROCHURE_DETAILS)).map(([key]) => key));
   const isShown = (key: string, text: string) => {
     if (isWarrantyDetail(key, text)) return product.hideWarranty !== true;
     if (isIphoneIosDetail(product, key, text))
       return product.detailBlockPlacements?.[key]?.hidden === false;
-    return product.autoSpecsDisabled
-      ? product.detailBlockPlacements?.[key]?.hidden !== true
-      : shownByDefault.has(key);
+    const hidden = product.detailBlockPlacements?.[key]?.hidden;
+    return hidden !== undefined ? !hidden : product.autoSpecsDisabled || shownByDefault.has(key);
   };
   const [editing, setEditing] = useState<string | null>(null);
   const [editingSource, setEditingSource] = useState<{
@@ -67,8 +70,12 @@ export function ProductDetailRows({
   } | null>(null);
   const nativeDrag = useRef<string | null>(null);
   const dragType = "application/x-brochure-detail-row";
-  const serialize = (next: DetailEntry[]) =>
-    next.map(([key, text]) => ({ key, text }));
+  const serialize = (next: DetailEntry[], editedKey?: string) =>
+    next.map(([key, text]) => {
+      if (key === editedKey) return { key, text, manual: true };
+      const saved = product.brochureDetails?.find((row) => isStructuredDetailRow(row) && row.key === key);
+      return isStructuredDetailRow(saved) ? { ...saved, text } : { key, text, manual: manuallyEditedDetail(product, key, text) };
+    });
   const rememberedVisibility = () => ({
     ...product.detailBlockPlacements,
     ...(!product.autoSpecsDisabled && Object.fromEntries(
@@ -77,10 +84,10 @@ export function ProductDetailRows({
         : [[key, { ...product.detailBlockPlacements?.[key], hidden: true }]]),
     )),
   });
-  const save = (next: DetailEntry[], changes: Partial<Product> = {}) => {
+  const save = (next: DetailEntry[], changes: Partial<Product> = {}, editedKey?: string) => {
     const warranty = next.find(([key, text]) => isWarrantyDetail(key, text));
     onChange({
-      brochureDetails: serialize(next),
+      brochureDetails: serialize(next, editedKey),
       autoSpecsDisabled: true,
       ...(!product.autoSpecsDisabled && { detailBlockPlacements: rememberedVisibility() }),
       ...(warranty ? { warranty: warranty[1] } : {}),
@@ -128,7 +135,7 @@ export function ProductDetailRows({
       onChange({
         brochureSourceDetailEdits: {
           ...product.brochureSourceDetailEdits,
-          [draft.id]: draft.text.trim(),
+          [draft.id]: draft.text,
         },
       });
   };
@@ -348,7 +355,7 @@ export function ProductDetailRows({
                     onChange={(event) => {
                       const next = [...rows];
                       next[index] = [key, event.target.value];
-                      save(next);
+                      save(next, {}, key);
                     }}
                   />
                 </label>
@@ -429,7 +436,7 @@ export function ProductDetailRows({
                       : selectingSource.current?.id === id
                         ? selectingSource.current
                         : null;
-                  const selectedText = draft?.text.trim() || text;
+                  const selectedText = draft?.text.trim() ? draft.text : text;
                   const sourceKey = `source-${index}-${crypto.randomUUID()}`;
                   save(
                     [...rows, [sourceKey, selectedText]],
@@ -441,6 +448,7 @@ export function ProductDetailRows({
                           },
                         }
                       : {},
+                    draft || product.brochureSourceDetailEdits?.[id] !== undefined ? sourceKey : undefined,
                   );
                   sourceDraft.current = null;
                   selectingSource.current = null;
@@ -491,7 +499,7 @@ export function ProductDetailRows({
         className="cs-button secondary"
         onClick={() => {
           const key = `detail-${crypto.randomUUID()}`;
-          save([...rows, [key, ""]]);
+          save([...rows, [key, ""]], {}, key);
           setEditing(key);
         }}
       >

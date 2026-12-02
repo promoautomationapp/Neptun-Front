@@ -12,7 +12,7 @@ import {
   sharedSetPrice,
 } from "./importRowGroups";
 import type { ImportRow, ImportRowGroup } from "./importRowGroups";
-import { groupImportedPhoneDetails } from "./mobileDetails";
+import { excelDetailsColumn } from "./excelDetailText";
 import {
   excelRowProduct,
   inferExcelProductColumns,
@@ -109,13 +109,7 @@ export function inferBrochureColumns(
     const candidate = candidates[0];
     if (candidate && candidate.score >= 4) positionCol = candidate.index;
   }
-  const detailsCol = find(
-    (value: string) =>
-      /technical specifications for the leaflet|technical specifications|product details|specifications|specifika|detaj|^details$/.test(
-        value,
-      ),
-    (index) => index !== positionCol,
-  );
+  const detailsCol = excelDetailsColumn(headers, (index) => index !== positionCol && !blocked.has(index));
   const nameCol = find((value: string) =>
     /^(description|product name|item name|name|emri|emri i produktit|pershkrimi|artikull)$/.test(
       value,
@@ -371,12 +365,7 @@ export function analyzeBrochureRows(
         const product: Product = {
           ...importedProduct,
           ...(details.length
-            ? {
-                brochureDetails: groupImportedPhoneDetails(
-                  importedProduct,
-                  details,
-                ),
-              }
+            ? { brochureDetails: details }
             : {}),
         };
         return {
@@ -445,18 +434,9 @@ export function analyzeBrochureRows(
         });
       const details = [
         ...new Set(
-          resolved.resolvedRows.flatMap(({ source, product, bundle }) => {
-            const imported =
-              columns.detailsCol >= 0
-                ? splitImportedDetails(source.row[columns.detailsCol])
-                : [];
-            const importedProduct = members.find(
-              (member) => importCode(member.code) === importCode(product.code),
-            );
-            return !bundle && imported.length
-              ? groupImportedPhoneDetails(importedProduct || product, imported)
-              : imported;
-          }),
+          resolved.resolvedRows.flatMap(({ source }) =>
+            columns.detailsCol >= 0 ? splitImportedDetails(source.row[columns.detailsCol]) : [],
+          ),
         ),
       ];
       entries.push({
@@ -581,9 +561,6 @@ export function analyzeBrochureRows(
       columns.detailsCol >= 0
         ? splitImportedDetails(row?.[columns.detailsCol])
         : [];
-    const details = importedDetails.length
-      ? groupImportedPhoneDetails(importedProduct, importedDetails)
-      : [];
     const color = resolved.bundle
       ? null
       : productImportColor(importedProduct, row?.[columns.colorCol]) ||
@@ -602,7 +579,7 @@ export function analyzeBrochureRows(
         ...(position
           ? { brochurePage: position.page, brochureOrder: position.order, brochureBanner: position.banner }
           : {}),
-        ...(details.length ? { brochureDetails: details } : {}),
+        ...(importedDetails.length ? { brochureDetails: importedDetails } : {}),
       },
     });
   };

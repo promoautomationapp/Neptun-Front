@@ -13,6 +13,14 @@ export interface PdfProductLink {
 /** Use saved product destinations only, never a guessed URL or an executable URI. */
 export const neptunProductPdfUrl = neptunProductUrl;
 
+function variantPdfUrl(product: Product, code: string) {
+  const url = product.brochureVariants?.find((variant) => String(variant.code) === code)?.url;
+  return typeof url === "string" ? neptunProductPdfUrl(url) : null;
+}
+
+const defaultPdfUrl = (product: Product) =>
+  neptunProductPdfUrl(product.url) || variantPdfUrl(product, String(product.code));
+
 /** Count visible product destinations, treating a real shared offer per member. */
 export function productPdfLinkCoverage(products: readonly Product[]) {
   const destinations = products.flatMap((product) =>
@@ -20,7 +28,7 @@ export function productPdfLinkCoverage(products: readonly Product[]) {
   );
   return {
     total: destinations.length,
-    linked: destinations.filter((product) => neptunProductUrl(product.url))
+    linked: destinations.filter((product) => defaultPdfUrl(product))
       .length,
   };
 }
@@ -104,8 +112,7 @@ export function productPdfLinks(
     products.map((product) => [String(product.code), product]),
   );
   const links: PdfProductLink[] = [];
-  const add = (node: Element, product?: Product) => {
-    const url = neptunProductPdfUrl(product?.url);
+  const add = (node: Element, url?: string | null) => {
     if (!url) return;
     const rect = visibleRect(node, page);
     if (!rect) return;
@@ -121,7 +128,8 @@ export function productPdfLinks(
     const product = byCode.get(card.getAttribute("data-product-code") || "");
     // A shared bundle price must not open the first member by accident.
     if (!product || isBundleOffer(product)) continue;
-    add(card, product);
+    const defaultUrl = defaultPdfUrl(product);
+    add(card, defaultUrl);
     const cardBox = card.getBoundingClientRect();
     for (const artwork of card.querySelectorAll(
       ".brochure-product-image, .product-artwork-item",
@@ -133,8 +141,10 @@ export function productPdfLinks(
         box.right > cardBox.right ||
         box.bottom > cardBox.bottom
       )
-        add(artwork, product);
+        add(artwork, defaultUrl);
     }
+    for (const swatch of card.querySelectorAll("[data-variant-code]"))
+      add(swatch, variantPdfUrl(product, swatch.getAttribute("data-variant-code") || ""));
   }
   for (const member of page.querySelectorAll(
     "[data-bundle-member-code], [data-bundle-artwork-code]",
@@ -150,7 +160,7 @@ export function productPdfLinks(
       bundle && isBundleOffer(bundle)
         ? bundle.bundleProducts?.find((item) => String(item.code) === code)
         : undefined;
-    add(member, product);
+    if (product) add(member, defaultPdfUrl(product));
   }
   return links;
 }

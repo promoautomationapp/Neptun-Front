@@ -4,6 +4,7 @@ import {
   catalogDetailFacts,
   detailCountLabel,
   detailPlainText,
+  manuallyEditedDetail,
   normalizedDetail,
   savedDetailEntries,
 } from "./detailFacts";
@@ -12,12 +13,14 @@ import { albanianBrochureText, brochureProductName } from "./brochureCopy";
 
 // Each member keeps its own copy, even though all members share one offer price.
 export function defaultBundleMemberText(member: Product): string {
-  const facts = Array.isArray(member.brochureDetails)
+  const savedDetails = savedDetailEntries(member);
+  const facts = savedDetails
     ? visibleOptionalProductDetails(
         member,
-        savedDetailEntries(member) || [],
+        savedDetails,
       ).flatMap(([key, value]) => {
         if (!/[\p{L}\p{N}]/u.test(detailPlainText(value))) return [];
+        if (manuallyEditedDetail(member, key, value)) return [value];
         const bare = isScalarDetail(value);
         const label = bare ? detailCountLabel(member, key, value) : key;
         if (bare && !label) return [];

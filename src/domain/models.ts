@@ -417,12 +417,13 @@ export interface Product {
   excelSource?: {
     row: number;
     cells: Record<string, string>;
+    detailsHeader?: string;
     placeholderName?: string;
   };
   imageSearch?: ProductImageSearch;
   bundleCodes?: string[];
   bundleProducts?: Product[];
-  brochureDetails?: Array<string | { key: string; text: string }>;
+  brochureDetails?: Array<string | { key: string; text: string; manual?: boolean }>;
   brochureDetailOrderManual?: boolean;
   /** Campaign-only wording overrides; original Excel/catalog facts stay intact. */
   brochureSourceDetailEdits?: Record<string, string>;

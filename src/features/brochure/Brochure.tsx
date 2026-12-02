@@ -178,7 +178,8 @@ import { isBundleOffer } from "./productBundles";
 import { LargeBundleOffer } from "./LargeBundleOffer";
 import { isLargeBundleOffer } from "./largeBundleLayout";
 import { bundleMemberText } from "./bundleMemberCopy";
-import { detailCountLabel, detailPlainText, savedDetailEntries } from "./detailFacts";
+import { detailCountLabel, detailPlainText, manuallyEditedDetail, savedDetailEntries } from "./detailFacts";
+import { excelDetailCell } from "./excelDetailText";
 import { isScalarDetail } from "./detailTypography";
 import { hasApplePhotos } from "./productTypes";
 import { DetailContent, FittedDetailValue } from "./DetailContent";
@@ -1612,7 +1613,8 @@ function StandardProductCard({
   const colors = productColors(product);
   const blueReference = usesBlueReferencePrice(product, campaign);
   const conditioner = isAirConditioner(product);
-  const importedSpecs = Array.isArray(product.brochureDetails);
+  const excelSpecs = Boolean(excelDetailCell(product));
+  const importedSpecs = Array.isArray(product.brochureDetails) || (excelSpecs && !product.autoSpecsDisabled);
   const sourceSpecs = importedSpecs
     ? savedDetailEntries(product) || []
     : (isMobilePhone(product) && !isAppleProduct(product)
@@ -1675,8 +1677,8 @@ function StandardProductCard({
   const warrantyInStrip = referenceStrip && !blueReference;
   const printableSpecs = allSpecs.filter(
     ([key, value]) => /[\p{L}\p{N}]/u.test(detailPlainText(value || key)) && !isWarrantyDetail(key, value) &&
-      (product.autoSpecsDisabled || !/^\d[\d.,\s]*\s*€$/u.test(detailPlainText(value))) &&
-      (blackFriday || manualDetails || product.autoSpecsDisabled ||
+      (excelSpecs || product.autoSpecsDisabled || manuallyEditedDetail(product, key, value) || !/^\d[\d.,\s]*\s*€$/u.test(detailPlainText(value))) &&
+      (excelSpecs || blackFriday || manualDetails || product.autoSpecsDisabled || manuallyEditedDetail(product, key, value) ||
         !isScalarDetail(value) || Boolean(detailCountLabel(product, key, value))),
   );
   const preferredSpecs = visibleOptionalProductDetails(
@@ -1684,10 +1686,10 @@ function StandardProductCard({
     importedSpecs ? printableSpecs : brochureDefaultDetailEntries(product, printableSpecs),
   );
   const legacySpecs =
-    product.autoSpecsDisabled || manualDetails
+    excelSpecs || product.autoSpecsDisabled || manualDetails
       ? visibleOptionalProductDetails(product, printableSpecs)
       : brochureVisibleDetailEntries(preferredSpecs, { maxBlocks: AUTOMATIC_BROCHURE_DETAILS });
-  const blueGroups = blueReference
+  const blueGroups = blueReference && !excelSpecs && !preferredSpecs.some(([key, value]) => manuallyEditedDetail(product, key, value))
     ? blueReferenceDetailGroups(product, preferredSpecs, {
         phone:
           sideDetails && isMobilePhone(product) && !isAppleProduct(product),
@@ -2075,6 +2077,7 @@ function StandardProductCard({
           key={color.name}
           className="brochure-color-dot"
           title={color.name}
+          data-variant-code={product.brochureVariants?.find((variant) => variant.color?.name === color.name)?.code}
           {...rotate(`color:${color.name}`, color.name, { backgroundColor: color.hex })}
         />
       ))}
@@ -2832,7 +2835,7 @@ function StandardProductCard({
                     : undefined
                 }
               >
-                {blackFridayDetail(sourceFrame, index) ? (
+                {blackFridayDetail(sourceFrame, index) && !excelSpecs && !manuallyEditedDetail(product, key, value) ? (
                   <BlackFridayDetailContent
                     detail={blackFridayDetail(sourceFrame, index)!}
                     text={String(value)}
@@ -2852,6 +2855,7 @@ function StandardProductCard({
                     label={key}
                     value={blueGroups?.[index]?.entries[0]?.[1] ?? value}
                     imported={importedSpecs}
+                    manual={manuallyEditedDetail(product, key, value)}
                     layout={sideDetails ? "left" : "strip"}
                     reference={
                       blueReference ? "blue" : redReference ? "red" : "legacy"

@@ -311,7 +311,7 @@ describe("Set brochure placement and details", () => {
     expect(result.matchedRows).toBe(2);
   });
 
-  it("groups newly supplied non-Apple phone facts after catalog resolution, including each Set member", () => {
+  it("keeps every supplied phone fact in Excel order for standalone and Set offers", () => {
     const phone: Product = {
       code: "P400",
       name: "SAMSUNG GALAXY A35",
@@ -321,13 +321,7 @@ describe("Set brochure placement and details", () => {
     };
     const facts =
       "RAM: 8GB\nFront: 13MP\nMemorje: 256GB\nKamera: 50MP\nBateria: 5000 mAh\nAndroid 15\n5G";
-    const grouped = [
-      "Android\n15",
-      "KAMERA: 50MP\nFront: 13MP",
-      "256GB\n8GB",
-      "Bateria:\n5000 mAh",
-      "5G",
-    ];
+    const grouped = facts.split("\n");
     const standalone = analyzeBrochureRows(
       [["P400", "", 299, "", "2.1", facts]],
       columns,
