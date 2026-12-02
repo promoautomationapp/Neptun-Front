@@ -106,6 +106,13 @@
   min-width: 0;
   min-height: 0;
 }
+.brochure-product-banner[data-layout="image-left"] .brochure-banner-photo-frame {
+  margin-inline-start: 7cqw;
+}
+.brochure-product-banner[data-layout="image-left"]
+  > .page-banner-image > [data-overlay-type="gradient"] {
+  inset-inline-start: 68%;
+}
 .brochure-banner-photo-frame {
   grid-area: 1 / 1;
   position: relative;

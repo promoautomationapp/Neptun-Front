@@ -191,6 +191,15 @@
   overflow-wrap: normal !important;
   word-break: normal;
 }
+.brochure-page .brochure-product > .brochure-specs > .product-detail-block {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.brochure-page .brochure-product > .brochure-specs
+  > .product-detail-block > .detail-fitted-value.detail-manual-text {
+  white-space: pre-wrap;
+}
 .product-detail-block > :is(.detail-fitted-value, small) {
   max-width: var(--detail-safe-width, 100%) !important;
 }

@@ -25,6 +25,7 @@ export function BannerImage({ artwork }: { artwork: Artwork }) {
       {artwork.bannerOverlay && (
         <span
           className="page-banner-image-overlay"
+          data-overlay-type={artwork.bannerOverlay.type}
           style={bannerImageOverlayStyle(artwork.bannerOverlay)}
           aria-hidden="true"
         >
