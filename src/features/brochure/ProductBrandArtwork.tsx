@@ -1,6 +1,6 @@
 import React from "react";
 import { ProductDetailBlock } from "./ProductDetailBlock";
-import { brandLogoFor } from "./brandLogos";
+import { brandLogoFor, brochureBrandLogoSource, isMieleBrandLogo } from "./brandLogos";
 import { readImage } from "./utils";
 import { t } from "./i18n";
 import { useImagePicker } from "./ImagePickerProvider";
@@ -17,7 +17,9 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
   const upload = React.useRef<HTMLInputElement>(null);
   const chooseImage = useImagePicker();
   const [error, setError] = React.useState("");
-  const source = product.brandLogo || brandLogoFor(campaign, product.brand);
+  const providedLogo = product.brandLogo || brandLogoFor(campaign, product.brand);
+  const [unavailable, setUnavailable] = React.useState("");
+  const source = unavailable === providedLogo ? "" : brochureBrandLogoSource(providedLogo);
   const defaultLogoSize = !product.detailBlockPlacements?.__brand;
   const brand = product.brand?.trim().toUpperCase();
   // Apple uses a separate page/offer Authorised Reseller mark. A saved source logo
@@ -81,6 +83,10 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
       <strong
         className="brochure-brand-mark"
         data-logo-image={source ? "true" : undefined}
+        data-logo-original-colors={isMieleBrandLogo(source) ? "true" : undefined}
+        data-samsung-default-size={
+          defaultLogoSize && brand === "SAMSUNG" ? "true" : undefined
+        }
         data-fuego-default-size={
           defaultLogoSize && brand === "FUEGO" ? "true" : undefined
         }
@@ -88,15 +94,14 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
           defaultLogoSize && brand === "SONY" ? "true" : undefined
         }
       >
-        {source ? (
+        {source && (
           <img
             src={source}
             alt={product.brand || "NEPTUN"}
             loading="eager"
             draggable={false}
+            onError={() => setUnavailable(providedLogo)}
           />
-        ) : (
-          product.brand || "NEPTUN"
         )}
       </strong>
       {onChange && (

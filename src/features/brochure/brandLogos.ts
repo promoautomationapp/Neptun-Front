@@ -1,6 +1,13 @@
 import type { Campaign } from "../../domain/models";
 import { request, resolveAsset } from "../../api/client";
 import { z } from "zod";
+import dreameLogo from "./brand-logos/dreame.svg?inline";
+import dysonLogo from "./brand-logos/dyson.svg?inline";
+import electroluxLogo from "./brand-logos/electrolux.svg?inline";
+import lgLogo from "./brand-logos/lg.svg?inline";
+import mieleLogo from "./brand-logos/miele.svg?inline";
+import remingtonLogo from "./brand-logos/remington.svg?inline";
+
 const brochureBrandLogos: Readonly<Record<string, string>> = {
   GARMIN: "/brochure-presets/drilonin/brands/garmin.png",
   HUAWEI: "/brochure-presets/drilonin/brands/huawei.png",
@@ -12,7 +19,13 @@ const brochureBrandLogos: Readonly<Record<string, string>> = {
 export const BUILTIN_BRAND_LOGOS: Readonly<Record<string, string>> =
   Object.fromEntries(
     Object.entries({
-      LG: "/api/assets/legacy/assets/brand-logos/lg.svg",
+      LG: lgLogo,
+      DREAME: dreameLogo,
+      DYSON: dysonLogo,
+      ELECTROLUX: electroluxLogo,
+      MIELE: mieleLogo,
+      REMINGTON: remingtonLogo,
+      ROWENTA: "/brochure-presets/black-friday/images/p11-im6.webp",
       BEKO: "/api/assets/legacy/assets/brand-prepared/beko.png",
       FUEGO: "/api/assets/legacy/assets/brand-prepared/fuego.png",
       SAMSUNG: "/api/assets/legacy/assets/brand-prepared/samsung.png",
@@ -77,7 +90,15 @@ export function brandLogoFor(
     const saved = campaign!.brandLogos![savedKey] ?? "";
     if (preferred && /\/legacy\/assets\/brand-prepared\/tcl\.png$/.test(saved))
       return preferred;
-    return saved;
+    return brochureBrandLogoSource(saved);
   }
   return preferred ?? sharedLogos[key] ?? BUILTIN_BRAND_LOGOS[key] ?? "";
+}
+
+export function brochureBrandLogoSource(source: string) {
+  return /\/assets\/brand-logos\/lg\.svg(?:[?#].*)?$/i.test(source) ? lgLogo : source;
+}
+
+export function isMieleBrandLogo(source: string) {
+  return source === mieleLogo;
 }

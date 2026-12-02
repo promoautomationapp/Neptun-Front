@@ -54,6 +54,9 @@
   > .brochure-specs[data-detail-layout="strip"] {
   max-width: var(--caption-detail-width, 100%);
 }
+.brochure-page.brochure-cover .brochure-product[data-short-product-caption] {
+  --brochure-cover-detail-padding: .35cqw;
+}
 .brochure-page:is(.brochure-interior, .bf-interior)
   .brochure-product[data-short-product-caption]:not(.blue-reference-offer)
   > .brochure-specs[data-detail-layout="strip"] {

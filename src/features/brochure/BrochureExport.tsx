@@ -45,6 +45,7 @@ function exportProductImages(product: Product, member = false): Product {
         ? product.image || product.localImage || product.imageUrl
         : product.image,
     ),
+    brandLogo: exportImageUrl(product.brandLogo),
     ...(Array.isArray(product.bundleProducts)
       ? {
           bundleProducts: product.bundleProducts.map((child) =>
@@ -98,6 +99,12 @@ export function exportCampaignImages(campaign: Campaign): Campaign {
     brandAssets: Object.fromEntries(
       Object.entries(campaign.brandAssets || {}).map(([key, value]) => [
         key,
+        exportImageUrl(value),
+      ]),
+    ),
+    brandLogos: Object.fromEntries(
+      Object.entries(campaign.brandLogos || {}).map(([brand, value]) => [
+        brand,
         exportImageUrl(value),
       ]),
     ),
@@ -425,8 +432,8 @@ export function BrochureExport({
   const hasBackCover = includesBackCover(campaign);
   const pageCount = brochurePageCount(campaign, pages.length);
   const pageFormat = resolveBrochureFormat(campaign);
-  const geometry = brochureExportGeometry(pageFormat);
   const [format, setFormat] = useState("pdf");
+  const geometry = brochureExportGeometry(pageFormat, undefined, "print");
   const [scope, setScope] = useState("all");
   const [pageIndex, setPageIndex] = useState(
     Math.max(0, Math.min(pageCount - 1, initialPage)),
@@ -556,14 +563,14 @@ export function BrochureExport({
               geometry.orientation,
             );
           pdf.addImage(
-            canvas.toDataURL("image/jpeg", 0.96),
-            "JPEG",
+            canvas,
+            "PNG",
             0,
             0,
             geometry.pdfWidthMm,
             geometry.pdfHeightMm,
             undefined,
-            "NONE",
+            "FAST",
           );
           const products =
             index === 0
@@ -583,7 +590,7 @@ export function BrochureExport({
           const blob = await canvasBlob(
             canvas,
             format === "png" ? "image/png" : "image/jpeg",
-            0.96,
+            1,
           );
           const filename = `${base}-page-${String(index + 1).padStart(2, "0")}.${extension}`;
           if (zip) zip.file(filename, blob);
@@ -640,8 +647,8 @@ export function BrochureExport({
       >
         <div className="cs-export-modal">
           <p>
-            {t(pageFormat.label)} · {pageFormat.width} × {pageFormat.height} px
-            {pageFormat.dpi ? ` · ${pageFormat.dpi} DPI` : ""}.{" "}
+            {t(pageFormat.label)} · {geometry.width} × {geometry.height} px
+            {format === "pdf" ? ` · ${geometry.dpi} DPI` : ""}.{" "}
             {t("Choose a complete brochure or one page.")}
           </p>
           <div

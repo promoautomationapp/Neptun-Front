@@ -55,6 +55,7 @@ export function ProductPriceEditor({
   const [showSaving, setShowSaving] = useState(
     product.brochureContentPlacement?.saving?.hidden !== true,
   );
+  const [standardLayout, setStandardLayout] = useState(false);
   const [savingsBadge, setSavingsBadge] = useState<Product["savingsBadge"]>(
     product.savingsBadge,
   );
@@ -341,6 +342,16 @@ export function ProductPriceEditor({
         )}
       </div>
       <div className="cs-modal-actions">
+        {!focusSavings && product.brochureContentPlacement?.price && (
+          <label className="cs-choice-row">
+            <input
+              type="checkbox"
+              checked={standardLayout}
+              onChange={(event) => setStandardLayout(event.currentTarget.checked)}
+            />
+            {t("Use standard price layout")}
+          </label>
+        )}
         <Button onClick={onClose}>{t("Cancel")}</Button>
         <Button
           tone="primary"
@@ -349,6 +360,7 @@ export function ProductPriceEditor({
             const brochureContentPlacement = {
               ...product.brochureContentPlacement,
             };
+            if (standardLayout) delete brochureContentPlacement.price;
             const savingPlacement = { ...brochureContentPlacement.saving };
             if (showSaving) delete savingPlacement.hidden;
             else savingPlacement.hidden = true;

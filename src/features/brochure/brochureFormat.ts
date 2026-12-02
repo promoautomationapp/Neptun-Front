@@ -223,22 +223,36 @@ export function brochureFormatSelection(
   };
 }
 
-export function brochureExportGeometry(value: FormatInput, previewWidth = 794) {
+export function brochureExportGeometry(
+  value: FormatInput,
+  previewWidth = 794,
+  output: "native" | "print" = "native",
+) {
   const format = resolveBrochureFormat(value);
   const renderWidth =
     Number.isFinite(previewWidth) && previewWidth > 0 ? previewWidth : 794;
   const pdfWidthMm = format.paperMm?.width ?? 210;
   const pdfHeightMm = format.paperMm?.height ?? pdfWidthMm / format.ratio;
+  const printScale = output === "print" && !format.paperMm
+    ? Math.min(
+        Math.max(1, (pdfWidthMm * PRINT_DPI) / (25.4 * format.width)),
+        8192 / Math.max(format.width, format.height),
+        Math.sqrt(40_000_000 / (format.width * format.height)),
+      )
+    : 1;
+  const width = Math.round(format.width * printScale);
+  const height = Math.round(format.height * printScale);
   return {
     format,
-    width: format.width,
-    height: format.height,
+    width,
+    height,
+    dpi: output === "print" ? Math.round(width * 25.4 / pdfWidthMm) : format.dpi,
     aspectRatio: format.aspectRatio,
     previewWidth: renderWidth,
     previewHeight: renderWidth / format.ratio,
     pixelRatio: 1,
-    canvasWidth: format.width,
-    canvasHeight: format.height,
+    canvasWidth: width,
+    canvasHeight: height,
     pdfWidthMm,
     pdfHeightMm,
     orientation:

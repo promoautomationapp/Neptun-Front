@@ -1,5 +1,5 @@
 import type { Campaign, Product } from "../../domain/models";
-import { brandLogoFor } from "./brandLogos";
+import { brandLogoFor, brochureBrandLogoSource } from "./brandLogos";
 import { isBlackFridayBrochure } from "./blackFridayDesign";
 import { isAppleProduct } from "./productTypes";
 
@@ -39,13 +39,11 @@ export function BundleBrandArtwork({
   campaign: Campaign;
   product: Product;
 }) {
-  return bundleBrandArtworks(campaign, product).map(({ name, source }) => (
-    <span className="large-bundle-brand-logo" key={name.toUpperCase()}>
-      {source ? (
-        <img src={source} alt={name} loading="eager" draggable={false} />
-      ) : (
-        <span className="large-bundle-brand-name">{name}</span>
-      )}
-    </span>
-  ));
+  return bundleBrandArtworks(campaign, product)
+    .filter(({ source }) => Boolean(source))
+    .map(({ name, source }) => (
+      <span className="large-bundle-brand-logo" key={name.toUpperCase()}>
+        <img src={brochureBrandLogoSource(source)} alt={name} loading="eager" draggable={false} />
+      </span>
+    ));
 }

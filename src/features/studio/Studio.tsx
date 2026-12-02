@@ -140,7 +140,7 @@ import {
   applyAiProposals,
   recordTextReview,
 } from "../brochure/AiReview";
-import { BrochureExport } from "../brochure/BrochureExport";
+import { BrochureExport, exportCampaignImages, readyImages } from "../brochure/BrochureExport";
 import { BackCoverPage } from "../brochure/BackCoverPage";
 import {
   MONTHLY_COVER_MESSAGE_ID,
@@ -2189,12 +2189,14 @@ function StorePageControls({
 }
 
 const BrochurePrintStack = React.memo(function BrochurePrintStack({ campaign, settings }: { campaign: Campaign; settings: Settings }) {
-  const pages = splitPages(campaign);
-  return <div className="print-stack">
-    <CoverPage campaign={campaign} settings={settings} />
-    {pages.map((page) => <ProductPage key={page.index} campaign={campaign} settings={settings} page={page} />)}
-    {includesStoresPage(campaign) && <StoresPage campaign={campaign} settings={settings} />}
-    {includesBackCover(campaign) && <BackCoverPage campaign={campaign} />}
+  const printCampaign = exportCampaignImages(campaign);
+  const pages = splitPages(printCampaign);
+  const { pdfWidthMm } = brochureExportGeometry(printCampaign);
+  return <div className="print-stack" aria-hidden="true" style={{ width: `${pdfWidthMm}mm` }}>
+    <CoverPage campaign={printCampaign} settings={settings} />
+    {pages.map((page) => <ProductPage key={page.index} campaign={printCampaign} settings={settings} page={page} />)}
+    {includesStoresPage(printCampaign) && <StoresPage campaign={printCampaign} settings={settings} />}
+    {includesBackCover(printCampaign) && <BackCoverPage campaign={printCampaign} />}
   </div>;
 });
 
@@ -2794,7 +2796,7 @@ export function BrochureEditor({
     values: Pick<PageLayout, "backgroundColor" | "backgroundGradient" | "backgroundImage">,
   ) {
     onUpdate((draft: Campaign) => applyPageBackground(draft, backgroundKind, page?.index, values, "page"));
-    void brandPreparation.prepareMissing();
+    if (!values.backgroundGradient) void brandPreparation.prepareMissing();
   }
   function changeBackground(color: string) {
     setBackgroundValues({
@@ -3759,7 +3761,7 @@ export function BrochureEditor({
                 appearance={resolvedPageAppearance(campaign, backgroundKind, page ?? undefined)}
                 onBackgroundChange={(values, scope) => {
                   onUpdate((draft) => applyPageBackground(draft, backgroundKind, page?.index, values, scope));
-                  void brandPreparation.prepareMissing();
+                  if (!values.backgroundGradient) void brandPreparation.prepareMissing();
                 }}
                 onAppearanceChange={(changes, scope) => onUpdate((draft) => setPageAppearance(draft, backgroundKind, page?.index, changes, scope))}
                 onChangeDesign={() => setShowDesignSwitcher(true)}
@@ -5007,20 +5009,10 @@ export default function App({
     let cancelled = false;
     const previousTitle = document.title;
     const timer = requestAnimationFrame(async () => {
-      const images = [
-        ...document.querySelectorAll<HTMLImageElement>(".print-stack img"),
-      ];
-      await Promise.all(
-        images.map((image) =>
-          image.complete
-            ? Promise.resolve()
-            : new Promise((resolve) => {
-                image.addEventListener("load", resolve, { once: true });
-                image.addEventListener("error", resolve, { once: true });
-              }),
-        ),
-      );
-      await document.fonts.ready;
+      const stack = document.querySelector<HTMLElement>(".print-stack");
+      if (!stack) return;
+      await readyImages(stack);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
       if (cancelled) return;
       document.title = `${campaign.name} · NEPTUN`;
       window.print();

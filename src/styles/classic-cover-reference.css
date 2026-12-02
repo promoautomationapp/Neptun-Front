@@ -164,5 +164,5 @@
   .cover-product-frame:not(.cover-featured-product)
   > .brochure-product.red-reference-offer[data-default-layout="true"]
   > .brochure-specs[data-detail-layout="strip"] {
-  padding-top: 1.6cqw;
+  padding-top: var(--brochure-cover-detail-padding, 1.6cqw);
 }

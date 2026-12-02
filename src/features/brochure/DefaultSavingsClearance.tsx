@@ -77,8 +77,15 @@ export function DefaultSavingsClearance({
           if (maximum >= minimum) {
             const centered = (photoTop + priceTop - badgeBox.height) / 2;
             const top = Math.max(minimum, Math.min(maximum, centered));
-            offset = { x: 0, y: Math.round((top - originalTop) / scale * 1000) / 1000 };
-            const translate = offset.y ? `0 ${offset.y}px` : original;
+            const photoRight = cardBox.left + (visible.x + visible.width) * cardBox.width / 100;
+            const actualLeft = badgeBox.left - offset.x * scale;
+            const safeLeft = photoRight + gap;
+            const right = photoBox.right - gap;
+            const shiftRight = safeLeft > actualLeft && safeLeft + badgeBox.width <= right
+              ? (safeLeft - actualLeft) / scale
+              : 0;
+            offset = { x: shiftRight, y: Math.round((top - originalTop) / scale * 1000) / 1000 };
+            const translate = offset.x || offset.y ? `${offset.x}px ${offset.y}px` : original;
             if (badge.style.translate !== translate) badge.style.translate = translate;
             return;
           }

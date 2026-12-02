@@ -1736,7 +1736,7 @@ function StandardProductCard({
         : null,
     base: photoBase,
     externalAnnotation: Boolean(inches && otherInches),
-    allowOverflow: manualPhoto && !phonePhoto,
+    keepAboveCaption: !sideDetails,
     sizeRatio: photoSizeRatio,
   });
   const photoRotation = rotate("photo", `${t("Product photo")} · ${product.name}`, {

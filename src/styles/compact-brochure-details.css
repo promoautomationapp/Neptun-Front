@@ -19,7 +19,7 @@
 .brochure-page
   .brochure-product
   > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"] {
-  --compact-detail-size: 5.25cqw;
+  --compact-detail-size: 5.15cqw;
   --compact-detail-gap: min(.7cqw, calc(9% / var(--detail-strip-columns, 5)));
   flex: none;
   align-items: flex-start;
@@ -35,17 +35,32 @@
   --compact-detail-size: 3.5cqw;
 }
 
-.brochure-page.brochure-interior
-  .brochure-product[data-large-photo="true"]:not(.blue-reference-offer)
-  > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"] {
-  --compact-detail-size: 5.15cqw;
+.brochure-page .brochure-product-copy:not([data-copy-frame-manual="true"]) > .brochure-brand-artwork {
+  margin-block-end: .35cqw;
 }
-
 .brochure-page .brochure-product .brochure-brand-mark[data-sony-default-size="true"] img {
   width: auto;
   max-width: min(100%, 10.5cqw);
   max-height: 1.75cqw;
   object-fit: contain;
+}
+
+.brochure-page .brochure-product .brochure-brand-mark[data-samsung-default-size="true"] img {
+  max-width: min(100%, 12.8cqw);
+  max-height: 2.55cqw;
+}
+
+.brochure-page[data-brand-logo-mode="auto"]
+  .brochure-brand-mark[data-logo-original-colors="true"] img {
+  filter: none;
+}
+
+.brochure-page
+  .brochure-product
+  > .brochure-specs
+  > .product-detail-block:is(.detail-filled, .detail-style-filled):not(.detail-style-outline) {
+  border-color: #fff !important;
+  box-shadow: none;
 }
 
 .brochure-page
@@ -83,10 +98,16 @@
   > .product-detail-block
   > :is(b, small) {
   font-family: SkolaSans, Arial, sans-serif;
-  font-size: 17cqw;
+  font-size: 18.5cqw;
   font-weight: 900;
   line-height: 1.05;
   overflow-wrap: anywhere;
+}
+
+.brochure-page .brochure-product.conditioner-offer
+  > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"]
+  > .product-detail-block > b:is(.detail-btu, .detail-energy, .detail-temperature) {
+  font-size: 26cqw;
 }
 
 .brochure-page

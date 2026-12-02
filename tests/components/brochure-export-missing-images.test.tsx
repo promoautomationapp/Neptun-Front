@@ -64,7 +64,7 @@ beforeEach(() => {
   vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
     0,
   );
-  const geometry = brochureExportGeometry("neptun1080x1350");
+  const geometry = brochureExportGeometry("neptun1080x1350", undefined, "print");
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     left: 0,
     top: 0,

@@ -287,6 +287,7 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
     },
   });
   const coverInk = key === "eday" ? "#174276" : "#ffffff";
+  const monthlyGradient = key === "shtator" ? source.coverGradient : undefined;
   const productInk = large ? "#ffffff" : key === "eday" ? "#174276" : "#231f20";
   const priceStyle = large ? "current" : "card";
   return {
@@ -301,14 +302,14 @@ export const driloninBrochurePresets: (BrochurePresetDefinition & {
       coverTemplate: "blueClean",
       coverProductLayout: large ? "hero" : "pair",
       coverBackgroundColor: source.coverColor,
-      coverBackgroundImage: source.coverBackground || "",
+      coverBackgroundImage: monthlyGradient ? "" : source.coverBackground || "",
       coverBackgroundGradient: source.coverGradient || null,
       productBackgroundColor: source.productColor,
-      productBackgroundImage: source.productBackground || "",
-      productBackgroundGradient: null,
+      productBackgroundImage: monthlyGradient ? "" : source.productBackground || "",
+      productBackgroundGradient: monthlyGradient || null,
       storesBackgroundColor: source.storesColor || source.productColor,
-      storesBackgroundImage: source.storesBackground || "",
-      storesBackgroundGradient: null,
+      storesBackgroundImage: monthlyGradient ? "" : source.storesBackground || "",
+      storesBackgroundGradient: monthlyGradient || null,
       layout: large ? "grid9" : "duo4",
       autoProductLayout: true,
       productDesign,

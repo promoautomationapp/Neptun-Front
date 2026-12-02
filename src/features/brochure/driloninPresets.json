@@ -705,6 +705,7 @@
     "coverColor": "#255785",
     "productColor": "#255785",
     "storesColor": "#255785",
+    "coverGradient": { "from": "#1c4075", "to": "#4984ad", "angle": 135 },
     "coverBackground": "/brochure-presets/drilonin/shtator/cover-background.webp",
     "productBackground": "/brochure-presets/drilonin/shtator/blue-background.webp",
     "storesBackground": "/brochure-presets/drilonin/shtator/blue-background-4.webp",
