@@ -352,6 +352,7 @@ export function ReferencePriceCard({
               y={parts.installment.baseline}
               fontSize={9}
               fontFamily="TSTAR"
+              letterSpacing="0.04em"
             >
               {count}x
             </text>

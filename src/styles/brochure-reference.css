@@ -349,6 +349,9 @@
   font-size: 1em;
   line-height: 1;
 }
+.brochure-installment-prefix > b {
+  letter-spacing: .04em;
+}
 .brochure-price-month .brochure-installment-amount {
   font-size: 1em;
   line-height: 1;

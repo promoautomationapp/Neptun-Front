@@ -91,15 +91,15 @@ export function redInstallmentRuns(
   const priceSize = redReferenceRunSize(runs, 1);
   const tracking = -0.07;
   return [
-    { text: `${count}x`, size: prefixSize, tracking },
+    { text: `${count}x`, size: prefixSize, tracking: 0.045 },
     { text: `${whole}.`, size: priceSize, tracking },
     {
       text: decimal,
       size: priceSize * 0.583,
       rise: priceSize * 0.333,
-      tracking,
+      tracking: whole.length === 1 ? 0 : tracking,
     },
-    { text: whole.length === 1 ? " €" : "€", size: priceSize, tracking },
+    { text: "€", size: priceSize, tracking },
   ];
 }
 

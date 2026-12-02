@@ -137,11 +137,14 @@ export function RedReferencePrice({
   const installmentRuns = showInstallments
     ? redInstallmentRuns(product.sale, installments, parts.installment.runs, monthlyAmount)
     : [];
-  const installmentInk = redRunInkBounds(
-    redSvgRuns(fittedRedRuns(installmentRuns, parts.installment.width)),
-  );
+  const fittedInstallment = redSvgRuns(fittedRedRuns(installmentRuns, parts.installment.width));
+  const installmentInk = redRunInkBounds(fittedInstallment);
   const installmentLabelX = parts.installment.x + parts.installment.width
     - installmentInk.advance + installmentInk.left;
+  const prefix = fittedInstallment[0];
+  const prefixWidth = prefix
+    ? redRunInkBounds([prefix]).advance + prefix.tracking * prefix.size - installmentInk.left
+    : parts.installmentLabel.width;
   const gradientEnd = [172, 173, 176];
   const gradientPower = Math.log(0.5) / Math.log(0.818681001663208);
   const regularColor = blackFriday ? "#000000" : blue;
@@ -273,7 +276,12 @@ export function RedReferencePrice({
             y={parts.installmentLabel.baseline}
             fontFamily="SkolaSans"
             fontWeight={900}
-            fontSize={redReferenceRunSize(parts.installmentLabel.runs, 0)}
+            fontSize={fittedArtworkFont(
+              "KËSTI",
+              redReferenceRunSize(parts.installmentLabel.runs, 0),
+              prefixWidth - 1.2,
+              "black",
+            )}
           >
             KËSTI
           </text>
