@@ -37,7 +37,7 @@ export interface PageArtworkProps {
   pageKey: string | number;
   onChange?: (id: string, artwork: PageArtworkLayer) => void;
   onRemove?: (id: string) => void;
-  renderProductBanner?: (artwork: Artwork) => React.ReactNode;
+  renderProductBanner?: (artwork: Artwork, change?: (changes: Partial<Artwork>) => void) => React.ReactNode;
 }
 interface ArtworkGesture {
   kind: "move" | "resize";
@@ -616,7 +616,7 @@ function ArtworkItem({
       ) : artwork.type === "overlay" ? (
         <div className="page-layer-overlay" style={{ background: fill }} />
       ) : artwork.productBanner && renderProductBanner ? (
-        renderProductBanner(position)
+        renderProductBanner(position, onChange ? change : undefined)
       ) : isBanner ? (
         <BannerImage artwork={position} />
       ) : (

@@ -145,10 +145,24 @@
 .brochure-page .brochure-product-banner .brochure-banner-prices > .brochure-price {
   width: min(100%, 16cqw);
 }
-.brochure-page .brochure-banner-prices > .savings-circle-artwork {
+.brochure-page .brochure-banner-prices > .brochure-banner-saving {
+  position: relative;
+  display: block;
+  z-index: 2;
   width: 5cqw;
-  height: auto;
   margin-bottom: 1.8cqw;
+}
+.brochure-page .brochure-banner-saving > .savings-circle-artwork {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.brochure-banner-saving[data-editable="true"] {
+  cursor: grab;
+  touch-action: none;
+}
+.brochure-banner-saving[data-editable="true"]:active {
+  cursor: grabbing;
 }
 .cs-product-banner-editor {
   display: grid;

@@ -572,6 +572,7 @@ export type BannerProduct = Pick<
 export interface Artwork {
   /** A page banner reserves the product grid beneath its visible frame. */
   layoutRole?: "banner";
+  bannerSavingsOffset?: { x: number; y: number };
   productBanner?: {
     layout: "image-left" | "image-right" | "image-only";
     offer?: BannerProduct;

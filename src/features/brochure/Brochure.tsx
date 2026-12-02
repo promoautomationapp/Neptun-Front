@@ -1103,10 +1103,15 @@ function Price({
 function ProductBannerArtwork({
   artwork,
   campaign,
+  onChange,
 }: {
   artwork: Artwork;
   campaign: Campaign;
+  onChange?: (changes: Partial<Artwork>) => void;
 }) {
+  const savingDrag = React.useRef<{ x: number; y: number; width: number; badge: DOMRect; banner: DOMRect; next?: NonNullable<Artwork["bannerSavingsOffset"]> } | null>(null);
+  const offset = artwork.bannerSavingsOffset || { x: 0, y: 0 };
+  const transform = (position: typeof offset) => `translate(${position.x}cqw, ${position.y}cqw)`;
   const banner = artwork.productBanner;
   const offer = banner?.offer;
   if (!offer || banner.layout === "image-only")
@@ -1162,16 +1167,53 @@ function ProductBannerArtwork({
           {validSale(product) &&
             (!usesBlueReferencePrice(product, campaign) ||
               usesOnlineSavingsCircle(campaign)) && (
-              <SavingsCircleArtwork
-                product={product}
-                savingMode={savingMode}
-                width={brochureSavingsFrameWidth(product)}
-                defaultTextColor={
-                  usesOnlineSavingsCircle(campaign)
-                    ? ONLINE_SAVINGS_TEXT
-                    : undefined
-                }
-              />
+              <span
+                className="brochure-banner-saving"
+                style={{ transform: transform(offset) }}
+                data-editable={onChange ? "true" : undefined}
+                title={onChange ? t("Move savings badge") : undefined}
+                onPointerDown={onChange ? (event) => {
+                  if (event.button !== 0) return;
+                  const badge = event.currentTarget;
+                  const banner = badge.closest(".brochure-product-banner")?.getBoundingClientRect();
+                  const width = badge.closest(".brochure-page")?.getBoundingClientRect().width;
+                  if (!banner || !width) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  badge.setPointerCapture(event.pointerId);
+                  savingDrag.current = { x: event.clientX, y: event.clientY, width, badge: badge.getBoundingClientRect(), banner };
+                } : undefined}
+                onPointerMove={onChange ? (event) => {
+                  const drag = savingDrag.current;
+                  if (!drag) return;
+                  event.stopPropagation();
+                  const dx = event.clientX - drag.x;
+                  const dy = event.clientY - drag.y;
+                  if (!drag.next && Math.hypot(dx, dy) < 3) return;
+                  const x = Math.max(drag.banner.left - drag.badge.left, Math.min(drag.banner.right - drag.badge.right, dx));
+                  const y = Math.max(drag.banner.top - drag.badge.top, Math.min(drag.banner.bottom - drag.badge.bottom, dy));
+                  drag.next = { x: offset.x + x * 100 / drag.width, y: offset.y + y * 100 / drag.width };
+                  event.currentTarget.style.transform = transform(drag.next);
+                } : undefined}
+                onPointerUp={onChange ? (event) => {
+                  event.stopPropagation();
+                  const next = savingDrag.current?.next;
+                  savingDrag.current = null;
+                  if (next) onChange({ bannerSavingsOffset: next });
+                } : undefined}
+                onLostPointerCapture={(event) => {
+                  if (!savingDrag.current) return;
+                  savingDrag.current = null;
+                  event.currentTarget.style.transform = transform(offset);
+                }}
+              >
+                <SavingsCircleArtwork
+                  product={product}
+                  savingMode={savingMode}
+                  width={brochureSavingsFrameWidth(product)}
+                  defaultTextColor={usesOnlineSavingsCircle(campaign) ? ONLINE_SAVINGS_TEXT : undefined}
+                />
+              </span>
             )}
           <Price
             campaign={campaign}
@@ -3188,7 +3230,7 @@ function BlackFridayPageContent(
       onArtworkRemove={props.onArtworkRemove}
       onProductChange={props.onProductChange}
       onCampaignAssetChange={props.onCampaignAssetChange}
-      renderProductBanner={(artwork) => <ProductBannerArtwork artwork={artwork} campaign={campaign} />}
+      renderProductBanner={(artwork, change) => <ProductBannerArtwork artwork={artwork} campaign={campaign} onChange={change} />}
       renderProduct={(product, index) => (
         <ProductCard
           {...props}
@@ -3516,7 +3558,7 @@ function CoverPageContent({
         pageKey="cover"
         onChange={onArtworkChange}
         onRemove={onArtworkRemove}
-        renderProductBanner={(artwork) => <ProductBannerArtwork artwork={artwork} campaign={campaign} />}
+        renderProductBanner={(artwork, change) => <ProductBannerArtwork artwork={artwork} campaign={campaign} onChange={change} />}
       />
       {monthly && (
         <CoverElement
@@ -4117,7 +4159,7 @@ function ProductPageContent({
         pageKey={pageKey}
         onChange={onArtworkChange}
         onRemove={onArtworkRemove}
-        renderProductBanner={(artwork) => <ProductBannerArtwork artwork={artwork} campaign={campaign} />}
+        renderProductBanner={(artwork, change) => <ProductBannerArtwork artwork={artwork} campaign={campaign} onChange={change} />}
       />
       {showApplePageMark && !customAppleMark && (
         <ApplePageBranding
