@@ -22,7 +22,7 @@ export function defaultBundleMemberText(member: Product): string {
         const label = bare ? detailCountLabel(member, key, value) : key;
         if (bare && !label) return [];
         const detail = detailTypography(value, { label, imported: true });
-        return [detail.kind === "number" && detail.label ? `${detail.label} ${detail.value}` : value];
+        return [detail.kind === "number" && detail.label ? `${detail.label} ${detail.value}` : detail.value];
       })
     : catalogDetailFacts(member)
         .filter(

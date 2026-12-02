@@ -34,8 +34,8 @@ export function blueReferenceDetailGroups(
     const detail = detailTypography(supplied, { label: countHeading, imported });
     if (detail.kind === "number" && detail.label)
       return `${detail.label}\n${detail.value}`;
+    if (imported) return detail.value;
     if (
-      imported ||
       /^\d+$/.test(label) ||
       label.toLowerCase() === supplied.toLowerCase()
     )

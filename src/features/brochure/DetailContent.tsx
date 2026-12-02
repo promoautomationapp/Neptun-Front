@@ -333,9 +333,10 @@ export function DetailContent({
       </>
     );
   }
+  const detail = imported ? detailTypography(text, { imported }) : undefined;
   return (
     <>
-      <FittedDetailValue text={text} />
+      <FittedDetailValue text={detail?.label ? `${detail.label}${detail.separator}${detail.value}` : detail?.value ?? text} />
       {!imported && <small>{label}</small>}
     </>
   );

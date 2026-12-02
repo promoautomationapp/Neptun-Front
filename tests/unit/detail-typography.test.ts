@@ -33,18 +33,21 @@ it("distinguishes supplied numeric facts from measurements without adding labels
 });
 
 it("retains text, units and manual line breaks when choosing short or long copy", () => {
-  for (const source of [
-    "Bluetooth: v5.4",
-    "BLDC\nSMART\nINVERTER",
-    "Koha e përdorimit:\nVetëm kufjet deri në 7 h",
-    "Mbushje me kuti/\nPërdorim deri në 37 h",
-    "4 SIPËRFAQE TË NGROHJES",
-    "AMD Ryzen 3 30",
-    "Memorie: 128 GB, 8 GB RAM",
+  for (const [source, display] of [
+    ["Bluetooth: v6.0", "Bluetooth v6.0"],
+    ["Wi-Fi: 6E", "Wi-Fi 6E"],
+    ["Bateria: 40 h", "Bateria 40 h"],
+    ["Raporti: 16:9", "Raporti 16:9"],
+    ["BLDC\nSMART\nINVERTER", "BLDC\nSMART\nINVERTER"],
+    ["Koha e përdorimit:\nVetëm kufjet deri në 7 h", "Koha e përdorimit\nVetëm kufjet deri në 7 h"],
+    ["Mbushje me kuti/\nPërdorim deri në 37 h", "Mbushje me kuti/\nPërdorim deri në 37 h"],
+    ["4 SIPËRFAQE TË NGROHJES", "4 SIPËRFAQE TË NGROHJES"],
+    ["AMD Ryzen 3 30", "AMD Ryzen 3 30"],
+    ["Memorie: 128 GB, 8 GB RAM", "Memorie 128 GB, 8 GB RAM"],
   ]) {
     const detail = detailTypography(source, { imported: true });
     expect(detail.label).toBeUndefined();
-    expect(detail.value).toBe(source.includes(":") ? source.split(":").slice(1).join(":").trim() : source);
+    expect(detail.value).toBe(display);
     expect(["copy", "copy-long"]).toContain(detail.kind);
   }
   expect(detailTypography("Bluetooth: v5.4", { imported: true }).kind).toBe(

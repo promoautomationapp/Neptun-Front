@@ -22,15 +22,17 @@ export interface DetailTypography {
 // Keep headings on counts whose meaning cannot be inferred from their units.
 export function detailTypography(text: unknown, { label, imported = false }: DetailTypographyOptions = {}): DetailTypography {
   const source = String(text);
-  const colonPair = imported && source.match(/^([^:\r\n]+):[\t \r\n]*([\s\S]+)$/);
+  const colonPair = imported && source.match(/^([^:\r\n]+):([\t \r\n]*)([\s\S]+)$/);
   const colonValue = colonPair && /\p{L}/u.test(colonPair[1]!) && !/^\s*https?\s*$/i.test(colonPair[1]!)
-    ? colonPair[2]!.trim() : "";
+    ? colonPair[3]!.trim() : "";
   if (colonPair && colonValue) {
+    const heading = colonPair[1]!.trim();
     if (isScalarDetail(colonValue))
-      return { label: colonPair[1]!.trim(), separator: "\n", value: colonValue, kind: "number" };
-    const kind = measurement.test(colonValue) ? "metric"
-      : colonValue.length > 24 || colonValue.split(/\s+/).length > 4 ? "copy-long" : "copy";
-    return { value: colonValue, kind };
+      return { label: heading, separator: "\n", value: colonValue, kind: "number" };
+    const separator = colonPair[2]!.includes("\n") ? "\n" : " ";
+    const value = `${heading}${separator}${colonValue}`;
+    const kind = value.length > 24 || value.split(/\s+/).length > 4 ? "copy-long" : "copy";
+    return { value, kind };
   }
   if (imported) {
     const pair = source.match(/^([^:\r\n]+(?=\r?\n))([\t \r\n]+)([\s\S]+)$/);

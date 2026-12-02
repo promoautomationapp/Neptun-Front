@@ -63,9 +63,9 @@ it("uses four supplied phone fact groups and leaves the screen size in its separ
   })!;
   expect(groups.map((group) => group.text)).toEqual([
     "Android 16",
-    "Kamera: 50 MP\nFront: 12 MP",
+    "Kamera 50 MP\nFront 12 MP",
     "6 GB / 128 GB",
-    "Bateria: 5000 mAh",
+    "Bateria 5000 mAh",
   ]);
   expect(entries).toHaveLength(7);
 });
