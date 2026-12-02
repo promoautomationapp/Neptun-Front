@@ -21,5 +21,5 @@ export function detailBlockStyle(value?:Placement) {
 }
 
 export function updateDetailBlockPlacements(product: Product, key:string|number, placement:Placement) {
-  return { ...(product.detailBlockPlacements || {}), [String(key)]: detailBlockPlacement(placement) };
+  return { ...(product.detailBlockPlacements || {}), [String(key)]: { ...product.detailBlockPlacements?.[key], ...detailBlockPlacement(placement) } };
 }

@@ -447,7 +447,7 @@ export interface Product {
   setSourceRows?: number[];
   /** Optional left/right/bottom choice; older snapshots may retain an open string. */
   detailPlacement?: string;
-  detailBlockPlacements?: Record<string, Placement>;
+  detailBlockPlacements?: Record<string, Placement & { fontScale?: number }>;
   detailBlockStyles?: Record<
     string,
     DetailStyle | "filled" | "outline" | "auto"

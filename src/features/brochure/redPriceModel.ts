@@ -83,7 +83,7 @@ export function redInstallmentRuns(
     Math.max(1, Number.parseInt(String(installments), 10) || 12),
   );
   const [whole, decimal] = (monthlyAmount ?? Number(sale) / count)
-    .toFixed(1)
+    .toFixed(2)
     .split(".");
   if (whole === undefined || decimal === undefined)
     throw new Error("Invalid red installment amount.");

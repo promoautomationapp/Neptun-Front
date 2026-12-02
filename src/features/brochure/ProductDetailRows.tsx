@@ -56,6 +56,11 @@ export function ProductDetailRows({
     return hidden !== undefined ? !hidden : product.autoSpecsDisabled || shownByDefault.has(key);
   };
   const [editing, setEditing] = useState<string | null>(null);
+  const editedRow = rows.find(([key]) => key === editing);
+  const editedPlacementKey = editedRow && isWarrantyDetail(...editedRow) && !reusedWarrantyKey
+    ? "__warranty"
+    : editing;
+  const editedPlacement = editedPlacementKey ? product.detailBlockPlacements?.[editedPlacementKey] : undefined;
   const [editingSource, setEditingSource] = useState<{
     id: string;
     text: string;
@@ -381,6 +386,29 @@ export function ProductDetailRows({
                     <option value="auto">{t("Automatic")}</option>
                     <option value="filled">{t("White block")}</option>
                     <option value="outline">{t("Outlined block")}</option>
+                  </SearchableSelect>
+                </label>
+                <label className="cs-detail-row-style">
+                  <span>{t("Text size")}</span>
+                  <SearchableSelect
+                    aria-label={`${t("Text size")} ${index + 1}`}
+                    value={editedPlacement?.fontScale ?? "auto"}
+                    onChange={(event) =>
+                      onChange("detailBlockPlacements", {
+                        ...product.detailBlockPlacements,
+                        [editedPlacementKey || key]: {
+                          ...editedPlacement,
+                          fontScale: event.target.value === "auto" ? undefined : Number(event.target.value),
+                        },
+                      })
+                    }
+                  >
+                    <option value="auto">{t("Automatic")}</option>
+                    <option value="0.7">70%</option>
+                    <option value="0.85">85%</option>
+                    <option value="1">100%</option>
+                    <option value="1.15">115%</option>
+                    <option value="1.3">130%</option>
                   </SearchableSelect>
                 </label>
                 <div className="cs-detail-row-reorder-buttons">

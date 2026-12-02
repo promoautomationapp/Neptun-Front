@@ -14,6 +14,8 @@ import {
   iphoneIosDetailText,
 } from "./optionalProductDetails";
 
+export const DetailFontScale = React.createContext(1);
+
 type DetailReference = "blue" | "red" | "legacy";
 
 interface FittedDetailValueProps {
@@ -38,99 +40,79 @@ export function FittedDetailValue({
   fitKey,
 }: FittedDetailValueProps) {
   const ref = React.useRef<HTMLElement>(null);
+  const fontScale = React.useContext(DetailFontScale);
   React.useLayoutEffect(() => {
     const value = ref.current;
     const block = value?.parentElement;
-    if (!block) return;
+    if (!value || !block) return;
     let disposed = false;
     const fit = () => {
       if (disposed || !block.clientWidth || !block.clientHeight) return;
-      value.style.removeProperty("font-size");
+
+      const label = block.querySelector<HTMLElement>(":scope > small");
+      const labelLines = label?.querySelectorAll<HTMLElement>(":scope > span");
+      const textElements = labelLines?.length
+        ? [value, ...labelLines]
+        : label
+          ? [value, label]
+          : [value];
+      for (const element of textElements) element.style.removeProperty("font-size");
       value.style.removeProperty("line-height");
-      const textStyle = getComputedStyle(value);
-      const normalSize = parseFloat(textStyle.fontSize);
-      const lineHeight = parseFloat(textStyle.lineHeight) || normalSize * 1.15;
-      const wrapped =
-        Boolean(block.closest(".brochure-page .brochure-specs")) &&
-        Math.round(value.scrollHeight / lineHeight) > 1;
-      const base = normalSize * (wrapped ? 0.95 : 1);
-      if (wrapped) {
-        value.style.fontSize = `${base}px`;
-        value.style.lineHeight = "1.45";
-      }
-      const blue = Boolean(value.closest(".blue-reference-offer"));
+
       const style = getComputedStyle(block);
-      const padding =
-        parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-      const label = [...block.children].find(
-        (item): item is HTMLElement =>
-          item instanceof HTMLElement && item.tagName === "SMALL",
-      );
-      if (label && block.classList.contains("brochure-warranty")) {
-        const lines = Array.from(label.querySelectorAll<HTMLElement>(":scope > span"));
-        for (const line of lines) line.style.removeProperty("font-size");
-        const width = block.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        const height = block.clientHeight - padding;
-        const scale = Math.min(
-          1,
-          (width - 1) / Math.max(1, ...lines.map((line) => line.scrollWidth)),
-          (height * 0.45) / Math.max(1, label.offsetHeight),
+      const gutter = Math.min(block.clientWidth, block.clientHeight) * 0.06;
+      const width = block.clientWidth -
+        Math.max(gutter, parseFloat(style.paddingLeft)) -
+        Math.max(gutter, parseFloat(style.paddingRight));
+      const height = block.clientHeight -
+        Math.max(gutter, parseFloat(style.paddingTop)) -
+        Math.max(gutter, parseFloat(style.paddingBottom));
+      if (width <= 0 || height <= 0) return;
+
+      block.style.setProperty("--detail-safe-width", `${width}px`);
+      const sizes = textElements.map((element) => parseFloat(getComputedStyle(element).fontSize));
+      const blue = Boolean(value.closest(".blue-reference-offer"));
+      const scale = Math.max(0.1, fontScale) * (blue ? 0.94 : 1);
+      const applyScale = (ratio: number) => {
+        textElements.forEach((element, index) =>
+          element.style.setProperty("font-size", `${sizes[index]! * ratio}px`, "important"),
         );
-        if (scale > 0 && scale < 1) {
-          const sizes = lines.map((line) => parseFloat(getComputedStyle(line).fontSize));
-          lines.forEach((line, index) => { line.style.fontSize = `${sizes[index]! * scale}px`; });
-        }
-      }
-      const labelStyle = label && getComputedStyle(label);
-      const labelHeight =
-        label && labelStyle
-          ? label.offsetHeight +
-            parseFloat(labelStyle.marginTop) +
-            parseFloat(labelStyle.marginBottom)
-          : 0;
-      const available =
-        block.clientHeight -
-        padding -
-        labelHeight -
-        (parseFloat(style.rowGap) || 0) -
-        // Leave room for visible-ink centering and capture rounding. Native
-        // text-box trimming is intentionally disabled for fitted values.
-        (blue ? Math.max(1, base * 0.18) : 0);
-      if (!(available > 0 && base > 0)) return;
-      const fits = () =>
-        value.scrollHeight <= available &&
-        value.scrollWidth <= value.clientWidth;
-      let fitted = base;
+      };
+      const outerHeight = (element: HTMLElement) => {
+        const computed = getComputedStyle(element);
+        return Math.max(element.offsetHeight, element.scrollHeight) +
+          (parseFloat(computed.marginTop) || 0) +
+          (parseFloat(computed.marginBottom) || 0);
+      };
+      const fits = () => {
+        const usedHeight = outerHeight(value) + (label ? outerHeight(label) : 0) +
+          (label ? parseFloat(style.rowGap) || 0 : 0);
+        return usedHeight <= height &&
+          textElements.every((element) => element.scrollWidth <= width);
+      };
+      applyScale(scale);
       if (!fits()) {
-        let low = base * 0.3,
-          high = base;
+        let low = 0;
+        let high = scale;
         for (let i = 0; i < 12; i++) {
-          const size = (low + high) / 2;
-          value.style.fontSize = `${size}px`;
-          if (fits()) low = size;
-          else high = size;
+          const candidate = (low + high) / 2;
+          applyScale(candidate);
+          if (fits()) low = candidate;
+          else high = candidate;
         }
-        fitted = low;
+        applyScale(low);
       }
-      // html-to-image serializes fractional widths. A label that fits within
-      // 0.01px in the live browser can otherwise gain a line in the PDF. Keep
-      // a small typographic reserve, rather than hiding an overflowing word.
-      if (blue || fitted !== base)
-        value.style.fontSize = `${fitted * (blue ? 0.94 : 1)}px`;
       centerTextInk(value, blue, false);
     };
     fit();
-    const observer =
-      typeof ResizeObserver === "function"
-        ? new ResizeObserver(fit)
-        : undefined;
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : undefined;
     observer?.observe(block);
     void document.fonts?.ready.then(fit);
     return () => {
       disposed = true;
       observer?.disconnect();
     };
-  }, [text, className, fitKey]);
+  }, [text, className, fitKey, fontScale]);
   return (
     <b ref={ref} className={`detail-fitted-value ${className}`}>
       {typeof text === "string" ? albanianBrochureText(text) : text}

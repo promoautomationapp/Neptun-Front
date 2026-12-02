@@ -8,6 +8,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import type { Product } from "../../domain/models";
 import { t } from "./i18n";
+import { DetailFontScale } from "./DetailContent";
 import { useBrochureRotation } from "./brochureRotation";
 import {
   detailBlockPlacement,
@@ -513,7 +514,9 @@ export function ProductDetailBlock({
       onPointerCancel={onChange ? cancel : undefined}
       onLostPointerCapture={onChange ? cancel : undefined}
     >
-      {children}
+      <DetailFontScale.Provider value={saved?.fontScale ?? 1}>
+        {children}
+      </DetailFontScale.Provider>
       {editable &&
         selected &&
         createPortal(

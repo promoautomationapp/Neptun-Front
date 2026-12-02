@@ -177,7 +177,7 @@ export function RedReferencePrice({
       data-price-variant={blackFriday ? "black-friday" : undefined}
       viewBox={`0 0 ${width} ${showInstallments ? height : parts.saleBand.height}`}
       role="img"
-      aria-label={`${showRegular ? `Çmimi i rregullt: ${artworkPrice(product.regular).text} €. ` : ""}${label}${showInstallments ? `. KËSTI ${installments}x${monthlyAmount.toFixed(1)} €` : ""}`}
+      aria-label={`${showRegular ? `Çmimi i rregullt: ${artworkPrice(product.regular).text} €. ` : ""}${label}${showInstallments ? `. KËSTI ${installments}x${monthlyAmount.toFixed(2)} €` : ""}`}
     >
       <defs>
         <linearGradient id={`red-old-${id}`} x1="0" x2="1" y1="0" y2="0">

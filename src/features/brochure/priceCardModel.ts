@@ -14,7 +14,7 @@ export function artworkPrice(value:unknown) {
 
 export function artworkInstallment(sale:unknown, installments:number|string = 12, monthlyAmount?:number) {
   const count = Math.min(60, Math.max(1, Number.parseInt(String(installments), 10) || 12));
-  return `${count} x muaj: ${(monthlyAmount ?? Number(sale) / count).toFixed(1)} €`;
+  return `${count} x muaj: ${(monthlyAmount ?? Number(sale) / count).toFixed(2)} €`;
 }
 
 export function artworkSaving(regular:unknown, sale:unknown, mode = "amount", source?:Product["brochureSavings"]) {

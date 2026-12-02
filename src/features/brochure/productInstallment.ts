@@ -1,23 +1,15 @@
 import type { Product } from "../../domain/models";
 
-/** Keep an explicitly supplied monthly amount only while its source price and
- * installment count still apply. Editing either returns to normal calculation. */
 export function productInstallmentAmount(
-  product: Product,
+  product: Pick<Product, "sale" | "regular">,
   installments: number | string = 12,
 ) {
   const count = Math.min(
     60,
     Math.max(1, Number.parseInt(String(installments), 10) || 12),
   );
-  const source = product.brochureInstallment;
-  if (
-    source &&
-    Number.isFinite(source.amount) &&
-    source.amount > 0 &&
-    source.count === count &&
-    Number(source.sale) === Number(product.sale)
-  )
-    return source.amount;
-  return Number(product.sale) / count;
+  const sale = Number(product.sale);
+  const payable = sale > 0 ? sale : Number(product.regular) || 0;
+  const cents = Math.round((payable + Number.EPSILON) * 100);
+  return Math.round(cents / count) / 100;
 }

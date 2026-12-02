@@ -6,7 +6,7 @@ import { bundleMemberByCode } from "./bundleMemberUpdates";
 import { catalogDetailFacts, savedDetailEntries } from "./detailFacts";
 const BADGE_ROOT = "/api/assets/legacy/assets/product-badges";
 const FEATURE_WORDS = {
-  wifi: /\bwi[\s_-]?fi\b/i,
+  wifi: /\bwi[\s_\p{Pd}]?fi\b/iu,
   inverter: /\binverter\b/i,
 };
 
@@ -75,6 +75,36 @@ export function isAirConditioner(product: Partial<Product> = {}) {
 
 const explicitNo =
   /^(?:false|no|jo|0|none|n\/a|pa|nuk\s+(?:ka|mbeshtet\w*)|not\s+(?:available|supported|included)|disabled|off|optional|opsionale?)\b/i;
+
+function isPrinter(product: Partial<Product>) {
+  const category = plainText(
+    `${product.category || ""} ${product.subcategory || ""}`,
+  );
+  const name = plainText(product.name);
+  return /\b(?:printer(?:s|at|et)?|shtypes)\b/i.test(category) ||
+    /^(?:printer|shtypes)\b/i.test(name);
+}
+
+function printerHasWifi(
+  product: Partial<Product>,
+  source: Array<[string, string]>,
+) {
+  const wirelessSpecs = source.flatMap(([key, value]): Array<[string, string]> => {
+    if (!/^(?:wireless(?:\s+(?:connectivity|capability))?|wlan)$/i.test(key))
+      return [];
+    if (explicitNo.test(value)) return [["wifi", value]];
+    if (/\b(?:802\.11|wlan)\b/i.test(value) ||
+        /^(?:true|yes|po|1|supported|available|included)$/i.test(value))
+      return [["wifi", "yes"]];
+    return [];
+  });
+  // HP's specifications confirm Wi-Fi for the M141w (7MD74A).
+  if (/\bHP\b/i.test(`${product.brand || ""} ${product.name || ""}`) &&
+      /\b(?:M141W|7MD74A)\b/i.test(product.name || "")) {
+    wirelessSpecs.push(["wifi", "yes"]);
+  }
+  return hasFeature([...source, ...wirelessSpecs], "wifi");
+}
 
 function mentionsFeature(
   key: string,
@@ -219,21 +249,23 @@ export function defaultProductArtworks(
       };
     });
   }
-  if (!isAirConditioner(product)) return [];
+  const conditioner = isAirConditioner(product);
+  const printer = isPrinter(product);
+  if (!conditioner && !printer) return [];
   const source = sourceEntries(product);
   const artworks: Artwork[] = [];
-  if (hasFeature(source, "wifi"))
+  if (conditioner ? hasFeature(source, "wifi") : printerHasWifi(product, source))
     artworks.push({
-      id: "ac-wifi",
+      id: conditioner ? "ac-wifi" : "printer-wifi",
       type: "wifi",
       label: "WiFi",
       image: `${BADGE_ROOT}/wifi.svg`,
       relativeTo: "image",
       x: 90,
-      y: -28,
+      y: conditioner ? -28 : 5,
       width: 10,
     });
-  if (hasInverter(source))
+  if (conditioner && hasInverter(source))
     artworks.push({
       id: "ac-inverter",
       type: "inverter",
@@ -244,7 +276,7 @@ export function defaultProductArtworks(
       y: 8,
       width: 32,
     });
-  const grade = energyClass(source);
+  const grade = conditioner ? energyClass(source) : null;
   if (grade === "A+++")
     artworks.push({
       id: "ac-energy",
