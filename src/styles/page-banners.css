@@ -88,6 +88,9 @@
 .brochure-product-banner[data-has-image="true"] {
   grid-template-columns: minmax(0, 53fr) minmax(0, 47fr);
 }
+.brochure-product-banner[data-layout="image-left"] > .page-banner-image > img {
+  object-position: left center;
+}
 .brochure-product-banner[data-layout="image-right"][data-has-image="true"] {
   grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
 }

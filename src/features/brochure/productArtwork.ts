@@ -1,9 +1,10 @@
 import type { Product, Artwork, Campaign } from "../../domain/models";
 import { reflowDefaultLargeBundleImages } from "./largeBundleLayout";
-import { defaultProductImageScale } from "./tvSpecs";
+import { defaultProductImageScale, isTelevision } from "./tvSpecs";
 import { productDesignFor } from "../settings/product-design-defaults";
 import { bundleMemberByCode } from "./bundleMemberUpdates";
 import { catalogDetailFacts, savedDetailEntries } from "./detailFacts";
+export const LG_MAGIC_REMOTE_IMAGE = "/images/lg-magic-remote.png";
 const BADGE_ROOT = "/api/assets/legacy/assets/product-badges";
 const FEATURE_WORDS = {
   wifi: /\bwi[\s_\p{Pd}]?fi\b/iu,
@@ -104,6 +105,23 @@ function printerHasWifi(
     wirelessSpecs.push(["wifi", "yes"]);
   }
   return hasFeature([...source, ...wirelessSpecs], "wifi");
+}
+
+function hasLgMagicRemote(product: Partial<Product>) {
+  const lg = product.brand?.trim()
+    ? /^LG$/i.test(product.brand.trim())
+    : /\bLG\b/i.test(product.name || "");
+  if (!lg || !isTelevision(product)) return false;
+  const remote = /\b(?:magic[\s-]+remote|telekomand[ae]\s+magjike)\b/i;
+  const facts = sourceEntries(product).filter(([key, value]) =>
+    Boolean(value) && remote.test(`${key} ${value}`),
+  );
+  const excludesRemote = facts.some(([key, value]) =>
+    (remote.test(key) && explicitNo.test(value)) ||
+    /\b(?:without|no|pa|optional|opsionale)\s+(?:AI\s+)?(?:magic[\s-]+remote|telekomand[ae]\s+magjike)\b/i.test(`${key} ${value}`) ||
+    /\b(?:magic[\s-]+remote|telekomand[ae]\s+magjike)\s*[-:]?\s*(?:is\s+)?(?:not\s+(?:included|supplied)|sold\s+separately|optional|ready|compatible|jo)\b/i.test(`${key} ${value}`),
+  );
+  return facts.length > 0 && !excludesRemote;
 }
 
 function mentionsFeature(
@@ -249,6 +267,18 @@ export function defaultProductArtworks(
       };
     });
   }
+  if (hasLgMagicRemote(product))
+    return [{
+      id: "lg-magic-remote",
+      type: "image",
+      label: "LG Magic Remote",
+      image: LG_MAGIC_REMOTE_IMAGE,
+      relativeTo: "image",
+      x: 44,
+      y: 85,
+      width: 18,
+      zIndex: 14,
+    }];
   const conditioner = isAirConditioner(product);
   const printer = isPrinter(product);
   if (!conditioner && !printer) return [];
