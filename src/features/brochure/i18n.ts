@@ -1,4 +1,7 @@
 const translations: Record<string, string> = {
+  "Website PDF": "PDF për faqen e internetit",
+  "Automatically optimizes the PDF for the 4.99 MB website limit.": "Optimizon automatikisht PDF-në për kufirin 4.99 MB të faqes së internetit.",
+  "Could not fit this brochure under 4.99 MB.": "Broshura nuk mund të kompresohej nën 4.99 MB.",
   "Banner product link": "Lidhja e produktit në baner",
   "View banner product at Neptun": "Shiko produktin e banerit në Neptun",
   "Clickable area": "Zona e klikueshme",

@@ -175,6 +175,44 @@ function canvasBlob(
   );
 }
 
+const WEBSITE_PDF_LIMIT = 4_990_000;
+
+async function websitePageJpeg(canvas: HTMLCanvasElement, budget: number) {
+  const resized = canvas.ownerDocument.createElement("canvas");
+  try {
+    let source = canvas;
+    for (;;) {
+      const highQuality = await canvasBlob(source, "image/jpeg", 0.98);
+      if (highQuality.size <= budget) return highQuality;
+      let low = 0.76;
+      let high = 0.98;
+      let best = await canvasBlob(source, "image/jpeg", low);
+      if (best.size <= budget) {
+        for (let pass = 0; pass < 6; pass++) {
+          const quality = (low + high) / 2;
+          const candidate = await canvasBlob(source, "image/jpeg", quality);
+          if (candidate.size <= budget) {
+            best = candidate;
+            low = quality;
+          } else high = quality;
+        }
+        return best;
+      }
+      if (source.width <= 128) throw new Error(t("Could not fit this brochure under 4.99 MB."));
+      const factor = Math.min(0.9, Math.sqrt(budget / best.size));
+      resized.width = Math.max(128, Math.floor(source.width * factor));
+      resized.height = Math.max(1, Math.round(resized.width * canvas.height / canvas.width));
+      const context = resized.getContext("2d");
+      if (!context) throw new Error(t("Could not create the image file."));
+      context.imageSmoothingQuality = "high";
+      context.drawImage(canvas, 0, 0, resized.width, resized.height);
+      source = resized;
+    }
+  } finally {
+    resized.width = resized.height = 0;
+  }
+}
+
 const nextFrame = () =>
   new Promise((resolve) => requestAnimationFrame(resolve));
 
@@ -464,6 +502,7 @@ export function BrochureExport({
   );
   const [format, setFormat] = useState("pdf");
   const [compactPdf, setCompactPdf] = useState(false);
+  const [websitePdf, setWebsitePdf] = useState(false);
   const [scope, setScope] = useState("all");
   const [pageIndex, setPageIndex] = useState(
     Math.max(0, Math.min(pageCount - 1, initialPage)),
@@ -521,14 +560,19 @@ export function BrochureExport({
       onClose();
       return;
     }
-    const { pageCount, pages, geometry, labels } = exportLayout(latest);
+    const { pageCount, pages, geometry: fullGeometry, labels } = exportLayout(latest);
     const selectedPage = Math.max(0, Math.min(pageCount - 1, pageIndex));
     const indexes = scope === "all" ? Array.from({ length: pageCount }, (_, index) => index) : [selectedPage];
+    const website = format === "pdf" && websitePdf;
+    const geometry = website && indexes.length > 1
+      ? brochureExportGeometry(latest, fullGeometry.previewWidth, "print")
+      : fullGeometry;
+    let websiteBudget = WEBSITE_PDF_LIMIT - Math.max(50_000, indexes.length * 4_000);
     const snapshot = brochureExportSnapshot(
       latest,
       format === "jpg" ? "jpeg" : format === "png" ? "png" : "pdf",
       scope === "one" ? selectedPage + 1 : undefined,
-      format === "pdf" ? compactPdf ? "compact" : "lossless" : undefined,
+      format === "pdf" ? compactPdf || website ? "compact" : "lossless" : undefined,
     );
     const exportCampaign = exportCampaignImages(latest);
     setBusy(true);
@@ -617,12 +661,14 @@ export function BrochureExport({
               [geometry.pdfWidthMm, geometry.pdfHeightMm],
               geometry.orientation,
             );
-          const image = compactPdf
-            ? new Uint8Array(await (await canvasBlob(canvas, "image/jpeg", 0.98)).arrayBuffer())
-            : canvas;
+          const jpeg = website
+            ? await websitePageJpeg(canvas, Math.floor(websiteBudget / (indexes.length - position)))
+            : compactPdf ? await canvasBlob(canvas, "image/jpeg", 0.98) : undefined;
+          if (website && jpeg) websiteBudget -= jpeg.size;
+          const image = jpeg ? new Uint8Array(await jpeg.arrayBuffer()) : canvas;
           pdf.addImage(
             image,
-            compactPdf ? "JPEG" : "PNG",
+            jpeg ? "JPEG" : "PNG",
             0,
             0,
             geometry.pdfWidthMm,
@@ -657,11 +703,16 @@ export function BrochureExport({
         canvas.width = 0;
         canvas.height = 0;
       }
-      if (pdf)
+      if (pdf) {
+        const blob = pdf.output("blob");
+        if (website && blob.size > WEBSITE_PDF_LIMIT) {
+          throw new Error(t("Could not fit this brochure under 4.99 MB."));
+        }
         file = {
-          blob: pdf.output("blob"),
-          filename: `${base}${scope === "all" ? "" : `-page-${String(selectedPage + 1).padStart(2, "0")}`}.pdf`,
+          blob,
+          filename: `${base}${scope === "all" ? "" : `-page-${String(selectedPage + 1).padStart(2, "0")}`}${website ? "-website" : ""}.pdf`,
         };
+      }
       if (zip) {
         setProgress(t("Packing pages…"));
         file = {
@@ -709,7 +760,7 @@ export function BrochureExport({
         <div className="cs-export-modal">
           <p>
             {t(pageFormat.label)} · {geometry.width} × {geometry.height} px
-            {format === "pdf" ? ` · ${geometry.dpi} DPI` : ""}.{" "}
+            {format === "pdf" ? websitePdf ? " · ≤ 4.99 MB" : ` · ${geometry.dpi} DPI` : ""}.{" "}
             {t("Choose a complete brochure or one page.")}
           </p>
           <div
@@ -745,7 +796,7 @@ export function BrochureExport({
               <input
                 type="checkbox"
                 checked={compactPdf}
-                disabled={busy}
+                disabled={busy || websitePdf}
                 onChange={(event) => {
                   resetPreparedDownload();
                   setCompactPdf(event.target.checked);
@@ -754,6 +805,18 @@ export function BrochureExport({
               <span>
                 <strong>{t("Compact PDF")}</strong>
                 <small>{t("Same resolution with high-quality image compression.")}</small>
+              </span>
+            </label>
+          )}
+          {format === "pdf" && (
+            <label className="cs-export-compact">
+              <input type="checkbox" checked={websitePdf} disabled={busy} onChange={(event) => {
+                resetPreparedDownload();
+                setWebsitePdf(event.target.checked);
+              }} />
+              <span>
+                <strong>{t("Website PDF")}</strong>
+                <small>{t("Automatically optimizes the PDF for the 4.99 MB website limit.")}</small>
               </span>
             </label>
           )}
