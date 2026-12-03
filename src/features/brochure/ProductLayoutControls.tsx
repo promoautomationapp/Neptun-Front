@@ -29,7 +29,9 @@ export function ProductLayoutControls({
     ...product.brochureImagePlacement,
     allowOverflow: true,
   };
-  const annotationType = tvScreenInches(product)
+  const anchored = campaign.brochureWorkflowVersion === 1;
+  const televisionInches = tvScreenInches(product, anchored);
+  const annotationType = televisionInches
     ? "television"
     : usesPhoneCornerAnnotation(product)
       ? "phone"
@@ -43,8 +45,7 @@ export function ProductLayoutControls({
     horizontalLength: resolved.horizontalLength ?? 1,
     verticalLength: resolved.verticalLength ?? 1,
   };
-  const inches = tvScreenInches(product) || otherScreenInches(product);
-  const anchored = campaign.brochureWorkflowVersion === 1;
+  const inches = televisionInches || otherScreenInches(product, anchored);
   function field(
     label: string,
     value: number,

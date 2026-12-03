@@ -1882,8 +1882,9 @@ function StandardProductCard({
     refrigerationPhoto
   );
   const desktopMac = isAppleProduct(product) && /\biMac\b/i.test(product.name);
-  const screenInches = tvScreenInches(product);
-  const otherInches = otherScreenInches(product);
+  const allowAnchorDrag = campaign.brochureWorkflowVersion === 1;
+  const screenInches = tvScreenInches(product, allowAnchorDrag);
+  const otherInches = otherScreenInches(product, allowAnchorDrag);
   const monitor = Boolean(otherInches) && otherScreenKind(product) === "monitor";
   const phoneCorner = usesPhoneCornerAnnotation(product);
   const phonePhoto = isMobilePhone(product);
@@ -2635,7 +2636,7 @@ function StandardProductCard({
                   <EditableScreenAnnotation
                     product={product}
                     anchorToPhoto
-                    allowAnchorDrag={campaign.brochureWorkflowVersion === 1}
+                    allowAnchorDrag={allowAnchorDrag}
                     monitor={monitor}
                     televisionVariant={isBlackFridayBrochure(campaign) ? "black-friday" : "default"}
                     onChange={changeProduct}

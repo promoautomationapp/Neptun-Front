@@ -94,15 +94,16 @@ export function hasEditableScreen(product: Partial<Product>) {
   );
 }
 
-export function tvScreenInches(product: Partial<Product>) {
+export function tvScreenInches(product: Partial<Product>, includeBareScreen = false) {
   if (isAppleProduct(product)) return null;
   if (!isTelevision(product)) return null;
   const specs = Object.entries(product.specs || {});
-  const sizeSpec = specs.find(([key]) =>
-    /p[ëe]rmasat|diagonal|screen\s*size|ekran|display/i.test(key),
+  const sizeSpecs = specs.filter(([key]) =>
+    /p[ëe]rmasat|diagonal|screen\s*size|ekran|display/i.test(key) ||
+    (includeBareScreen && /^screen$/i.test(key.trim())),
   );
   const sizeSources = [
-    sizeSpec?.[1],
+    ...(includeBareScreen ? sizeSpecs : sizeSpecs.slice(0, 1)).map(([, value]) => value),
     ...(product.brochureDetails || []).map((detail) =>
       typeof detail === "string" ? detail : detail.text,
     ),
@@ -146,12 +147,13 @@ export function defaultProductImageScale(product: Partial<Product>) {
   return Number(Math.min(1, scale).toFixed(4));
 }
 
-export function otherScreenInches(product: Partial<Product>) {
+export function otherScreenInches(product: Partial<Product>, includeBareScreen = false) {
   if (isAppleProduct(product)) return null;
   const kind = otherScreenKind(product);
   if (!kind) return null;
   const screenSpecs = Object.entries(product.specs || {}).filter(([key]) =>
-    /ekran|display|screen\s*size|p[ëe]rmasat|diagonal/i.test(key),
+    /ekran|display|screen\s*size|p[ëe]rmasat|diagonal/i.test(key) ||
+    (includeBareScreen && /^screen$/i.test(key.trim())),
   );
   const sources = [
     ...screenSpecs.map(([, value]) => value),

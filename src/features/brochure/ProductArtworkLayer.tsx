@@ -168,10 +168,11 @@ export function bundleScreenAnnotationPlacement(
   member: Product | null,
   image: HTMLImageElement | null,
   container: HTMLElement | null | undefined,
+  includeBareScreen = false,
 ): BundleScreenAnnotation | null {
   if (!member || !image || !container) return null;
-  const television = tvScreenInches(member);
-  const inches = television || otherScreenInches(member);
+  const television = tvScreenInches(member, includeBareScreen);
+  const inches = television || otherScreenInches(member, includeBareScreen);
   const embeddedInRenderedPhoto =
     tvInchesEmbedded(member) &&
     normalizeScreenPhotoSource(screenPhotoSource(member, image)) ===
@@ -294,6 +295,7 @@ function ArtworkPhoto({
         member,
         image,
         container,
+        allowAnchorDrag,
       );
       setAnnotation((current) =>
         JSON.stringify(current) === JSON.stringify(nextAnnotation)
@@ -332,7 +334,7 @@ function ArtworkPhoto({
       image?.removeEventListener("error", update);
       card?.removeEventListener("brochure-photo-clearance", update);
     };
-  }, [member, artwork.image, fitted.x, fitted.y, fitted.scale]);
+  }, [member, artwork.image, fitted.x, fitted.y, fitted.scale, allowAnchorDrag]);
   return (
     <>
       <img
