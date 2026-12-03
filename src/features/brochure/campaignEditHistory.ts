@@ -1,4 +1,5 @@
 import type { Campaign } from "../../domain/models";
+import { brochureAccessFields } from "./brochureEditingAccess";
 export const CAMPAIGN_HISTORY_LIMIT = 4;
 const REVIEW_FIELDS = ["status", "reviewComments", "reviewHistory"] as const;
 const NON_EDIT_FIELDS = [
@@ -6,6 +7,7 @@ const NON_EDIT_FIELDS = [
   "updatedBy",
   "version",
   ...REVIEW_FIELDS,
+  ...brochureAccessFields,
 ] as const;
 const SERVER_DEFAULTS = {
   showCoverBand: false,
@@ -41,7 +43,7 @@ export function restoreCampaignEdit(
       restored[field] = structuredClone(current[field]);
     else delete restored[field];
   };
-  for (const field of [...REVIEW_FIELDS, "version", "updatedBy"] as const)
+  for (const field of [...REVIEW_FIELDS, ...brochureAccessFields, "version", "updatedBy"] as const)
     preserve(field);
   return restored;
 }

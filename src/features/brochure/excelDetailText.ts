@@ -1,6 +1,8 @@
 import type { Product } from "../../domain/models";
 import { groupImportedPhoneDetails } from "./mobileDetails";
 
+export const WORKSHEET_DETAIL_LIMIT = 4;
+
 const heading = (value: unknown) => String(value ?? "")
   .normalize("NFD")
   .replace(/\p{M}/gu, "")
@@ -67,6 +69,7 @@ export function legacyExcelDetailLines(source: string) {
 }
 
 export function automaticExcelDetailLines(product: Omit<Partial<Product>, "brochureDetails"> & { brochureDetails?: readonly unknown[] }) {
+  if (product.excelSource?.preserveWorksheet) return undefined;
   const source = excelDetailCell(product);
   if (!source || product.autoSpecsDisabled || product.brochureDetailOrderManual) return undefined;
   const { brochureDetails: saved, ...identity } = product;

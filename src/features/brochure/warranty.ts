@@ -57,6 +57,7 @@ export function productWarranty(product: Partial<Product>) {
   if (selected) return warrantyFact(...selected);
   const explicit = warrantyDuration(product.warranty);
   if (explicit) return explicit;
+  if (product.excelSource?.preserveWorksheet) return null;
   const facts = [
     ...catalogDetailFacts(product).map(({ key, value }) => [key, value]),
     ...Object.entries(product.excelSource?.cells || {}),

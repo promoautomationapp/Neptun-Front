@@ -179,7 +179,7 @@ import { LargeBundleOffer } from "./LargeBundleOffer";
 import { isLargeBundleOffer } from "./largeBundleLayout";
 import { bundleMemberText } from "./bundleMemberCopy";
 import { detailCountLabel, detailPlainText, manuallyEditedDetail, savedDetailEntries } from "./detailFacts";
-import { excelDetailCell } from "./excelDetailText";
+import { excelDetailCell, WORKSHEET_DETAIL_LIMIT } from "./excelDetailText";
 import { isScalarDetail } from "./detailTypography";
 import { hasApplePhotos, usesSharedProductDefaults } from "./productTypes";
 import { DetailContent, DetailText, FittedDetailValue } from "./DetailContent";
@@ -895,25 +895,36 @@ function Price({
   interior,
 }: PriceProps) {
   const rotate = useBrochureRotation("product", product.code);
+  const explicitEditing = campaign.brochureWorkflowVersion === 1;
+  const editPriceFromArtwork = explicitEditing ? undefined : onEditPrice;
   if (!validOffer(product))
     return (
       <div
         className="brochure-price missing"
-        role={onEditPrice ? "button" : undefined}
-        tabIndex={onEditPrice ? 0 : undefined}
-        onClick={onEditPrice ? () => onEditPrice(product) : undefined}
+        role={editPriceFromArtwork ? "button" : undefined}
+        tabIndex={editPriceFromArtwork ? 0 : undefined}
+        onClick={editPriceFromArtwork ? () => editPriceFromArtwork(product) : undefined}
         onKeyDown={
-          onEditPrice
+          editPriceFromArtwork
             ? (event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  onEditPrice(product);
+                  editPriceFromArtwork(product);
                 }
               }
             : undefined
         }
       >
-        Vendos çmimin e ofertës
+        {explicitEditing && onEditPrice ? (
+          <button
+            type="button"
+            className="cs-price-missing-edit"
+            data-export-hide="true"
+            onClick={() => onEditPrice(product)}
+          >
+            Vendos çmimin e ofertës
+          </button>
+        ) : "Vendos çmimin e ofertës"}
       </div>
     );
   const saleText = money(product.sale);
@@ -943,15 +954,15 @@ function Price({
         ...regionStyle(placement),
         ...priceScale,
       })}
-      role={onEditPrice ? "button" : undefined}
-      tabIndex={onEditPrice ? 0 : undefined}
-      onClick={onEditPrice ? () => onEditPrice(product) : undefined}
+      role={editPriceFromArtwork ? "button" : undefined}
+      tabIndex={editPriceFromArtwork ? 0 : undefined}
+      onClick={editPriceFromArtwork ? () => editPriceFromArtwork(product) : undefined}
       onKeyDown={
-        onEditPrice
+        editPriceFromArtwork
           ? (event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
-                onEditPrice(product);
+                editPriceFromArtwork(product);
               }
             }
           : undefined
@@ -983,7 +994,7 @@ function Price({
             showRegular={hasRegularPrice(product)}
             savingMode={savingMode}
             showSaving={!usesOnlineSavingsCircle(campaign)}
-            onEditSavings={onEditSavings}
+            onEditSavings={explicitEditing ? undefined : onEditSavings}
             savingStyle={{
               ...savingRegionStyle(product.brochureContentPlacement?.saving),
               ...defaultRegionScale(
@@ -1058,7 +1069,29 @@ function Price({
           containWithinCard={containLayout}
         />
       )}
-      {onEditSavings && (
+      {explicitEditing && (onEditPrice || onEditSavings) && (
+        <div className="cs-price-edit-actions" data-export-hide="true">
+          {onEditPrice && (
+            <button
+              type="button"
+              aria-label={`${t("Edit price here")}: ${product.name}`}
+              onClick={() => onEditPrice(product)}
+            >
+              <EditorIcon name="edit" /> {t("Edit price here")}
+            </button>
+          )}
+          {onEditSavings && (
+            <button
+              type="button"
+              aria-label={`${t("Edit savings badge")}: ${product.name}`}
+              onClick={() => onEditSavings(product)}
+            >
+              <EditorIcon name="edit" /> {t("Savings badge")}
+            </button>
+          )}
+        </div>
+      )}
+      {!explicitEditing && onEditSavings && (
         <button
           type="button"
           className="cs-price-savings-settings"
@@ -1092,8 +1125,31 @@ export function ProductBannerArtwork({
   const placement = useBannerPlacement(artwork, onChange);
   const banner = artwork.productBanner;
   const offer = banner?.offer;
+  const layerEditing = campaign.brochureWorkflowVersion === 1;
+  const [cutout, setCutout] = React.useState<{ source: string; image: string }>();
+  const productPhoto = cutout?.source === offer?.image ? cutout?.image : offer?.image;
+  const region = (field: Parameters<typeof placement.current>[0], label: string) => ({
+    style: { transform: bannerPlacementTransform(placement.current(field)) },
+    title: onChange ? label : undefined,
+    onPointerDown: onChange ? (event: React.PointerEvent<HTMLElement>) => placement.start(event, field, event.currentTarget) : undefined,
+  });
+  const resizeRegion = (field: Parameters<typeof placement.current>[0], label: string) =>
+    layerEditing && onChange && (
+      <CornerHandles label={label} className="banner-part-resize" onStart={(event, corner) => placement.start(event, field, event.currentTarget.parentElement, corner)} />
+    );
+  const interactions = onChange ? {
+    onPointerMove: placement.move,
+    onPointerUp: (event: React.PointerEvent) => placement.finish(event, true),
+    onPointerCancel: (event: React.PointerEvent) => placement.finish(event, false),
+    onLostPointerCapture: (event: React.PointerEvent) => placement.finish(event, false),
+  } : {};
+  const image = artwork.image && (
+    <BannerImage artwork={artwork} enableProductLink={!onChange} {...(layerEditing ? region("bannerBackgroundPlacement", t("Move banner background image")) : {})}>
+      {resizeRegion("bannerBackgroundPlacement", t("Banner background"))}
+    </BannerImage>
+  );
   if (!offer || banner.layout === "image-only")
-    return artwork.image ? <BannerImage artwork={artwork} enableProductLink={!onChange} /> : null;
+    return layerEditing && image ? <div className="brochure-banner-background-only" {...interactions}>{image}</div> : image || null;
   const product: Product = { ...offer, source: "import" };
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
@@ -1103,24 +1159,33 @@ export function ProductBannerArtwork({
   const model = tefal
     ? name.match(/\s+((?:DUETTO\+\s+)?(?=[A-Z0-9-]{5,}$)(?=[A-Z0-9-]*\d)[A-Z0-9-]+)$/i)
     : null;
-  const image = artwork.image && <BannerImage artwork={artwork} enableProductLink={!onChange} />;
+  const details = layerEditing ? Object.entries(product.specs || {}).filter(([label, value]) => value && !isWarrantyDetail(label, value)).slice(0, 4) : [];
+  const warranty = layerEditing ? productWarranty(product) : null;
+  const hasDetails = details.length > 0 || Boolean(warranty);
+  const price = <Price
+    campaign={campaign}
+    product={product}
+    priceLogo={priceLogoSource(campaign)}
+    installments={installmentCount(campaign)}
+    style={style}
+    savingMode={savingMode}
+  />;
   return (
     <div
       className="brochure-product-banner"
       data-layout={banner.layout}
       data-has-image={Boolean(image)}
+      data-banner-layers={layerEditing || undefined}
       data-banner-editable={onChange ? "true" : undefined}
-      data-banner-overflow={Boolean(placement.offer || placement.photo || placement.savings) || undefined}
+      data-banner-overflow={Boolean(layerEditing || placement.offer || placement.photo || placement.savings) || undefined}
       style={{ color: artwork.color }}
-      onPointerMove={onChange ? placement.move : undefined}
-      onPointerUp={onChange ? (event) => placement.finish(event, true) : undefined}
-      onPointerCancel={onChange ? (event) => placement.finish(event, false) : undefined}
-      onLostPointerCapture={onChange ? (event) => placement.finish(event, false) : undefined}
+      {...interactions}
     >
       {image}
       <div
         className="brochure-banner-offer"
         data-tefal-price-rule={tefal || undefined}
+        data-banner-details={hasDetails || undefined}
         ref={offerRef}
         style={{ transform: bannerPlacementTransform(placement.offer) }}
       >
@@ -1129,7 +1194,11 @@ export function ProductBannerArtwork({
             <div className="brochure-banner-photo-positioned" ref={photoRef} style={{ transform: bannerPlacementTransform(placement.photo) }}>
               <img
                 className="brochure-banner-product-photo"
-                src={product.image}
+                src={layerEditing ? productPhoto : product.image}
+                onLoad={layerEditing && productPhoto === offer.image && offer.image ? (event) => {
+                  const image = productPhotoWithoutPlainBackdrop(event.currentTarget);
+                  if (image) setCutout({ source: offer.image!, image });
+                } : undefined}
                 alt={product.name}
                 title={onChange ? t("Drag banner product photo") : undefined}
                 onPointerDown={onChange ? (event) => placement.start(event, "bannerPhotoPlacement", photoRef.current) : undefined}
@@ -1141,7 +1210,7 @@ export function ProductBannerArtwork({
             </div>
           </div>
         )}
-        <div className="brochure-banner-product-copy">
+        <div className="brochure-banner-product-copy" {...(layerEditing ? region("bannerCopyPlacement", t("Move banner product name")) : {})}>
           {colors.length > 1 && (
             <span
               className="brochure-banner-colors"
@@ -1164,6 +1233,7 @@ export function ProductBannerArtwork({
           )}
           <span data-product-name>{model ? name.slice(0, model.index) : name}</span>
           {model && <span className="brochure-banner-model brochure-product-code">{model[1]}</span>}
+          {resizeRegion("bannerCopyPlacement", t("Product name"))}
         </div>
         <div className="brochure-banner-prices">
           {validSale(product) &&
@@ -1171,10 +1241,12 @@ export function ProductBannerArtwork({
               usesOnlineSavingsCircle(campaign)) && (
               <span
                 className="brochure-banner-saving"
-                style={{ transform: placement.savings ? `translate(${placement.savings.x}cqw, ${placement.savings.y}cqw)` : undefined }}
                 data-editable={onChange ? "true" : undefined}
-                title={onChange ? t("Move savings badge") : undefined}
-                onPointerDown={onChange ? (event) => placement.start(event, "bannerSavingsOffset", event.currentTarget) : undefined}
+                {...(layerEditing ? region("bannerSavingsPlacement", t("Move savings badge")) : {
+                  style: { transform: placement.savings ? `translate(${placement.savings.x}cqw, ${placement.savings.y}cqw)` : undefined },
+                  title: onChange ? t("Move savings badge") : undefined,
+                  onPointerDown: onChange ? (event: React.PointerEvent<HTMLElement>) => placement.start(event, "bannerSavingsOffset", event.currentTarget) : undefined,
+                })}
               >
                 <SavingsCircleArtwork
                   product={product}
@@ -1182,17 +1254,18 @@ export function ProductBannerArtwork({
                   width={brochureSavingsFrameWidth(product)}
                   defaultTextColor={usesOnlineSavingsCircle(campaign) ? ONLINE_SAVINGS_TEXT : undefined}
                 />
+                {resizeRegion("bannerSavingsPlacement", t("Savings badge"))}
               </span>
             )}
-          <Price
-            campaign={campaign}
-            product={product}
-            priceLogo={priceLogoSource(campaign)}
-            installments={installmentCount(campaign)}
-            style={style}
-            savingMode={savingMode}
-          />
+          {layerEditing ? <div className="brochure-banner-price-group" {...region("bannerPricePlacement", t("Move banner prices"))}>{price}{resizeRegion("bannerPricePlacement", t("Price"))}</div> : price}
         </div>
+        {hasDetails && (
+          <div className="brochure-banner-details" {...region("bannerDetailsPlacement", t("Move banner product details"))}>
+            {details.map(([label, value]) => <span key={label}>{value}</span>)}
+            {warranty && <span>{warranty.count} {warranty.unit} {t("Warranty")}</span>}
+            {resizeRegion("bannerDetailsPlacement", t("Product details"))}
+          </div>
+        )}
         {tefal && (
           <ProductNameDivider rowRef={offerRef} copySelector=".brochure-banner-product-copy" firstLine keepCopyInFrame />
         )}
@@ -1414,7 +1487,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
         savingMode={savingMode}
         defaultTextColor={usesOnlineSavingsCircle(campaign) ? ONLINE_SAVINGS_TEXT : undefined}
         className="brochure-red-reference-saving"
-        onEditSavings={onEditSavings}
+        onEditSavings={campaign.brochureWorkflowVersion === 1 ? undefined : onEditSavings}
         style={{
           ...savingRegionStyle(contentPlacement.saving),
           ...defaultRegionScale(campaign, "saving", contentPlacement.saving),
@@ -1650,6 +1723,7 @@ function StandardProductCard({
   dropCode,
 }: ProductCardProps) {
   const rotate = useBrochureRotation("product", product.code);
+  const editSavingsFromArtwork = campaign.brochureWorkflowVersion === 1 ? undefined : onEditSavings;
   const sharedDefaults = usesSharedProductDefaults(campaign);
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
@@ -1657,6 +1731,7 @@ function StandardProductCard({
   const colors = productColors(product);
   const blueReference = usesBlueReferencePrice(product, campaign);
   const conditioner = isAirConditioner(product);
+  const worksheet = product.excelSource?.preserveWorksheet === true;
   const excelSpecs = Boolean(excelDetailCell(product));
   const importedSpecs = Array.isArray(product.brochureDetails) || (excelSpecs && !product.autoSpecsDisabled);
   const sourceSpecs = importedSpecs
@@ -1675,7 +1750,7 @@ function StandardProductCard({
       );
   const headlineDetails = conditioner ? conditionerHeadlineDetails(sourceSpecs) : [];
   const headlineKeys = new Set(headlineDetails.map(([key]) => key));
-  const allSpecs = conditioner && !product.autoSpecsDisabled && !product.brochureDetailOrderManual
+  const allSpecs = conditioner && !worksheet && !product.autoSpecsDisabled && !product.brochureDetailOrderManual
     ? [...headlineDetails, ...sourceSpecs.filter(([key]) => !headlineKeys.has(key))]
     : sourceSpecs;
   const warranty = productWarranty(product);
@@ -1726,7 +1801,7 @@ function StandardProductCard({
     isWarrantyDetail(key, text) && product.detailBlockPlacements?.[key]?.hidden !== true);
   const reusedWarrantyKey = allSpecs.some(([key, text]) => key === "__warranty" && !isWarrantyDetail(key, text));
   const warrantyKey = reusedWarrantyKey ? selectedWarranty?.[0] || "__warranty-fact" : "__warranty";
-  const warrantyInStrip = (referenceStrip && !blueReference) || Boolean(selectedWarranty && importedSpecs);
+  const warrantyInStrip = worksheet || (referenceStrip && !blueReference) || Boolean(selectedWarranty && importedSpecs);
   const selectedSpecs = importedSpecs || product.autoSpecsDisabled;
   const explicitSelection = excelSpecs || product.autoSpecsDisabled;
   const printableSpecs = allSpecs.filter(
@@ -1740,11 +1815,15 @@ function StandardProductCard({
     product,
     importedSpecs ? printableSpecs : brochureDefaultDetailEntries(product, printableSpecs),
   );
-  const legacySpecs =
-    explicitSelection
+  const legacySpecs = worksheet
+    ? printableSpecs.filter(([key], index) => {
+        const hidden = product.detailBlockPlacements?.[key]?.hidden;
+        return hidden === undefined ? product.autoSpecsDisabled || index < WORKSHEET_DETAIL_LIMIT : !hidden;
+      })
+    : explicitSelection
       ? visibleOptionalProductDetails(product, printableSpecs)
       : brochureVisibleDetailEntries(preferredSpecs, { maxBlocks: AUTOMATIC_BROCHURE_DETAILS });
-  const blueGroups = blueReference && !explicitSelection && !preferredSpecs.some(([key, value]) => manuallyEditedDetail(product, key, value))
+  const blueGroups = blueReference && !worksheet && !explicitSelection && !preferredSpecs.some(([key, value]) => manuallyEditedDetail(product, key, value))
     ? blueReferenceDetailGroups(product, preferredSpecs, {
         phone:
           sideDetails && isMobilePhone(product) && !isAppleProduct(product),
@@ -1785,7 +1864,7 @@ function StandardProductCard({
     brandHeaderAtTop && isAppleProduct(product) && !contentPlacement.details;
   const printedName = brochureProductName(product, undefined, campaign);
   const preserveAppleName = campaign.uppercaseFirstFilledDetail && isAppleProduct(product);
-  const displayName = preserveAppleName
+  const displayName = preserveAppleName && !worksheet
     ? formatDetailTextCase(printedName, "original")
     : printedName;
   const printedCode = product.brochureCode?.trim() ?? "";
@@ -2279,7 +2358,7 @@ function StandardProductCard({
         <span
           className="brochure-product-top-name"
           data-product-name="true"
-          data-preserve-product-case={preserveAppleName || undefined}
+          data-preserve-product-case={worksheet || preserveAppleName || undefined}
           {...rotate("name", `${t("Product name")} · ${product.name}`)}
           {...inlineText(
             displayName,
@@ -2472,7 +2551,7 @@ function StandardProductCard({
             savingMode={savingMode}
             defaultTextColor={usesOnlineSavingsCircle(campaign) ? ONLINE_SAVINGS_TEXT : undefined}
             className="brochure-red-reference-saving"
-            onEditSavings={onEditSavings}
+            onEditSavings={editSavingsFromArtwork}
             style={{
               ...(campaign.brochureFooter?.style === "reference" &&
               hero &&
@@ -2501,6 +2580,7 @@ function StandardProductCard({
           </RedReferenceSavings>
         )}
         {validSale(product) &&
+          savingMode !== "none" &&
           !usesRedReferencePrice(product, campaign) &&
           !usesBlueReferencePrice(product, campaign) &&
           contentPlacement.saving?.hidden !== true &&
@@ -2522,15 +2602,15 @@ function StandardProductCard({
                   ? `Zbritje ${discount(product.regular, product.sale)} për qind`
                   : `Kurseni ${money(Number(product.regular) - Number(product.sale))} euro`
               }
-              role={onEditSavings ? "button" : undefined}
-              tabIndex={onEditSavings ? 0 : undefined}
-              onClick={onEditSavings ? () => onEditSavings(product) : undefined}
+              role={editSavingsFromArtwork ? "button" : undefined}
+              tabIndex={editSavingsFromArtwork ? 0 : undefined}
+              onClick={editSavingsFromArtwork ? () => editSavingsFromArtwork(product) : undefined}
               onKeyDown={
-                onEditSavings
+                editSavingsFromArtwork
                   ? (event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
-                        onEditSavings(product);
+                        editSavingsFromArtwork(product);
                       }
                     }
                   : undefined
@@ -2715,7 +2795,7 @@ function StandardProductCard({
           {!nameAtTop && (
             <span
               data-product-name="true"
-              data-preserve-product-case={preserveAppleName || undefined}
+              data-preserve-product-case={worksheet || preserveAppleName || undefined}
               {...rotate("name", `${t("Product name")} · ${product.name}`)}
               {...inlineText(
                 displayName,
@@ -2817,8 +2897,8 @@ function StandardProductCard({
                 key={key}
                 product={product}
                 detailKey={key}
-                respectDetailCase={campaign.uppercaseFirstFilledDetail}
-                uppercaseWhenFilled={campaign.uppercaseFirstFilledDetail && index === uppercaseDetailIndex &&
+                respectDetailCase={worksheet || campaign.uppercaseFirstFilledDetail}
+                uppercaseWhenFilled={!worksheet && campaign.uppercaseFirstFilledDetail && index === uppercaseDetailIndex &&
                   !manuallyEditedDetail(product, key, value)}
                 style={blackFridayDetailStyle(
                   sourceFrame,
@@ -2927,7 +3007,7 @@ function StandardProductCard({
                     : undefined
                 }
               >
-                {blackFridayDetail(sourceFrame, index) && !excelSpecs && !manuallyEditedDetail(product, key, value) ? (
+                {blackFridayDetail(sourceFrame, index) && !worksheet && !excelSpecs && !manuallyEditedDetail(product, key, value) ? (
                   <BlackFridayDetailContent
                     detail={blackFridayDetail(sourceFrame, index)!}
                     text={String(value)}
@@ -3255,7 +3335,7 @@ function BlackFridayPageContent(
           campaign={campaign}
           product={{
             ...product,
-            ...(!sharedDefaults && product.brandLogo === undefined && frames[index]?.brandImage
+            ...(!sharedDefaults && !product.excelSource?.preserveWorksheet && product.brandLogo === undefined && frames[index]?.brandImage
               ? { brandLogo: frames[index]!.brandImage }
               : {}),
             ...(product.brochureImagePlacement || (sharedDefaults && !frames[index]?.photo)

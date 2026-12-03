@@ -10,13 +10,14 @@ import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { neptunProductUrl } from "../products/productUrls";
 import "../../styles/page-banners.css";
 
-export function BannerImage({ artwork, enableProductLink = false }: {
+export function BannerImage({ artwork, enableProductLink = false, children, ...frame }: {
   artwork: Artwork;
   enableProductLink?: boolean;
-}) {
+  children?: React.ReactNode;
+} & Pick<React.HTMLAttributes<HTMLSpanElement>, "style" | "onPointerDown" | "title">) {
   const link = enableProductLink && neptunProductUrl(artwork.bannerProductLink?.url);
   return (
-    <span className="page-banner-image">
+    <span className="page-banner-image" {...frame}>
       <img
         src={artwork.image}
         alt={artwork.name || t("Image banner")}
@@ -50,6 +51,7 @@ export function BannerImage({ artwork, enableProductLink = false }: {
           aria-label={t("View banner product at Neptun")}
         />
       )}
+      {children}
     </span>
   );
 }

@@ -167,7 +167,7 @@ export function DetailContent({
   reference,
 }: DetailContentProps) {
   const conditioner = isAirConditioner(product);
-  if (manual) {
+  if (manual || product.excelSource?.preserveWorksheet) {
     const original = String(value);
     return (
       <FittedDetailValue

@@ -165,8 +165,18 @@ export const brochureFooterSchema = z.object({
     .regex(/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i)
     .optional(),
 });
+export const brochureEditingAccessSchema = z.object({
+  brochureWorkflowVersion: z.literal(1).optional(),
+  pmCanEditBrochure: z.boolean().optional(),
+  brochureEditLock: z.object({
+    ownerId: z.string(),
+    ownerName: z.string(),
+    lockedAt: z.string(),
+  }).optional(),
+});
 export const campaignSchema = z
   .object({
+    ...brochureEditingAccessSchema.shape,
     id: z.string(),
     name: z.string(),
     brochureFooter: brochureFooterSchema.optional(),

@@ -1,4 +1,5 @@
 import type { Campaign } from "../../domain/models";
+import { withBrochureEditingAccess } from "./brochureEditingAccess";
 
 type Fields = Record<string, unknown>;
 
@@ -90,7 +91,7 @@ function rebase(base: unknown, saved: unknown, queued: unknown, field: string): 
 /** Apply only the edits made while the prior request was in flight. */
 export function rebaseQueuedCampaign(source: Campaign, saved: Campaign, queued: Campaign): Campaign {
   const merged = rebase(source, saved, queued, "") as Campaign;
-  return {
+  return withBrochureEditingAccess({
     ...merged,
     version: saved.version,
     updatedAt: queued.updatedAt,
@@ -98,5 +99,5 @@ export function rebaseQueuedCampaign(source: Campaign, saved: Campaign, queued: 
     status: saved.status,
     reviewComments: saved.reviewComments,
     reviewHistory: saved.reviewHistory,
-  };
+  }, saved);
 }

@@ -14,7 +14,7 @@ import { t } from "./i18n";
 import { isIphoneIosDetail, visibleOptionalProductDetails } from "./optionalProductDetails";
 import { AUTOMATIC_BROCHURE_DETAILS, brochureDefaultDetailEntries } from "./detailRows";
 import { isWarrantyDetail, warrantyDuration } from "./warranty";
-import { excelDetailCell } from "./excelDetailText";
+import { excelDetailCell, WORKSHEET_DETAIL_LIMIT } from "./excelDetailText";
 
 type Change = (
   field: keyof Product | Partial<Product>,
@@ -31,6 +31,7 @@ export function ProductDetailRows({
   onChange: Change;
 }) {
   const excelDetails = Boolean(excelDetailCell(product));
+  const worksheet = product.excelSource?.preserveWorksheet === true;
   const supplied = Array.isArray(product.brochureDetails) || (excelDetails && !product.autoSpecsDisabled);
   const sourceRows: DetailEntry[] = supplied
     ? savedDetailEntries(product) || []
@@ -41,16 +42,17 @@ export function ProductDetailRows({
       ? [...sourceRows, [sourceRows.some(([key]) => key === "__warranty") ? "__warranty-fact" : "__warranty", product.warranty]]
       : sourceRows;
   const reusedWarrantyKey = rows.some(([key, text]) => key === "__warranty" && !isWarrantyDetail(key, text));
-  const automaticRows = visibleOptionalProductDetails(product, brochureDefaultDetailEntries(
+  const nonWarrantyRows = rows.filter(([key, text]) => !isWarrantyDetail(key, text));
+  const automaticRows = worksheet ? nonWarrantyRows : visibleOptionalProductDetails(product, brochureDefaultDetailEntries(
     product,
-    rows.filter(([key, text]) => !isWarrantyDetail(key, text)),
+    nonWarrantyRows,
   ));
-  const shownByDefault = new Set((excelDetails ? automaticRows : automaticRows.slice(0, AUTOMATIC_BROCHURE_DETAILS)).map(([key]) => key));
+  const shownByDefault = new Set((worksheet ? automaticRows.slice(0, WORKSHEET_DETAIL_LIMIT) : excelDetails ? automaticRows : automaticRows.slice(0, AUTOMATIC_BROCHURE_DETAILS)).map(([key]) => key));
   const isShown = (key: string, text: string) => {
     if (isWarrantyDetail(key, text)) return product.hideWarranty !== true &&
       (reusedWarrantyKey || product.detailBlockPlacements?.__warranty?.hidden !== true) &&
       product.detailBlockPlacements?.[key]?.hidden !== true;
-    if (isIphoneIosDetail(product, key, text))
+    if (!worksheet && isIphoneIosDetail(product, key, text))
       return product.detailBlockPlacements?.[key]?.hidden === false;
     const hidden = product.detailBlockPlacements?.[key]?.hidden;
     return hidden !== undefined ? !hidden : product.autoSpecsDisabled || shownByDefault.has(key);
@@ -277,7 +279,7 @@ export function ProductDetailRows({
                 <input
                   type="checkbox"
                   aria-label={
-                    isIphoneIosDetail(product, key, text)
+                    !worksheet && isIphoneIosDetail(product, key, text)
                       ? t("Show iOS version in brochure")
                       : `${t("Show detail in brochure")} ${index + 1}`
                   }

@@ -20,6 +20,8 @@ export function resolvedSavingsMode(
   product?: Partial<Product> | null,
 ): string {
   if (modes.has(product?.savingMode || "")) return product!.savingMode!;
+  if (product?.excelSource?.preserveWorksheet)
+    return product.brochureSavings?.type || "none";
   const parts = categorySegments(productCategoryPath(product || {}));
   const key = parts.join(" > ").toLocaleLowerCase();
   const candidates: Array<{ mode: string; depth: number; priority: number }> =

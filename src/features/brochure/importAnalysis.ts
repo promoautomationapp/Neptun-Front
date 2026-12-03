@@ -13,7 +13,7 @@ import {
   sharedSetPrice,
 } from "./importRowGroups";
 import type { ImportRow } from "./importRowGroups";
-import { resolveExcelOffer } from "./excelProducts";
+import { resolveExcelOffer, worksheetSavings } from "./excelProducts";
 import type { ExcelProductColumns } from "./excelProducts";
 export { catalogByCode, importCode } from "./productBundles";
 
@@ -358,6 +358,10 @@ export function analyzeImportRows(
         group.sources.map(({ index }) => rowOffset + index),
       );
       if (regular?.value) product.regular = regular.value;
+      if (excelColumns.preserveWorksheet && resolved.members[0]?.excelSource) {
+        product.excelSource = { ...resolved.members[0].excelSource, sheetBrand: product.brand || "", catalogBrand: undefined };
+        product.brochureDetails ??= [];
+      }
       if (product.catalogMissing && !(Number(product.regular) > 0))
         product.regular = null;
       if (!(Number(product.regular) > 0) && !product.catalogMissing) {
@@ -370,6 +374,7 @@ export function analyzeImportRows(
         set: true,
         product: {
           ...product,
+          ...worksheetSavings(row, excelColumns, product.regular, sale.value),
           sale: String(sale.value),
           source: "import",
           confirmedAboveRegular: false,
@@ -466,12 +471,14 @@ export function analyzeImportRows(
       code,
       product:
         !resolved.bundle &&
+        !excelColumns.preserveWorksheet &&
         !changedFacts &&
         !product.catalogMissing &&
         sale === Number(product.regular)
           ? null
           : {
               ...product,
+              ...worksheetSavings(row, excelColumns, product.regular, sale),
               sale: String(sale),
               source: "import",
               confirmedAboveRegular: false,

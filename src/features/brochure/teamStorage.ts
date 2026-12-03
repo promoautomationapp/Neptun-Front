@@ -17,7 +17,7 @@ import {
   subscribeCampaignSaveOwner,
   type CampaignDraft,
 } from "./campaignDraftRecovery";
-import { campaignSchema } from "../../domain/schemas";
+import { brochureEditingAccessSchema, campaignSchema } from "../../domain/schemas";
 import type { Campaign, JsonValue, Settings } from "../../domain/models";
 import { brochureIsOffline as isOffline, resolvedDraftImages, uploadDraftImages } from "./brochureDraftImages";
 
@@ -70,6 +70,20 @@ export const getCampaign = async (id: string, signal?: AbortSignal) => {
     (item) => item.id === id,
   )!;
 };
+export type BrochureAccessAction =
+  | { action: "lock" | "unlock" }
+  | { action: "pm-access"; enabled: boolean };
+const editingAccessUrl = (id: string) => `/api/team/campaigns/${encodeURIComponent(id)}/editing-access`;
+export const getBrochureEditingAccess = (id: string, signal?: AbortSignal) =>
+  request(editingAccessUrl(id), brochureEditingAccessSchema.extend({ version: z.number().int() }), { signal });
+export async function changeBrochureEditingAccess(id: string, action: BrochureAccessAction) {
+  const { campaign } = await request(editingAccessUrl(id), z.object({ campaign: campaignSchema }), {
+    method: "POST",
+    body: action,
+  });
+  if (campaign.version) acknowledgedVersions.set(id, campaign.version);
+  return campaign;
+}
 interface PendingSave {
   latest: Campaign | null;
   accepted?: { source: Campaign; response: Campaign };
@@ -420,8 +434,8 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
         draft.retryAt = transientSaveError(error)
           ? Date.now() + Math.max(30, error instanceof ApiError ? error.retryAfterSeconds ?? 0 : 0) * 1000
           : undefined;
-        draft.conflict =
-          error instanceof ApiError && error.code === "VERSION_CONFLICT";
+        draft.conflict = error instanceof ApiError &&
+          ["VERSION_CONFLICT", "BROCHURE_EDIT_LOCKED", "BROCHURE_PREVIEW_ONLY"].includes(error.code || "");
         if (draft.conflict)
           checkedConflicts.set(campaign.id, draftRevision(draft));
         rememberCampaignDraft(draft);

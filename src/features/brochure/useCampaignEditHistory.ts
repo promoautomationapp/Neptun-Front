@@ -17,6 +17,7 @@ import {
 interface HistoryOptions {
   activeId: string | null;
   enabled: boolean;
+  canEdit?: (campaign: Campaign) => boolean;
   persist: (campaign: Campaign) => Promise<Campaign>;
   onError?: (error: unknown) => void;
 }
@@ -51,14 +52,15 @@ function isTextEditing(target: EventTarget | null) {
 export function useCampaignEditHistory({
   activeId,
   enabled,
+  canEdit,
   persist,
   onError,
 }: HistoryOptions) {
   const [campaigns, setCampaignState] = useState<Campaign[]>([]);
   const campaignsRef = useRef<Campaign[]>([]);
   const historyRef = useRef(createCampaignEditHistory());
-  const optionsRef = useRef({ activeId, enabled, persist, onError });
-  optionsRef.current = { activeId, enabled, persist, onError };
+  const optionsRef = useRef({ activeId, enabled, canEdit, persist, onError });
+  optionsRef.current = { activeId, enabled, canEdit, persist, onError };
   const interactionRef = useRef<Interaction | null>(null);
   const sequenceRef = useRef(0);
   const setCampaigns: Dispatch<SetStateAction<Campaign[]>> = useCallback(
@@ -126,7 +128,7 @@ export function useCampaignEditHistory({
       const before = campaignsRef.current.find(
         (campaign) => campaign.id === id,
       );
-      if (!before || before.disabledAt) return null;
+      if (!before || before.disabledAt || optionsRef.current.canEdit?.(before) === false) return null;
       const after = structuredClone(withoutInheritedMonthlyDates(before));
       materializeCampaignColorVariants(after);
       mutator(after);
@@ -157,7 +159,7 @@ export function useCampaignEditHistory({
       const current = campaignsRef.current.find(
         (campaign) => campaign.id === id,
       );
-      if (!current || current.disabledAt) return false;
+      if (!current || current.disabledAt || optionsRef.current.canEdit?.(current) === false) return false;
       const snapshot = historyRef.current[direction](current);
       if (!snapshot) return false;
       const restored = restoreCampaignEdit(snapshot, current);

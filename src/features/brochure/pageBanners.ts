@@ -30,6 +30,9 @@ export function bannerProductOffer(product: Product): BannerProduct {
   return {
     code: product.code,
     name: product.name,
+    excelSource: product.excelSource?.preserveWorksheet ? product.excelSource : undefined,
+    brochureSavings: product.excelSource?.preserveWorksheet ? product.brochureSavings : undefined,
+    savingMode: product.excelSource?.preserveWorksheet ? product.savingMode : undefined,
     image:
       product.image ||
       product.localImage ||
@@ -46,6 +49,7 @@ export function bannerProductOffer(product: Product): BannerProduct {
     catalogMissing: product.catalogMissing,
     category: product.category,
     categoryPath: product.categoryPath,
+    warranty: product.warranty,
     specs: product.specs,
   };
 }

@@ -113,6 +113,7 @@ export function PageArtwork({
             onChange={onChange}
             onRemove={onRemove}
             renderProductBanner={renderProductBanner}
+            layeredBanner={campaign.brochureWorkflowVersion === 1}
             selected={selectedId === artwork.id}
             onSelect={() => setSelectedId(artwork.id)}
           />
@@ -168,6 +169,7 @@ function ArtworkItem({
   onChange,
   onRemove,
   renderProductBanner,
+  layeredBanner = false,
   selected,
   onSelect,
 }: {
@@ -177,6 +179,7 @@ function ArtworkItem({
   onChange?: PageArtworkProps["onChange"];
   onRemove?: PageArtworkProps["onRemove"];
   renderProductBanner?: PageArtworkProps["renderProductBanner"];
+  layeredBanner?: boolean;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -434,7 +437,7 @@ function ArtworkItem({
           : color;
   return (
     <div
-      className={`brochure-floating-artwork${isText ? " page-text-artwork" : ""}${isBanner ? " page-banner-artwork" : ""}${selected ? " is-selected" : ""}`}
+      className={`brochure-floating-artwork${isText ? " page-text-artwork" : ""}${isBanner ? " page-banner-artwork" : ""}${isBanner && layeredBanner ? " layered-banner" : ""}${selected ? " is-selected" : ""}`}
       data-has-banner-text-offer={hasTextOffer || undefined}
       {...(onChange
         ? artworkRotationTarget(
@@ -467,7 +470,7 @@ function ArtworkItem({
           : {}),
       }}
       onDoubleClick={
-        onChange && isImage
+        onChange && isImage && !layeredBanner
           ? (event) => {
               event.stopPropagation();
               if (editBanner) editBanner(artwork.id);
@@ -686,7 +689,7 @@ function ArtworkItem({
         </svg>
       ) : artwork.type === "overlay" ? (
         <div className="page-layer-overlay" style={{ background: fill }} />
-      ) : artwork.productBanner && renderProductBanner ? (
+      ) : (artwork.productBanner || (layeredBanner && isBanner)) && renderProductBanner ? (
         renderProductBanner(position, onChange ? change : undefined)
       ) : isBanner ? (
         <BannerImage artwork={position} enableProductLink={!onChange} />
@@ -714,7 +717,13 @@ function ArtworkItem({
               }}
             >
               <EditorIcon name={editBanner ? "edit" : "image"} />
-              <span>{editBanner ? bannerButtonLabel : t("Manage image")}</span>
+              {!(layeredBanner && isBanner) && <span>{editBanner ? bannerButtonLabel : t("Manage image")}</span>}
+            </button>
+          )}
+          {layeredBanner && isBanner && (
+            <button type="button" className="page-banner-move" aria-label={t("Move banner")} title={t("Move banner")}
+              onPointerDown={(event) => start(event, "move")}>
+              <EditorIcon name="move" />
             </button>
           )}
           {isImage && (

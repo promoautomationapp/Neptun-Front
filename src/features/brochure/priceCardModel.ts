@@ -18,6 +18,7 @@ export function artworkInstallment(sale:unknown, installments:number|string = 12
 }
 
 export function artworkSaving(regular:unknown, sale:unknown, mode = "amount", source?:Product["brochureSavings"]) {
+  if (mode === "none") return null;
   if (!(Number(sale) > 0 && Number(regular) > Number(sale))) return null;
   const type = mode === "percentage" ? "percentage" : "amount";
   if (source && source.type === type && Number(source.regular) === Number(regular) && Number(source.sale) === Number(sale) && Number.isFinite(source.value) && source.value > 0)

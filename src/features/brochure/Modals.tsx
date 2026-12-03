@@ -314,6 +314,7 @@ export function CreateCampaign({
       ...campaignDefaults(initialSettings, undefined, type),
       ...structuredClone(selectedPreset.design),
       brochurePresetId: selectedPreset.id,
+      brochureWorkflowVersion: 1,
       id: crypto.randomUUID(),
       name: name.trim(),
       type: type === "Other" ? "Custom campaign" : type,
@@ -325,7 +326,7 @@ export function CreateCampaign({
       layout,
       autoProductLayout,
       centerSingleProductRows: true,
-      uppercaseFirstFilledDetail: true,
+      uppercaseFirstFilledDetail: false,
       sharedProductDefaults: true,
       ...brochureFormatSelection(brochureFormat, initialSettings.customFormats),
       productBackgroundColor: backgroundGradient ? "" : backgroundColor,
@@ -367,7 +368,7 @@ export function CreateCampaign({
       <ImportSales
         catalog={catalog}
         initialFile={importFile}
-        preferCatalogBrand
+        preserveWorksheet
         onApply={(products, _skipped, metadata) => {
           setImportedProducts(products);
           setImportedFileName(importFile?.name || "");
@@ -758,6 +759,7 @@ export interface ImportSalesProps {
   initialFile?: File;
   showReplaceProducts?: boolean;
   preferCatalogBrand?: boolean;
+  preserveWorksheet?: boolean;
   onApply: (
     products: Product[],
     skipped?: number,
@@ -771,6 +773,7 @@ export function ImportSales({
   initialFile,
   showReplaceProducts = false,
   preferCatalogBrand = false,
+  preserveWorksheet = false,
   onApply,
   onClose,
 }: ImportSalesProps) {
@@ -889,26 +892,26 @@ export function ImportSales({
         rowOffset,
         brochureColumns.regularCol,
         brochureColumns.setCol,
-        { ...brochureColumns, preferCatalogBrand },
+        { ...brochureColumns, preferCatalogBrand, preserveWorksheet },
       ),
-    [rows, codeCol, priceCol, catalog, rowOffset, brochureColumns, preferCatalogBrand],
+    [rows, codeCol, priceCol, catalog, rowOffset, brochureColumns, preferCatalogBrand, preserveWorksheet],
   );
   const brochureAnalysis = useMemo(
     () =>
       brochureColumns.positionCol >= 0
         ? analyzeBrochureRows(
             rows,
-            { ...brochureColumns, codeCol, priceCol, preferCatalogBrand },
+            { ...brochureColumns, codeCol, priceCol, preferCatalogBrand, preserveWorksheet },
             catalog,
             rowOffset,
           )
         : analyzeBrochureRows(
             [],
-            { ...brochureColumns, codeCol, priceCol, preferCatalogBrand },
+            { ...brochureColumns, codeCol, priceCol, preferCatalogBrand, preserveWorksheet },
             catalog,
             rowOffset,
           ),
-    [rows, brochureColumns, codeCol, priceCol, catalog, rowOffset, preferCatalogBrand],
+    [rows, brochureColumns, codeCol, priceCol, catalog, rowOffset, preferCatalogBrand, preserveWorksheet],
   );
   const isBrochureImport =
     brochureColumns.positionCol >= 0 &&
@@ -1909,6 +1912,12 @@ export function Details({
   const product = onProductChange
     ? originalProduct
     : catalogPhotos.product || originalProduct;
+  const worksheetBrand = product.excelSource?.preserveWorksheet
+    ? product.excelSource.sheetBrand || "" : undefined;
+  const catalogBrand = product.excelSource?.catalogBrand || catalogPhotos.product?.brand;
+  const useCatalogBrand = Boolean(worksheetBrand !== undefined && catalogBrand &&
+    normalize(catalogBrand) !== normalize(worksheetBrand) &&
+    normalize(product.brand || "") === normalize(catalogBrand));
   const website = productWebsiteLink(product.url);
   const specs = Object.entries(displaySpecs(product)).filter(
     ([, value]) => value,
@@ -1992,6 +2001,23 @@ export function Details({
                       }
                     />
                   </Field>
+                  {worksheetBrand !== undefined && catalogBrand && (
+                    <label className="cs-excel-catalog-brand">
+                      <input
+                        type="checkbox"
+                        checked={useCatalogBrand}
+                        disabled={normalize(worksheetBrand) === normalize(catalogBrand)}
+                        onChange={(event) => onProductChange({
+                          brand: event.target.checked ? catalogBrand : worksheetBrand,
+                          brochureBrandManual: true,
+                          brandLogo: undefined,
+                          brandImageUrl: undefined,
+                        })}
+                      />
+                      <span>{t("Use catalog brand")} · {catalogBrand}</span>
+                      <small>{t("Excel brand")} · {worksheetBrand || "—"}</small>
+                    </label>
+                  )}
                   <Field label={t("Product name shown in brochure")}>
                     <input
                       value={product.name || ""}

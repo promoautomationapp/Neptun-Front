@@ -19,8 +19,10 @@ import {
 } from "./pageBanners";
 import { BannerImageFields, PageBannerFields } from "./PageBannerFields";
 import { LifestyleImageEditor } from "./LifestyleImageEditor";
+import { ProductImageEditor } from "./ProductImageEditor";
 import { Button, Field, Modal } from "./Modals";
 import { confirmDialog } from "../../components/dialogs";
+import { FileUpload } from "../../components/FileUpload";
 import { neptunProductUrl } from "../products/productUrls";
 import {
   blackCollectionHeadingInset,
@@ -286,13 +288,24 @@ function ProductBannerEditor({
   const chooseImage = useImagePicker();
   const productImageInput = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState("");
+  const [editingProductPhoto, setEditingProductPhoto] = useState(false);
+  const layerEditor = campaign.brochureWorkflowVersion === 1;
   const banner: NonNullable<Artwork["productBanner"]> =
     artwork.productBanner ?? { layout: "image-left" };
   const offer = banner.offer;
-  function setProductPhoto(image: string) {
+  function setProductPhoto(image?: string) {
     if (offer)
       change({ productBanner: { ...banner, offer: { ...offer, image } } });
     setImageError("");
+  }
+  function setBackgroundPhoto(image?: string) {
+    change({
+      image,
+      imageFit: image ? "cover" : undefined,
+      ...(offer && banner.layout === "image-only"
+        ? { productBanner: { ...banner, layout: "image-left" } }
+        : {}),
+    });
   }
   if (choosingProduct)
     return (
@@ -323,6 +336,7 @@ function ProductBannerEditor({
         products={offer ? [offer] : []}
         context="brochure"
         orientation="landscape"
+        initialMode={layerEditor && imageMode === "lifestyle" ? "ai" : "upload"}
         title={t(
           imageMode === "layout"
             ? "Upload full banner layout"
@@ -330,6 +344,11 @@ function ProductBannerEditor({
         )}
         onClose={() => setImageMode(null)}
         onApply={(image) => {
+          if (layerEditor && imageMode === "lifestyle") {
+            setBackgroundPhoto(image);
+            setImageMode(null);
+            return;
+          }
           change({
             image,
             imageFit: imageMode === "layout" ? "contain" : "cover",
@@ -344,6 +363,19 @@ function ProductBannerEditor({
             },
           });
           setImageMode(null);
+        }}
+      />
+    );
+  if (editingProductPhoto && offer)
+    return (
+      <ProductImageEditor
+        product={{ ...offer, source: "import" }}
+        catalogProduct={catalog?.find(({ code }) => code === offer.code)}
+        readUpload={readImage}
+        onClose={() => setEditingProductPhoto(false)}
+        onSave={({ image, showImage }) => {
+          if (showImage === false) setProductPhoto();
+          else if (image) setProductPhoto(image);
         }}
       />
     );
@@ -364,48 +396,113 @@ function ProductBannerEditor({
             </span>
           )}
         </div>
-        <div className="cs-actions">
-          {artwork.type !== "text" && (
-            <>
-              {artwork.image && chooseImage && (
+        {layerEditor && artwork.type !== "text" && (
+          <>
+            <div className="cs-actions">
+              <FileUpload
+                accept="image/*"
+                aria-label={t(
+                  artwork.image
+                    ? "Replace background image"
+                    : "Upload background image",
+                )}
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  if (
+                    !file.type.startsWith("image/") ||
+                    file.size > 12 * 1024 * 1024
+                  )
+                    throw new Error(t("Choose an image under 12 MB."));
+                  setBackgroundPhoto(await readImage(file));
+                }}
+              >
+                {t(
+                  artwork.image
+                    ? "Replace background image"
+                    : "Upload background image",
+                )}
+              </FileUpload>
+              {artwork.image && (
+                <Button onClick={() => setBackgroundPhoto()}>
+                  {t("Remove background image")}
+                </Button>
+              )}
+              <Button onClick={() => setImageMode("lifestyle")}>
+                {t("Generate banner background with AI")}
+              </Button>
+            </div>
+            <details className="cs-banner-placement-controls">
+              <summary>{t("Banner artwork options")}</summary>
+              {chooseImage && (
                 <Button
                   onClick={() =>
                     chooseImage({
                       source: artwork.image,
-                      title: t("Manage image"),
+                      title: t("Banner background"),
                       kind: "image",
-                      onSelect: (image) => change({ image }),
+                      onSelect: setBackgroundPhoto,
                     })
                   }
                 >
-                  {t("Manage image")}
+                  {t("Choose saved background image")}
                 </Button>
               )}
-              <Button onClick={() => setImageMode("lifestyle")}>
-                {t("Upload or generate lifestyle image")}
-              </Button>
               <Button onClick={() => setImageMode("layout")}>
                 {t("Upload full banner layout")}
               </Button>
-            </>
-          )}
-          {offer && (
-            <Button
-              onClick={() =>
-                chooseImage
-                  ? chooseImage({
-                      source: offer.image,
-                      title: t("Change banner product photo"),
-                      kind: "image",
-                      onSelect: setProductPhoto,
-                    })
-                  : productImageInput.current?.click()
-              }
-            >
-              {t("Change banner product photo")}
-            </Button>
-          )}
-        </div>
+            </details>
+          </>
+        )}
+        {(!layerEditor || offer) && (
+          <div className="cs-actions">
+            {!layerEditor && artwork.type !== "text" && (
+              <>
+                {artwork.image && chooseImage && (
+                  <Button
+                    onClick={() =>
+                      chooseImage({
+                        source: artwork.image,
+                        title: t("Manage image"),
+                        kind: "image",
+                        onSelect: (image) => change({ image }),
+                      })
+                    }
+                  >
+                    {t("Manage image")}
+                  </Button>
+                )}
+                <Button onClick={() => setImageMode("lifestyle")}>
+                  {t("Upload or generate lifestyle image")}
+                </Button>
+                <Button onClick={() => setImageMode("layout")}>
+                  {t("Upload full banner layout")}
+                </Button>
+              </>
+            )}
+            {offer &&
+              (layerEditor ? (
+                <Button onClick={() => setEditingProductPhoto(true)}>
+                  {t("Edit banner product photo")}
+                </Button>
+              ) : (
+                <Button
+                  onClick={() =>
+                    chooseImage
+                      ? chooseImage({
+                          source: offer.image,
+                          title: t("Change banner product photo"),
+                          kind: "image",
+                          onSelect: setProductPhoto,
+                        })
+                      : productImageInput.current?.click()
+                  }
+                >
+                  {t("Change banner product photo")}
+                </Button>
+              ))}
+          </div>
+        )}
         <input
           ref={productImageInput}
           hidden
@@ -431,20 +528,54 @@ function ProductBannerEditor({
           }}
         />
         {imageError && <small role="alert">{imageError}</small>}
-        {offer && banner.layout !== "image-only" && (
+        {((offer && banner.layout !== "image-only") ||
+          (layerEditor && artwork.image)) && (
           <details className="cs-banner-placement-controls">
-            <summary>{t("Banner product placement")}</summary>
-            <BannerPositionFields
-              label={t("Banner product group")}
-              value={artwork.bannerOfferPlacement}
-              change={(value) => change({ bannerOfferPlacement: value })}
-            />
-            {offer.image && (
+            <summary>
+              {t(
+                layerEditor
+                  ? "Banner layer placement"
+                  : "Banner product placement",
+              )}
+            </summary>
+            {layerEditor && artwork.image && (
               <BannerPositionFields
-                label={t("Banner product photo")}
-                value={artwork.bannerPhotoPlacement}
-                change={(value) => change({ bannerPhotoPlacement: value })}
+                label={t("Banner background")}
+                value={artwork.bannerBackgroundPlacement}
+                change={(value) => change({ bannerBackgroundPlacement: value })}
               />
+            )}
+            {offer && banner.layout !== "image-only" && (
+              <>
+                <BannerPositionFields
+                  label={t("Banner product group")}
+                  value={artwork.bannerOfferPlacement}
+                  change={(value) => change({ bannerOfferPlacement: value })}
+                />
+                {offer.image && (
+                  <BannerPositionFields
+                    label={t("Banner product photo")}
+                    value={artwork.bannerPhotoPlacement}
+                    change={(value) => change({ bannerPhotoPlacement: value })}
+                  />
+                )}
+                {layerEditor &&
+                  (
+                    [
+                      ["bannerCopyPlacement", "Product name and brand"],
+                      ["bannerPricePlacement", "Banner price"],
+                      ["bannerDetailsPlacement", "Product details"],
+                      ["bannerSavingsPlacement", "Savings badge"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <BannerPositionFields
+                      key={key}
+                      label={t(label)}
+                      value={artwork[key]}
+                      change={(value) => change({ [key]: value })}
+                    />
+                  ))}
+              </>
             )}
           </details>
         )}
@@ -480,12 +611,18 @@ function ProductBannerEditor({
                   const input = event.currentTarget;
                   const url = neptunProductUrl(input.value);
                   if (input.value.trim() && !url) {
-                    input.setCustomValidity(t("Enter a valid Neptun product link."));
+                    input.setCustomValidity(
+                      t("Enter a valid Neptun product link."),
+                    );
                     input.reportValidity();
                     return;
                   }
                   if (url !== (artwork.bannerProductLink?.url ?? null)) {
-                    change({ bannerProductLink: url ? { ...artwork.bannerProductLink, url } : undefined });
+                    change({
+                      bannerProductLink: url
+                        ? { ...artwork.bannerProductLink, url }
+                        : undefined,
+                    });
                   }
                 }}
                 onKeyDown={(event) => {
@@ -497,12 +634,15 @@ function ProductBannerEditor({
               <Field label={t("Clickable area")}>
                 <select
                   value={artwork.bannerProductLink.area ?? "whole"}
-                  onChange={(event) => change({
-                    bannerProductLink: {
-                      url: artwork.bannerProductLink!.url,
-                      area: event.target.value === "right" ? "right" : "whole",
-                    },
-                  })}
+                  onChange={(event) =>
+                    change({
+                      bannerProductLink: {
+                        url: artwork.bannerProductLink!.url,
+                        area:
+                          event.target.value === "right" ? "right" : "whole",
+                      },
+                    })
+                  }
                 >
                   <option value="whole">{t("Whole banner")}</option>
                   <option value="right">{t("Right side of the banner")}</option>
@@ -511,9 +651,15 @@ function ProductBannerEditor({
             )}
           </>
         )}
-        {artwork.image && (
-          <BannerImageFields artwork={artwork} onChange={change} />
-        )}
+        {artwork.image &&
+          (layerEditor ? (
+            <details className="cs-banner-placement-controls">
+              <summary>{t("Edit banner overlay")}</summary>
+              <BannerImageFields artwork={artwork} onChange={change} />
+            </details>
+          ) : (
+            <BannerImageFields artwork={artwork} onChange={change} />
+          ))}
         <div className="cs-actions">
           <Button
             disabled={!previous}

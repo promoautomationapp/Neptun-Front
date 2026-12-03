@@ -47,10 +47,14 @@ export interface ExcelProductColumns {
   positionCol?: number;
   colorCol?: number;
   preferCatalogBrand?: boolean;
+  preserveWorksheet?: boolean;
+  discountCol?: number;
+  savingsEuroCol?: number;
 }
 
 function matchedCatalogBrand(product: Product | null) {
-  const brand = product?.brand?.trim();
+  const brand = (product?.excelSource?.preserveWorksheet
+    ? product.excelSource.catalogBrand : product?.brand)?.trim();
   return brand && !/^(?:other|unknown|unbranded|n\/a|none|te tjera|-)$/i.test(normalize(brand))
     ? brand
     : undefined;
@@ -58,6 +62,7 @@ function matchedCatalogBrand(product: Product | null) {
 
 /** Keep the exact SKU's brand if the design is chosen after its worksheet. */
 export function withImportedCatalogBrand(product: Product): Product {
+  if (product.excelSource?.preserveWorksheet) return product;
   const members = product.bundleProducts?.map(withImportedCatalogBrand);
   const brands = new Map(
     members?.flatMap((member) => member.brand ? [[normalize(member.brand), member.brand] as const] : []),
@@ -91,6 +96,8 @@ export function inferExcelProductColumns(headers: readonly unknown[]) {
     ),
     warrantyCol: find(/garanci|warranty/),
     imageCol: find(/^(?:image|image url|photo|photo url|foto|fotografia)$/),
+    discountCol: find(/^(?:discount(?: \(?(?:percent|percentage|%)\)?)?|zbritj[ae] \(?(?:percent|percentage|perqindje|perqind|%)\)?)$/),
+    savingsEuroCol: find(/^(?:zbritj[ae] \(?(?:euro|eur|€)\)?|kurs(?:e|im|imi|ime|eni)?(?: \(?(?:euro|eur|€)\)?)?|savings \(?(?:euro|eur|€)\)?)$/),
     headers,
   };
 }
@@ -99,6 +106,23 @@ function cell(row: ImportRow, column: number | undefined) {
   return column !== undefined && column >= 0
     ? String(row[column] ?? "").trim()
     : "";
+}
+
+export function worksheetSavings(
+  row: ImportRow,
+  columns: ExcelProductColumns,
+  regular: Product["regular"],
+  sale: Product["sale"] | null,
+): Partial<Product> {
+  if (!columns.preserveWorksheet) return {};
+  const headings = inferExcelProductColumns(columns.headers || []);
+  const euro = parsePrice(cell(row, columns.savingsEuroCol ?? headings.savingsEuroCol));
+  const percent = Math.abs(parsePrice(cell(row, columns.discountCol ?? headings.discountCol).replace(/\s*%$/, "")));
+  const source = euro > 0 ? { value: euro, type: "amount" as const }
+    : percent > 0 && percent <= 100 ? { value: percent, type: "percentage" as const }
+    : undefined;
+  return { brochureSavings: source && Number(regular) > 0 && Number(sale) > 0
+    ? { ...source, regular: Number(regular), sale: Number(sale) } : undefined };
 }
 
 /** Keeps the worksheet's facts without inferring or inventing specifications. */
@@ -143,7 +167,8 @@ export function excelRowProduct(
     if (match?.[1] && match[2]) facts[match[1].trim()] = match[2].trim();
   }
   const catalogBrand = matchedCatalogBrand(catalogProduct);
-  const brand = (columns.preferCatalogBrand && catalogBrand) || cell(row, columns.brandCol);
+  const sheetBrand = cell(row, columns.brandCol);
+  const brand = (!columns.preserveWorksheet && columns.preferCatalogBrand && catalogBrand) || sheetBrand;
   const category = cell(row, columns.categoryCol);
   const warranty = cell(row, columns.warrantyCol);
   const image = cell(row, columns.imageCol);
@@ -164,6 +189,7 @@ export function excelRowProduct(
       row: rowNumber,
       cells,
       ...(catalogBrand && { catalogBrand }),
+      ...(columns.preserveWorksheet && { preserveWorksheet: true, sheetBrand }),
       ...(details.length && columns.detailsCol !== undefined && {
         detailsHeader: String(headings[columns.detailsCol] ?? "").trim() || `Column ${columns.detailsCol + 1}`,
       }),
@@ -172,8 +198,9 @@ export function excelRowProduct(
       ? { catalogMissing: true, missingCatalogCodes: [code] }
       : {}),
   };
-  const sourceDetails = details.length ? details : splitExcelDetails(excelDetailCell(product));
-  if (sourceDetails.length) product.brochureDetails = sourceDetails;
+  const sourceDetails = details.length || columns.preserveWorksheet
+    ? details : splitExcelDetails(excelDetailCell(product));
+  if (sourceDetails.length || columns.preserveWorksheet) product.brochureDetails = sourceDetails;
   if (image && /^https:\/\//i.test(image) && image !== catalogProduct?.image)
     Object.assign(
       product,
@@ -183,7 +210,18 @@ export function excelRowProduct(
     hasDetails: sourceDetails.length > 0,
     hasWarranty: Boolean(warranty),
     useCatalogBrand: Boolean(columns.preferCatalogBrand && catalogBrand),
+    preserveWorksheet: columns.preserveWorksheet,
   });
+  if (columns.preserveWorksheet) {
+    product.brand = sheetBrand;
+    product.warranty = warranty;
+    if (!sheetBrand || normalize(sheetBrand) !== normalize(catalogBrand || "")) {
+      delete product.brandLogo;
+      delete product.brandImageUrl;
+    }
+    delete product.brochureSavings;
+    delete product.savingMode;
+  }
   return product;
 }
 

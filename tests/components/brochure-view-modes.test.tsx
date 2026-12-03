@@ -55,6 +55,19 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
+it("keeps comments and preview available when brochure editing is disabled", () => {
+  const view = render(<BrochureEditor {...props} readOnly />);
+  const modes = within(view.container.querySelector(".cs-canvas-dock")!);
+  expect(view.container.querySelector(".cs-page-preview.edit-view")).toBeNull();
+  expect(modes.queryByRole("button", { name: "Design tools" })).toBeNull();
+  expect(modes.queryByRole("button", { name: "Add text anywhere" })).toBeNull();
+  fireEvent.click(modes.getByRole("button", { name: /Comment anywhere/ }));
+  expect(view.getByRole("region", { name: "Page review comments" })).toBeTruthy();
+  fireEvent.click(modes.getByRole("button", { name: "Open full preview" }));
+  fireEvent.click(view.getByRole("button", { name: "Back to brochure" }));
+  expect(view.container.querySelector(".cs-page-preview.edit-view")).toBeNull();
+  expect(props.onUpdate).not.toHaveBeenCalled();
+});
 it("switches between editing, a clean preview and a dedicated comment view", () => {
   const view = render(<BrochureEditor {...props} />);
   const modes = within(view.container.querySelector(".cs-canvas-dock")!);

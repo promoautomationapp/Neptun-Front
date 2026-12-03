@@ -16,7 +16,7 @@ const normalized = (value: unknown) =>
 // An explicit brand takes precedence over compatible-device names on accessories.
 export function isAppleProduct(product: Partial<Product> | null | undefined) {
   const brand = String(product?.brand || "").trim();
-  if (brand) return brand.toUpperCase() === "APPLE";
+  if (brand || product?.excelSource?.preserveWorksheet) return brand.toUpperCase() === "APPLE";
   const identity = normalized(
     `${product?.category || ""} ${product?.subcategory || ""} ${product?.name || ""}`,
   );

@@ -1,6 +1,7 @@
 import type { Campaign } from "../../domain/models";
 export const DEFAULT_BROCHURE_FORMAT = "neptun1080x1350";
 export const CANONICAL_BROCHURE_RATIO = 1080 / 1350;
+export const BROCHURE_LAYOUT_WIDTH = 794;
 const CANONICAL_BROCHURE_ASPECT = "1080 / 1350";
 const PRINT_DPI = 300;
 const HIGH_QUALITY_DPI = 600;
@@ -226,12 +227,12 @@ export function brochureFormatSelection(
 
 export function brochureExportGeometry(
   value: FormatInput,
-  previewWidth = 794,
+  previewWidth = BROCHURE_LAYOUT_WIDTH,
   output: "native" | "print" | "high-quality" = "native",
 ) {
   const format = resolveBrochureFormat(value);
   const renderWidth =
-    Number.isFinite(previewWidth) && previewWidth > 0 ? previewWidth : 794;
+    Number.isFinite(previewWidth) && previewWidth > 0 ? previewWidth : BROCHURE_LAYOUT_WIDTH;
   const pdfWidthMm = format.paperMm?.width ?? 210;
   const pdfHeightMm = format.paperMm?.height ?? pdfWidthMm / format.ratio;
   const targetDpi = output === "high-quality" ? HIGH_QUALITY_DPI : PRINT_DPI;
@@ -265,11 +266,11 @@ export function brochureExportGeometry(
 /** Fit one complete reference page without changing its internal proportions. */
 export function brochureFormatContentGeometry(
   value: FormatInput,
-  frameWidth = 794,
+  frameWidth = BROCHURE_LAYOUT_WIDTH,
 ) {
   const format = resolveBrochureFormat(value);
   const width =
-    Number.isFinite(frameWidth) && frameWidth > 0 ? frameWidth : 794;
+    Number.isFinite(frameWidth) && frameWidth > 0 ? frameWidth : BROCHURE_LAYOUT_WIDTH;
   const height = width / format.ratio;
   const widthFraction = Math.min(1, CANONICAL_BROCHURE_RATIO / format.ratio);
   const contentWidth = width * widthFraction;

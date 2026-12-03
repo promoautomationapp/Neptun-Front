@@ -12,11 +12,13 @@ export const defaultBannerPlacement: BannerContentPlacement = {
   scale: 1,
 };
 export const minimumBannerScale = 0.01;
-type PlacementField =
-  "bannerOfferPlacement" | "bannerPhotoPlacement" | "bannerSavingsOffset";
+export type BannerPlacementField =
+  | "bannerOfferPlacement" | "bannerPhotoPlacement" | "bannerSavingsOffset"
+  | "bannerBackgroundPlacement" | "bannerCopyPlacement" | "bannerPricePlacement"
+  | "bannerDetailsPlacement" | "bannerSavingsPlacement";
 
 interface BannerGesture {
-  field: PlacementField;
+  field: BannerPlacementField;
   pointerId: number;
   startX: number;
   startY: number;
@@ -39,13 +41,13 @@ export function useBannerPlacement(
 ) {
   const drag = useRef<BannerGesture | null>(null);
   const [preview, setPreview] = useState<{
-    field: PlacementField;
+    field: BannerPlacementField;
     placement: BannerContentPlacement;
   }>();
 
   function start(
     event: PointerEvent<HTMLElement>,
-    field: PlacementField,
+    field: BannerPlacementField,
     element: HTMLElement | null,
     corner?: ResizeCorner,
   ) {
@@ -54,12 +56,12 @@ export function useBannerPlacement(
     const pageWidth = page?.offsetWidth;
     const visualWidth = page?.getBoundingClientRect().width;
     if (!pageWidth || !visualWidth) return;
-    const center = { ...defaultBannerPlacement, ...artwork[field] };
+    const center = { ...defaultBannerPlacement, ...savedPlacement(field) };
     const width = (element.offsetWidth / pageWidth) * 100 * center.scale;
     const height = (element.offsetHeight / pageWidth) * 100 * center.scale;
     if (corner && (!width || !height)) return;
     const parentScale =
-      field === "bannerOfferPlacement"
+      field === "bannerOfferPlacement" || field === "bannerBackgroundPlacement"
         ? 1
         : (artwork.bannerOfferPlacement?.scale ?? 1);
     drag.current = {
@@ -81,6 +83,12 @@ export function useBannerPlacement(
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+
+  function savedPlacement(field: BannerPlacementField) {
+    return field === "bannerSavingsPlacement" && !artwork.bannerSavingsPlacement && artwork.bannerSavingsOffset
+      ? { ...artwork.bannerSavingsOffset, scale: 1 }
+      : artwork[field];
   }
 
   function move(event: PointerEvent) {
@@ -130,6 +138,10 @@ export function useBannerPlacement(
     start,
     move,
     finish,
+    current(field: Exclude<BannerPlacementField, "bannerSavingsOffset">) {
+      const value = preview?.field === field ? preview.placement : savedPlacement(field);
+      return value && { ...defaultBannerPlacement, ...value };
+    },
     offer:
       preview?.field === "bannerOfferPlacement"
         ? preview.placement

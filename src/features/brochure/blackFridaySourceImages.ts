@@ -50,7 +50,7 @@ export function blackFridaySourceOfferCode(image: unknown): string | null {
 export function applyBlackFridaySourceImage(
   product: Product,
   image: unknown,
-  { hasDetails = false, hasWarranty = false, useCatalogBrand = false } = {},
+  { hasDetails = false, hasWarranty = false, useCatalogBrand = false, preserveWorksheet = false } = {},
 ): boolean {
   const localImage = blackFridaySourceImage(image);
   if (!localImage) return false;
@@ -99,8 +99,8 @@ export function applyBlackFridaySourceImage(
         count: 12,
         sale: Number(source.sale),
       };
-    if (!hasDetails) product.brochureDetails = [...source.details];
-    if (!hasWarranty && source.warranty) product.warranty = source.warranty;
+    if (!preserveWorksheet && !hasDetails) product.brochureDetails = [...source.details];
+    if (!preserveWorksheet && !hasWarranty && source.warranty) product.warranty = source.warranty;
     if (source.colors.length) {
       product.brochureVariants = source.colors.map((color, index) => ({
         ...(index === 0 ? { code: product.code } : {}),

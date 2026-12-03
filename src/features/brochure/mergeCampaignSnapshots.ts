@@ -1,6 +1,7 @@
 import type { Campaign } from "../../domain/models";
 import { hasUnsavedCampaign } from "./campaignSaveStatus";
 import { ApiError } from "../../api/client";
+import { withBrochureEditingAccess } from "./brochureEditingAccess";
 // A refresh may start before a newly created or edited campaign is saved and
 // finish afterward. Keep the current editor draft until the server catches up.
 export function mergeCampaignSnapshots(
@@ -18,12 +19,12 @@ export function mergeCampaignSnapshots(
       hasUnsavedCampaign(saved.id) &&
       !saved.disabledAt &&
       !local.disabledAt
-      ? {
+      ? withBrochureEditingAccess({
           ...local,
           status: saved.status,
           reviewComments: saved.reviewComments,
           reviewHistory: saved.reviewHistory,
-        }
+        }, saved)
       : saved;
   });
   for (const local of current)
@@ -46,14 +47,14 @@ export function mergeCampaignSnapshots(
   return hasUnsavedCampaign(activeId) || localTime > savedTime
     ? remote.map((item) =>
         item.id === activeId
-          ? {
+          ? withBrochureEditingAccess({
               ...active,
               // Reviews belong to the server; refreshing a thread must not
               // discard design edits or acknowledge unseen remote edits.
               status: saved.status,
               reviewComments: saved.reviewComments,
               reviewHistory: saved.reviewHistory,
-            }
+            }, saved)
           : item,
       )
     : remote;

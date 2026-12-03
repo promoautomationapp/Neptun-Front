@@ -138,7 +138,7 @@ export function InlinePriceEditor({
   );
 }
 
-/** Capture before native price/SVG handlers so clicks edit in place and two clicks toggle savings. */
+/** Capture legacy quick edits and select images without editing them. */
 export function useProductQuickEdit({
   campaign,
   product,
@@ -150,6 +150,7 @@ export function useProductQuickEdit({
   onChange?: (changes: Partial<Product>) => void;
   onEditImage?: (product: Product) => void;
 }) {
+  const explicitEditing = campaign.brochureWorkflowVersion === 1;
   const [editingPrice, setEditingPrice] = useState(false);
   const [imageSelected, setImageSelected] = useState(false);
   const imageCard = useRef<HTMLElement | null>(null);
@@ -195,7 +196,7 @@ export function useProductQuickEdit({
               setImageSelected(true);
               return;
             }
-            if (!onChange) return;
+            if (!onChange || explicitEditing) return;
             const badge = target.closest(savingsSelector);
             if (
               !badge &&
@@ -212,7 +213,7 @@ export function useProductQuickEdit({
                 timer.current = setTimeout(() => setEditingPrice(true), 350);
             } else setEditingPrice(true);
           },
-          onDoubleClickCapture: (event) => {
+          onDoubleClickCapture: explicitEditing ? undefined : (event) => {
             const target = event.target as Element;
             if (
               target.closest(

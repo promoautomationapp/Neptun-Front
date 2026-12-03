@@ -5,6 +5,8 @@ import type { BackgroundPage } from "./pageBackground";
 import { BrochureRotationContext } from "./brochureRotation";
 import {
   brochureFormatFrameStyle,
+  BROCHURE_LAYOUT_WIDTH,
+  CANONICAL_BROCHURE_RATIO,
   DEFAULT_BROCHURE_FORMAT,
   resolveBrochureFormat,
 } from "./brochureFormat";
@@ -36,6 +38,27 @@ export function BrochureFormatFrame({
     campaign.brochureReferenceDesign === "black-collection";
   const reference = driloninDesign(campaign);
   const format = resolveBrochureFormat(campaign);
+  const fixedLayout = campaign.brochureWorkflowVersion === 1;
+  const frame = React.useRef<HTMLElement>(null);
+  const [scale, setScale] = React.useState(1);
+  React.useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element || !fixedLayout) return;
+    const update = (width: number) => {
+      if (width > 0) setScale(width / BROCHURE_LAYOUT_WIDTH);
+    };
+    const measure = () => update(parseFloat(getComputedStyle(element).width));
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) update(entry.contentRect.width);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fixedLayout]);
   const reflowReferencePage = reference &&
     format.id === DEFAULT_BROCHURE_FORMAT &&
     (kind === "cover" || kind === "stores" || kind === "product");
@@ -43,6 +66,8 @@ export function BrochureFormatFrame({
     campaign.brochureReferenceDesign === "drilonin-shtator" && !reflowReferencePage
       ? 297 / 420
       : 1080 / 1350;
+  const contentRatio = blackFriday ? 297 / 420 : reference ? referenceRatio : CANONICAL_BROCHURE_RATIO;
+  const contentWidth = BROCHURE_LAYOUT_WIDTH * Math.min(1, contentRatio / format.ratio);
   const color = pageBackgroundContrastColor(campaign, kind, page);
   const light = color ? lightBackground(color) : campaign.theme === "light";
   const image = pageBackgroundImage(campaign, kind, page);
@@ -54,6 +79,7 @@ export function BrochureFormatFrame({
       : pageBackgroundFill(campaign, kind, page)) || fallback;
   return (
     <section
+      ref={frame}
       className={`brochure-format-frame brochure-output-page ${blackFriday ? "black-friday-format" : ""} ${light ? "light" : "blue"}`}
       style={{
         ...brochureFormatFrameStyle(campaign),
@@ -84,7 +110,14 @@ export function BrochureFormatFrame({
           aria-hidden="true"
         />
       )}
-      <div className="brochure-format-content">
+      <div
+        className="brochure-format-content"
+        style={fixedLayout ? {
+          // Preview zoom scales the finished page at the same layout width used by PDF and PNG.
+          width: contentWidth,
+          transform: `translate(-50%, -50%) scale(${scale})`,
+        } : undefined}
+      >
         <BrochureRotationContext.Provider
           value={{
             pageKey: page?.index == null ? kind : `${kind}-${page.index}`,

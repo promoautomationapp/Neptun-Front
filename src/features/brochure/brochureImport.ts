@@ -18,6 +18,7 @@ import {
   inferExcelProductColumns,
   resolveExcelOffer,
   splitExcelDetails,
+  worksheetSavings,
 } from "./excelProducts";
 import type { ExcelProductColumns } from "./excelProducts";
 import {
@@ -407,6 +408,10 @@ export function analyzeBrochureRows(
         );
       }
       if (sharedRegular?.value) product.regular = sharedRegular.value;
+      if (columns.preserveWorksheet && !onlyColorChoices && members[0]?.excelSource) {
+        product.excelSource = { ...members[0].excelSource, sheetBrand: product.brand || "", catalogBrand: undefined };
+        product.brochureDetails ??= [];
+      }
       if (product.catalogMissing && !(Number(product.regular) > 0))
         product.regular = null;
       if (!(Number(product.regular) > 0) && !product.catalogMissing) {
@@ -446,6 +451,7 @@ export function analyzeBrochureRows(
         sourceRows: group.sources.length,
         product: {
           ...product,
+          ...worksheetSavings(row, columns, product.regular, sharedSale.value),
           sale: String(sharedSale.value),
           source: "import",
           confirmedAboveRegular:
@@ -574,6 +580,7 @@ export function analyzeBrochureRows(
         ...importedProduct,
         regular,
         sale: String(sale),
+        ...worksheetSavings(row, columns, regular, sale),
         source: "import",
         confirmedAboveRegular: regular !== null && sale > regular,
         ...(position

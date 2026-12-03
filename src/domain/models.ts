@@ -126,6 +126,9 @@ export interface BrochureRecoveryEntry {
   storesDisplayVersion?: number;
 }
 export interface Campaign {
+  brochureWorkflowVersion?: 1;
+  pmCanEditBrochure?: boolean;
+  brochureEditLock?: { ownerId: string; ownerName: string; lockedAt: string };
   sharedProductDefaults?: boolean;
   /** Retain the product defaults saved by the original Monthly release. */
   monthlyProductDefaults?: boolean;
@@ -445,6 +448,8 @@ export interface Product {
     row: number;
     cells: Record<string, string>;
     catalogBrand?: string;
+    sheetBrand?: string;
+    preserveWorksheet?: true;
     detailsHeader?: string;
     placeholderName?: string;
   };
@@ -590,6 +595,9 @@ export type BannerProduct = Pick<
   | "code"
   | "name"
   | "image"
+  | "excelSource"
+  | "brochureSavings"
+  | "savingMode"
   | "brand"
   | "brandLogo"
   | "regular"
@@ -601,6 +609,7 @@ export type BannerProduct = Pick<
   | "category"
   | "categoryPath"
   | "hideBrandLogo"
+  | "warranty"
   | "specs"
 >;
 export type BannerContentPlacement = Required<Pick<Placement, "x" | "y" | "scale">>;
@@ -612,6 +621,11 @@ export interface Artwork {
   bannerSavingsOffset?: { x: number; y: number };
   bannerOfferPlacement?: BannerContentPlacement;
   bannerPhotoPlacement?: BannerContentPlacement;
+  bannerBackgroundPlacement?: BannerContentPlacement;
+  bannerCopyPlacement?: BannerContentPlacement;
+  bannerPricePlacement?: BannerContentPlacement;
+  bannerDetailsPlacement?: BannerContentPlacement;
+  bannerSavingsPlacement?: BannerContentPlacement;
   productBanner?: {
     layout: "image-left" | "image-right" | "image-only";
     offer?: BannerProduct;

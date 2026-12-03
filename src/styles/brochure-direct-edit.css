@@ -107,3 +107,45 @@
 .cs-page-preview.edit-view .brochure-price:is(:hover,:focus-within)>.cs-price-savings-settings{display:flex}
 @media(hover:none){.cs-page-preview.edit-view :is(.brochure-saving,.red-reference-saving,.reference-saving-tab) > .cs-region-handles > .cs-region-handle{opacity:1}}
 @media(hover:none){.cs-page-preview.edit-view .cs-price-savings-settings{display:flex}}
+
+.cs-price-edit-actions {
+  position: absolute;
+  z-index: 32;
+  right: 0;
+  bottom: 100%;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+.brochure-price:is(:hover, :focus-within) > .cs-price-edit-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.cs-price-edit-actions button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  border: 1px solid #a7c9df;
+  border-radius: 6px;
+  background: #fff;
+  color: #2b668f;
+  font: 600 11px/1.2 Arial, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cs-price-missing-edit {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+@media (hover: none) {
+  .cs-price-edit-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

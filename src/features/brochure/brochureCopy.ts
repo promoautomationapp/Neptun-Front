@@ -45,6 +45,7 @@ export function brochureProductName(
   showBrandLogo = !product.hideBrandLogo,
   campaign?: Pick<Campaign, "sharedProductDefaults" | "monthlyProductDefaults">,
 ) {
+  if (product.excelSource?.preserveWorksheet) return product.name;
   let name = product.name;
   const brand = product.brand?.trim();
   const sharedDefaults = usesSharedProductDefaults(campaign);

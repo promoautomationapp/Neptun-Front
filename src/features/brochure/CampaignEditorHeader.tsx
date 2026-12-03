@@ -18,7 +18,7 @@ export function CampaignEditorHeader({
   pageCount: number;
   now?: Date;
   onAllCampaigns: () => void;
-  onNewCampaign: () => void;
+  onNewCampaign?: () => void;
   onMakeSocial?: () => void;
   children?: React.ReactNode;
 }) {
@@ -49,9 +49,9 @@ export function CampaignEditorHeader({
             {campaign.name}
           </span>
         </nav>
-        <button type="button" className="cs-start-new" onClick={onNewCampaign}>
+        {onNewCampaign && <button type="button" className="cs-start-new" onClick={onNewCampaign}>
           ＋ {t("New campaign")}
-        </button>
+        </button>}
       </div>
       <div className="cs-editor-campaign-row">
         <div className="cs-editor-campaign-summary">

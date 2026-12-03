@@ -10,6 +10,7 @@ import type { Product } from "../../domain/models";
 import { t } from "./i18n";
 import { DetailFontScale } from "./DetailContent";
 import { DetailTextCaseContext } from "./detailTextCase";
+import { ExplicitBrochureEditing } from "./explicitBrochureEditing";
 import { measureWithoutRotation, useBrochureRotation } from "./brochureRotation";
 import {
   detailBlockPlacement,
@@ -73,6 +74,7 @@ export function ProductDetailBlock({
   ...spanProps
 }: ProductDetailBlockProps) {
   const rotate = useBrochureRotation("product", product.code);
+  const explicitEditing = React.useContext(ExplicitBrochureEditing);
   const {
     draggable,
     onDragStart,
@@ -488,7 +490,7 @@ export function ProductDetailBlock({
           setMenuOpen(false);
         }
       }}
-      onDoubleClick={toggleFill}
+      onDoubleClick={explicitEditing ? undefined : toggleFill}
       onClick={(event) => {
         if (
           (event.target as Element).closest(
@@ -504,7 +506,7 @@ export function ProductDetailBlock({
           event.stopPropagation();
           setSelected(true);
         }
-        if (onEdit || onSaveText) {
+        if (!explicitEditing && (onEdit || onSaveText)) {
           if (clickTimer.current) clearTimeout(clickTimer.current);
           clickTimer.current = setTimeout(() => {
             if (onEdit) onEdit(detailKey);
@@ -534,7 +536,10 @@ export function ProductDetailBlock({
       onLostPointerCapture={onChange ? cancel : undefined}
     >
       <DetailFontScale.Provider value={saved?.fontScale ?? 1}>
-        <DetailTextCaseContext.Provider value={{ textCase, brand: product.brand }}>
+        <DetailTextCaseContext.Provider value={{
+          textCase: product.excelSource?.preserveWorksheet && textCase === "original" ? undefined : textCase,
+          brand: product.brand,
+        }}>
           {children}
         </DetailTextCaseContext.Provider>
       </DetailFontScale.Provider>

@@ -100,6 +100,82 @@
 .brochure-product-banner[data-layout="image-right"] > .page-banner-image {
   order: 1;
 }
+.brochure-banner-background-only {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.brochure-product-banner[data-banner-layers] {
+  position: relative;
+}
+.brochure-product-banner[data-banner-layers] > .page-banner-image {
+  position: absolute;
+  inset: 0;
+}
+.brochure-product-banner[data-banner-layers][data-has-image][data-layout="image-left"] > .brochure-banner-offer {
+  grid-column: 2;
+}
+.brochure-product-banner[data-banner-layers][data-layout="image-left"] > .page-banner-image > [data-overlay-type="gradient"] {
+  inset-inline-start: 0;
+}
+.brochure-floating-artworks.editable :is(
+  .brochure-banner-background-only > .page-banner-image,
+  .brochure-product-banner[data-banner-layers] > .page-banner-image,
+  .brochure-product-banner[data-banner-layers] .brochure-banner-product-copy,
+  .brochure-banner-price-group,
+  .brochure-banner-details
+) {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.brochure-banner-offer[data-banner-details] { grid-template-rows: minmax(0, 1fr) auto auto; }
+.brochure-banner-price-group { width: min(100%, 16cqw); }
+.brochure-page .brochure-banner-price-group > .brochure-price { width: 100%; }
+.brochure-banner-details {
+  grid-area: 3 / 1 / 4 / 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35cqw;
+  color: inherit;
+  font: 700 .9cqw/1.1 SkolaSans, Arial, sans-serif;
+}
+.brochure-banner-details > span {
+  border: 1px solid currentColor;
+  border-radius: .3cqw;
+  padding: .3cqw;
+  white-space: pre-line;
+}
+.layered-banner :is(.brochure-banner-product-copy, .brochure-banner-price-group, .brochure-banner-details) {
+  position: relative;
+}
+.brochure-page .layered-banner .banner-part-resize {
+  opacity: 0;
+  pointer-events: none;
+}
+.brochure-page .layered-banner :is(:hover, :focus-within) > .banner-part-resize {
+  opacity: 1;
+  pointer-events: auto;
+}
+.brochure-page .layered-banner .page-image-manage,
+.brochure-page .layered-banner .page-banner-move {
+  opacity: 1;
+}
+.brochure-page .layered-banner .page-banner-move {
+  top: 7px;
+  left: 48px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--np-surface, white);
+  color: var(--np-text, #176fa9);
+  cursor: grab;
+  touch-action: none;
+}
+.page-banner-move svg { width: 16px; height: 16px; }
 .brochure-banner-offer {
   position: relative;
   display: grid;

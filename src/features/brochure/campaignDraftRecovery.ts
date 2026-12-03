@@ -1,5 +1,6 @@
 import { campaignSchema } from "../../domain/schemas";
 import type { Campaign } from "../../domain/models";
+import { withBrochureEditingAccess } from "./brochureEditingAccess";
 import {
   setCampaignSaveStatus,
   clearCampaignSaveStatuses,
@@ -253,12 +254,12 @@ export function recoverCampaignDrafts(remote: Campaign[]): Campaign[] {
       });
       return saved;
     }
-    return {
+    return withBrochureEditingAccess({
       ...draft.latest,
       status: saved.status,
       reviewComments: saved.reviewComments,
       reviewHistory: saved.reviewHistory,
-    };
+    }, saved);
   });
   for (const draft of drafts.values())
     if (!ids.has(draft.latest.id)) merged.push(draft.latest);

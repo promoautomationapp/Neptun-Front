@@ -105,6 +105,7 @@ import {
 } from "../brochure/CoverImageControls";
 import { CoverLogoPicker } from "../brochure/CoverLogoPicker";
 import { ImagePickerProvider } from "../brochure/ImagePickerProvider";
+import { ExplicitBrochureEditing } from "../brochure/explicitBrochureEditing";
 import { loadCatalog } from "../products/catalog-loader";
 import { screenArtworkForPhotoChange } from "../brochure/screenGeometry";
 import { BrochureIconControls } from "../settings/BrochureIconControls";
@@ -147,6 +148,8 @@ import {
 import { BrochureExport, exportCampaignImages, readyImages } from "../brochure/BrochureExport";
 import { brochureExportSnapshot, logBrochureExport } from "../brochure/brochureExportActivity";
 import { campaignDraft } from "../brochure/campaignDraftRecovery";
+import { BrochureEditingControls } from "../brochure/BrochureEditingControls";
+import { brochureEditingAccess, isBrochurePm, withBrochureEditingAccess } from "../brochure/brochureEditingAccess";
 import { BrochureHistory } from "../brochure/BrochureHistory";
 import { rememberRemovedPage, rememberRemovedProduct, rememberRemovedSupplement, restoreBrochureDeletion } from "../brochure/brochureRecovery";
 import { BackCoverPage } from "../brochure/BackCoverPage";
@@ -273,6 +276,7 @@ import {
   getSettingsSnapshot,
   getCampaigns,
   getCampaign,
+  getBrochureEditingAccess,
   hasAcknowledgedCampaign,
   getMembers,
   getSession,
@@ -366,13 +370,14 @@ interface StoreControlsProps extends CampaignControlsProps {
 interface CampaignLibraryProps {
   campaigns: Campaign[];
   settings?: Settings;
-  onCreate: () => void;
+  onCreate?: () => void;
   onOpen: (id: string) => void;
-  onDuplicate: (campaign: Campaign) => void;
+  onDuplicate?: (campaign: Campaign) => void;
   onDelete: (campaign: Campaign) => void;
   onPrint: (id: string) => void;
   canManageDisabled?: boolean;
   canDisable?: boolean;
+  canDisableCampaign?: (campaign: Campaign) => boolean;
   loading?: boolean;
   restoringId?: string | null;
   onRestore?: (campaign: Campaign) => void;
@@ -390,6 +395,7 @@ interface ProductEditorProps extends CampaignControlsProps {
   onMakeSocial: (products: Product[]) => void;
 }
 interface BrochureEditorProps extends StoreControlsProps {
+  readOnly?: boolean;
   canMakeSocial?: boolean;
   canUseCatalog?: boolean;
   catalog?: Product[];
@@ -525,6 +531,7 @@ export function CampaignLibrary({
   onPrint,
   canManageDisabled = false,
   canDisable = true,
+  canDisableCampaign,
   loading = false,
   restoringId,
   onRestore,
@@ -599,10 +606,10 @@ export function CampaignLibrary({
               : `${visibleCampaigns.length} ${t("saved for the team")}`}
           </p>
         </div>
-        <Button tone="primary" onClick={onCreate}>
+        {onCreate && <Button tone="primary" onClick={onCreate}>
           <NavIcon name="plus" />
           {t("New campaign")}
-        </Button>
+        </Button>}
       </div>
       <section
         className="cs-campaign-filters"
@@ -820,7 +827,7 @@ export function CampaignLibrary({
                   </>
                 ) : (
                   <>
-                    <button
+                    {onDuplicate && <button
                       type="button"
                       className="cs-card-utility"
                       onClick={() => onDuplicate(item)}
@@ -828,8 +835,8 @@ export function CampaignLibrary({
                     >
                       <NavIcon name="copy" />
                       {t("Duplicate")}
-                    </button>
-                    {canDisable && (
+                    </button>}
+                    {canDisable && canDisableCampaign?.(item) !== false && (
                       <button
                         type="button"
                         className="cs-card-utility cs-card-delete"
@@ -2233,6 +2240,7 @@ const BrochurePrintStack = React.memo(function BrochurePrintStack({ campaign, se
 });
 
 export function BrochureEditor({
+  readOnly = false,
   printCampaign,
   getPrintCampaign,
   printPageIndex,
@@ -2296,11 +2304,11 @@ export function BrochureEditor({
   const lastIncludedPage = hasBackCover ? backIndex : pages.length - Number(!hasStoresPage);
   const migrateStoresDisplay = needsStoresDisplayMigration(campaign);
   useEffect(() => {
-    if (migrateStoresDisplay)
+    if (migrateStoresDisplay && !readOnly)
       onUpdate((draft: Campaign) => {
         migrateStoresDisplaySelection(draft);
       });
-  }, [campaign.id, migrateStoresDisplay, onUpdate]);
+  }, [campaign.id, migrateStoresDisplay, onUpdate, readOnly]);
   const [selected, setSelected] = useState(() =>
     Math.max(
       -1,
@@ -2341,7 +2349,7 @@ export function BrochureEditor({
   const backgroundCanvasRef = useRef<HTMLDivElement>(null);
   const [showBrandPreparationTools, setShowBrandPreparationTools] = useState(false);
   const brandPreparation = useDesignBrandPreparation(campaign, onUpdate);
-  const canEditCanvas = !previewMode && !inlinePreview && !commentMode;
+  const canEditCanvas = !readOnly && !previewMode && !inlinePreview && !commentMode;
   const rotating = canEditCanvas && rotateMode;
   const layoutProducts = selected === -1 ? coverProducts(campaign) : pages[selected]?.products || [];
   const positioningProducts = canEditCanvas && productLayoutMode && layoutProducts.length > 0;
@@ -2933,6 +2941,7 @@ export function BrochureEditor({
     setSelected(destination);
   }
   function pageDrop(destination: number, event: React.DragEvent<HTMLElement>) {
+    if (readOnly) return;
     event.preventDefault();
     const source = draggingCode || event.dataTransfer.getData("text/plain");
     clearDrag();
@@ -3027,6 +3036,7 @@ export function BrochureEditor({
           </span>
         </div>
         <div className="cs-actions cs-brochure-header-actions">
+          {!readOnly && <>
           <BrochureDesignSwitcher campaign={campaign} settings={settings} open={showDesignSwitcher} onOpenChange={setShowDesignSwitcher} onApply={async (preset) => {
             const next = structuredClone(campaign);
             switchBrochureDesign(next, preset);
@@ -3077,6 +3087,7 @@ export function BrochureEditor({
               </span>
             </button>
           </ActionMenu>
+          </>}
           <ActionMenu
             label={
               <>
@@ -3095,16 +3106,16 @@ export function BrochureEditor({
               </>
             }
           >
-            {canUseCatalog && (
+            {!readOnly && canUseCatalog && (
               <Button onClick={onAddProducts}>
                 <NavIcon name="plus" size={16} />
                 {t("Add products")}
               </Button>
             )}
-            <Button onClick={() => setShowBrochureHistory(true)}>
+            {!readOnly && <Button onClick={() => setShowBrochureHistory(true)}>
               {t("Brochure history")}
-            </Button>
-            {canMakeSocial && (
+            </Button>}
+            {!readOnly && canMakeSocial && (
               <Button
                 onClick={() =>
                   onMakeSocial(
@@ -3281,6 +3292,7 @@ export function BrochureEditor({
       )}
       {previewMode && (
         <BrochurePreview
+          readOnly={readOnly}
           campaign={campaign}
           settings={settings}
           selected={selected}
@@ -3323,6 +3335,7 @@ export function BrochureEditor({
           >
             <div className="cs-canvas-actions-row">
               <CanvasTools
+                readOnly={readOnly}
                 activeTool={
                   commentMode ? "comment" : textMode ? "text" : rotating ? "rotate" : positioningProducts ? "products" : "pointer"
                 }
@@ -3502,7 +3515,7 @@ export function BrochureEditor({
                   <EditorIcon name="layers" /> {t("Layers")}
                 </button>
               )}
-              <button
+              {!readOnly && <button
                 type="button"
                 className="cs-canvas-preview-button"
                 aria-label={t(
@@ -3519,7 +3532,7 @@ export function BrochureEditor({
               >
                 <NavIcon name="eye" size={18} />
                 {t(inlinePreview ? "Back to editing" : "Preview")}
-              </button>
+              </button>}
               <button
                 type="button"
                 ref={fullPreviewButton}
@@ -3550,7 +3563,7 @@ export function BrochureEditor({
                   <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
                 </svg>
               </button>
-              <button
+              {!readOnly && <button
                 type="button"
                 className="cs-canvas-design-button"
                 aria-label={t(
@@ -3569,8 +3582,8 @@ export function BrochureEditor({
               >
                 <NavIcon name="stores" size={18} />
                 {t(showSettings ? "Close design tools" : "Design")}
-              </button>
-              <ActionMenu
+              </button>}
+              {!readOnly && <ActionMenu
                 label={<span aria-label={t("Editing help")}>?</span>}
                 className="cs-canvas-help"
                 portal
@@ -3587,7 +3600,7 @@ export function BrochureEditor({
                   warnings={campaign.brochureImportWarnings}
                   products={campaign.products}
                 />
-              </ActionMenu>
+              </ActionMenu>}
             </div>
             <BrochureZoomControls />
             <BrochurePagination
@@ -4467,7 +4480,9 @@ export function BrochureEditor({
       onManageLayers={() => setShowLayers(true)}
     >
       <EditPageBanner.Provider value={canEditCanvas && !rotating && !positioningProducts && !textMode ? openPageBanner : undefined}>
-        {editor}
+        <ExplicitBrochureEditing.Provider value={campaign.brochureWorkflowVersion === 1}>
+          {editor}
+        </ExplicitBrochureEditing.Provider>
       </EditPageBanner.Provider>
     </ImagePickerProvider>
   );
@@ -4888,6 +4903,7 @@ export default function App({
   } = useCampaignEditHistory({
     activeId,
     enabled: section === "editor" && !photoPreparationStage,
+    canEdit: (item) => Boolean(user && brochureEditingAccess(item, user).canEdit),
     persist: saveCampaign,
     onError: (error: unknown) => {
       console.error(error);
@@ -5161,6 +5177,69 @@ export default function App({
         : undefined,
     [storedCampaign],
   );
+  const brochureReadOnly = Boolean(campaign && user && !brochureEditingAccess(campaign, user).canEdit);
+  const accessVersions = useRef(new Map<string, number>());
+  const futureBrochureId = section === "editor" && campaign?.brochureWorkflowVersion === 1 ? campaign.id : undefined;
+  useEffect(() => {
+    accessVersions.current.clear();
+  }, [user?.id]);
+  useEffect(() => {
+    if (!futureBrochureId || !user) return;
+    const controller = new AbortController();
+    let refreshing = false;
+    async function refreshAccess() {
+      if (!futureBrochureId || refreshing || !workspaceIsActive() || navigator.onLine === false) return;
+      refreshing = true;
+      try {
+        const saved = await getBrochureEditingAccess(futureBrochureId, controller.signal);
+        if (controller.signal.aborted || saved.brochureWorkflowVersion !== 1) return;
+        const version = saved.version;
+        if (version < (accessVersions.current.get(futureBrochureId) ?? 0)) return;
+        accessVersions.current.set(futureBrochureId, version);
+        const local = latestCampaigns.current.find((item) => item.id === futureBrochureId && !item.disabledAt);
+        if (!local || version < (local.version ?? 0)) return;
+        if (local.pmCanEditBrochure === saved.pmCanEditBrochure &&
+            local.brochureEditLock?.ownerId === saved.brochureEditLock?.ownerId &&
+            local.brochureEditLock?.lockedAt === saved.brochureEditLock?.lockedAt) return;
+        setCampaigns((current) => current.map((item) => item.id === futureBrochureId ? withBrochureEditingAccess(item, saved) : item));
+      } catch {
+        // Keep the current access controls during a transient network failure.
+      } finally {
+        refreshing = false;
+      }
+    }
+    void refreshAccess();
+    const timer = setInterval(refreshAccess, 5_000);
+    const unsubscribe = subscribeWorkspaceActivity((active) => {
+      if (active) void refreshAccess();
+    });
+    window.addEventListener("focus", refreshAccess);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      unsubscribe();
+      window.removeEventListener("focus", refreshAccess);
+    };
+  }, [futureBrochureId, user?.id, setCampaigns]);
+  useEffect(() => {
+    if (!brochureReadOnly) return;
+    setEditorTab("brochure");
+    setModal((current) => current && ["import", "manual", "repair-photos", "ai", "confirm-new"].includes(current) ? null : current);
+    setDetail((current) => current?.editable ? null : current);
+    setImageEditCode(null);
+    setScreenEditCode(null);
+    setPriceEdit(null);
+    setAiTask(null);
+  }, [brochureReadOnly]);
+  function adoptBrochureEditingAccess(saved: Campaign) {
+    accessVersions.current.set(saved.id, saved.version ?? 0);
+    setCampaigns((current) => mergeCampaignSnapshots(
+      current,
+      current.map((item) => item.id === saved.id ? saved : item),
+      saved.id,
+      true,
+    ));
+  }
   function currentExportCampaign(id: string) {
     const current = getCurrentCampaign(id);
     if (!current) return;
@@ -5993,7 +6072,8 @@ export default function App({
     })();
   }
   function createCampaign(item: Campaign) {
-    if (usesSharedProductDefaults(item))
+    if (!user || isBrochurePm(user)) return;
+    if (item.brochureWorkflowVersion !== 1 && usesSharedProductDefaults(item))
       item.products = item.products.map(withImportedCatalogBrand);
     if (item.products.some((product) => Number.isInteger(product.brochurePage))) {
       item.products = packMonthlyTvPage(item, item.products);
@@ -6216,10 +6296,13 @@ export default function App({
     );
   }
   function duplicateCampaign(item: Campaign) {
-    if (item.disabledAt) return;
+    if (item.disabledAt || !user || isBrochurePm(user)) return;
     const copy = structuredClone(item);
     copy.id = crypto.randomUUID();
-    copy.uppercaseFirstFilledDetail = true;
+    copy.brochureWorkflowVersion = 1;
+    delete copy.brochureEditLock;
+    delete copy.pmCanEditBrochure;
+    delete copy.version;
     copy.status = "in_progress";
     copy.reviewComments = [];
     copy.reviewHistory = [];
@@ -6231,6 +6314,11 @@ export default function App({
   }
   async function confirmDeleteCampaign() {
     if (!deleteTarget || deleteBusy || !access.canDisableBrochures) return;
+    const current = latestCampaigns.current.find((item) => item.id === deleteTarget.id) ?? deleteTarget;
+    if (!user || !brochureEditingAccess(current, user).canEdit) {
+      setDeleteTarget(null);
+      return;
+    }
     setDeleteBusy(true);
     try {
       await removeCampaign(deleteTarget.id, deleteTarget.version);
@@ -6551,16 +6639,17 @@ export default function App({
           <CampaignLibrary
             campaigns={campaigns}
             settings={settings}
-            onCreate={() => setModal("create")}
+            onCreate={isBrochurePm(user) ? undefined : () => setModal("create")}
             onOpen={(id: string) => {
               setActiveId(id);
               setEditorTab("brochure");
               setSection("editor");
             }}
-            onDuplicate={duplicateCampaign}
+            onDuplicate={isBrochurePm(user) ? undefined : duplicateCampaign}
             onDelete={setDeleteTarget}
             canManageDisabled={user.role === "superadmin"}
             canDisable={access.canDisableBrochures}
+            canDisableCampaign={(item) => brochureEditingAccess(item, user).canEdit}
             loading={campaignsLoading}
             restoringId={restoringId}
             onRestore={enableCampaign}
@@ -6857,9 +6946,9 @@ export default function App({
                 setSection("campaigns");
                 setActiveId(null);
               }}
-              onNewCampaign={() => setModal("confirm-new")}
+              onNewCampaign={isBrochurePm(user) ? undefined : () => setModal(brochureReadOnly ? "create" : "confirm-new")}
               onMakeSocial={
-                access.canViewSocialPosts
+                !brochureReadOnly && access.canViewSocialPosts
                   ? () => {
                       setSocialSeed({
                         campaignId: campaign.id,
@@ -6870,7 +6959,14 @@ export default function App({
                   : undefined
               }
             >
-              {(user.role === "staff" || canManageUsers(user)) &&
+              <BrochureEditingControls
+                key={campaign.id}
+                campaign={campaign}
+                user={user}
+                onSaved={adoptBrochureEditingAccess}
+                onError={(error) => setToast(errorMessage(error))}
+              />
+              {!brochureReadOnly && (user.role === "staff" || canManageUsers(user)) &&
                 ["in_progress", "changes_requested"].includes(
                   campaign.status || "in_progress",
                 ) && (
@@ -6895,7 +6991,7 @@ export default function App({
                     </button>
                   </>
                 )}
-              {(user.role === "pm" || canManageUsers(user)) &&
+              {(isBrochurePm(user) || canManageUsers(user)) &&
                 campaign.status === "in_review" && (
                   <button
                     type="button"
@@ -6904,7 +7000,7 @@ export default function App({
                     {t("Mark complete")}
                   </button>
                 )}
-              {(user.role === "staff" || canManageUsers(user)) &&
+              {!brochureReadOnly && (user.role === "staff" || canManageUsers(user)) &&
                 campaign.status === "completed" && (
                   <button
                     type="button"
@@ -6922,14 +7018,14 @@ export default function App({
               >
                 01 <span>{t("Brochure design")}</span>
               </button>
-              <button
+              {!brochureReadOnly && <button
                 type="button"
                 className={editorTab === "products" ? "active" : ""}
                 onClick={() => setEditorTab("products")}
               >
                 02 <span>{t("Products & prices")}</span>
-              </button>
-              {photoPreparationStage?.campaignId !== campaign.id && (
+              </button>}
+              {!brochureReadOnly && photoPreparationStage?.campaignId !== campaign.id && (
                 <PhotoPreparationProgress
                   variant="inline"
                   items={Object.values(photoProgress[campaign.id] || {})}
@@ -6948,15 +7044,15 @@ export default function App({
                   onEdit={setImageEditCode}
                 />
               )}
-              <CampaignHistoryControls
+              {!brochureReadOnly && <CampaignHistoryControls
                 undoCount={historyCounts.undo}
                 redoCount={historyCounts.redo}
                 onUndo={undoCampaign}
                 onRedo={redoCampaign}
                 language={language}
-              />
+              />}
             </div>
-            {photoPreparationStage?.campaignId === campaign.id ? (
+            {!brochureReadOnly && photoPreparationStage?.campaignId === campaign.id ? (
               <PhotoPreparationModal
                 campaign={campaign}
                 items={Object.values(photoProgress[campaign.id] || {})}
@@ -6996,7 +7092,7 @@ export default function App({
               />
             ) : (
               <>
-                {editorTab === "products" ? (
+                {!brochureReadOnly && editorTab === "products" ? (
                   <ProductEditor
                     canMakeSocial={access.canViewSocialPosts}
                     canUseCatalog={access.canViewCatalog}
@@ -7020,11 +7116,12 @@ export default function App({
                   />
                 ) : (
                   <BrochureEditor
+                    readOnly={brochureReadOnly}
                     canMakeSocial={access.canViewSocialPosts}
                     canUseCatalog={access.canViewCatalog}
                     catalog={catalog}
                     catalogLoading={catalogLoading}
-                    key={`${campaign.id}-${brochurePreviewVersion}`}
+                    key={`${campaign.id}-${brochurePreviewVersion}-${brochureReadOnly}`}
                     campaign={campaign}
                     settings={settings}
                     user={user}
@@ -7174,7 +7271,7 @@ export default function App({
           </div>
         </Modal>
       )}
-      {modal === "create" && (
+      {modal === "create" && !isBrochurePm(user) && (
         <CreateCampaign
           settings={settings}
           catalog={catalog}
@@ -7185,7 +7282,8 @@ export default function App({
       {modal === "import" && campaign && (
         <ImportSales
           catalog={catalog}
-          preferCatalogBrand={usesSharedProductDefaults(campaign)}
+          preserveWorksheet={campaign.brochureWorkflowVersion === 1}
+          preferCatalogBrand={campaign.brochureWorkflowVersion !== 1 && usesSharedProductDefaults(campaign)}
           showReplaceProducts
           onApply={addProducts}
           onClose={() => setModal(null)}
@@ -7311,7 +7409,7 @@ export default function App({
                     if (current) {
                       const changes =
                         typeof field === "object" ? field : { [field]: value };
-                      if (usesSharedProductDefaults(draft) && typeof changes.brand === "string" &&
+                      if ((usesSharedProductDefaults(draft) || current.excelSource?.preserveWorksheet) && typeof changes.brand === "string" &&
                           normalize(changes.brand) !== normalize(current.brand || "")) {
                         current.brochureBrandManual = true;
                         delete current.brandLogo;

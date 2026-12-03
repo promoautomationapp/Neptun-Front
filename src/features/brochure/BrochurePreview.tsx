@@ -15,6 +15,7 @@ export function BrochurePreview({
   selected,
   onSelect,
   onClose,
+  readOnly = false,
   onExport,
 }: {
   campaign: Campaign;
@@ -22,6 +23,7 @@ export function BrochurePreview({
   selected: number;
   onSelect: (page: number) => void;
   onClose: () => void;
+  readOnly?: boolean;
   onExport: (page: number) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -49,7 +51,7 @@ export function BrochurePreview({
   const count = navigationPages.length;
   const renderPage = (index: number) =>
     index === -1 ? (
-      <CoverPage campaign={campaign} />
+      <CoverPage campaign={campaign} settings={campaign.brochureWorkflowVersion === 1 ? settings : undefined} />
     ) : index === backIndex ? (
       <BackCoverPage campaign={campaign} />
     ) : index === pages.length ? (
@@ -150,13 +152,13 @@ export function BrochurePreview({
             <button
               type="button"
               className="cs-button secondary"
-              aria-label={t("Back to editing")}
-              title={t("Back to editing")}
+              aria-label={t(readOnly ? "Back to brochure" : "Back to editing")}
+              title={t(readOnly ? "Back to brochure" : "Back to editing")}
               onClick={onClose}
             >
               <span aria-hidden="true">✎</span>
               <span className="cs-preview-action-label">
-                {t("Back to editing")}
+                {t(readOnly ? "Back to brochure" : "Back to editing")}
               </span>
             </button>
           </div>

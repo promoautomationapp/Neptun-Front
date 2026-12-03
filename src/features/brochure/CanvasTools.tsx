@@ -9,6 +9,7 @@ export interface CanvasToolsProps {
   activeTool: CanvasTool;
   onSelect: (tool: CanvasTool) => void;
   disabled?: boolean;
+  readOnly?: boolean;
   commentCount?: number;
   enableRotation?: boolean;
   enableProductLayout?: boolean;
@@ -31,12 +32,14 @@ export function CanvasTools({
   activeTool,
   onSelect,
   disabled,
+  readOnly = false,
   commentCount = 0,
   enableRotation = false,
   enableProductLayout = false,
   iconOnly = false,
 }: CanvasToolsProps) {
   const available = tools.filter((tool) =>
+    (!readOnly || tool.id === "pointer" || tool.id === "comment") &&
     (tool.id !== "rotate" || enableRotation) &&
     (tool.id !== "products" || enableProductLayout),
   );

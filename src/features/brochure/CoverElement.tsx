@@ -9,6 +9,7 @@ import React from "react";
 import type { Campaign, Placement } from "../../domain/models";
 import { coverElementPlacement } from "./coverElements";
 import { useBrochureRotation } from "./brochureRotation";
+import { ExplicitBrochureEditing } from "./explicitBrochureEditing";
 import "../../styles/cover-elements.css";
 
 const clamp = (value: number, min: number, max: number) =>
@@ -56,6 +57,7 @@ export function CoverElement({
   defaultPlacement,
 }: CoverElementProps) {
   const rotate = useBrochureRotation("cover");
+  const explicitEditing = React.useContext(ExplicitBrochureEditing);
   const upload = React.useRef<HTMLInputElement>(null);
   const saved = campaign.coverElementPlacements?.[kind];
   const [placement, setPlacement] = React.useState(() =>
@@ -276,7 +278,7 @@ export function CoverElement({
         } as React.CSSProperties
       )}
       onDoubleClick={
-        onChooseImage || onReplaceFile
+        !explicitEditing && canManageImage
           ? (event) => {
               event.stopPropagation();
               manageImage();
