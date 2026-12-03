@@ -1,15 +1,9 @@
 import type { CSSProperties } from "react";
-import type { Placement } from "../../domain/models";
-import type { Product } from "../../domain/models";
+import type { Product, ScreenAnnotationPlacement } from "../../domain/models";
 import { isAppleProduct, isMobilePhone } from "./productTypes";
 
+export type { ScreenAnnotationPlacement } from "../../domain/models";
 export type ScreenAnnotationType = "television" | "phone" | "other";
-export interface ScreenAnnotationPlacement extends Placement {
-  hidden?: boolean;
-  textPosition?: "balanced" | "original";
-  horizontalLength?: number;
-  verticalLength?: number;
-}
 export interface AnnotationBox {
   left: number;
   top: number;
@@ -86,16 +80,19 @@ export function photoAnchoredAnnotationStyle(
   scale: number,
   televisionVariant: "default" | "black-friday",
   monitor = false,
+  placement?: ScreenAnnotationPlacement,
 ): CSSProperties {
+  const offsetX = Number.isFinite(placement?.photoOffsetX) ? placement!.photoOffsetX! : 0;
+  const offsetY = Number.isFinite(placement?.photoOffsetY) ? placement!.photoOffsetY! : 0;
   if (type === "television") {
     const inset = televisionVariant === "black-friday" ? 3 : 1;
     return {
-      transform: `translate(${-inset}%, ${inset}%) scale(${scale})`,
+      transform: `translate(${offsetX - inset}%, ${offsetY + inset}%) scale(${scale})`,
       transformOrigin: "top right",
     };
   }
   return {
-    transform: `scale(${scale})`,
+    transform: `${offsetX || offsetY ? `translate(${offsetX}%, ${offsetY}%) ` : ""}scale(${scale})`,
     transformOrigin: `${guideAnchorX * 100}% ${(monitor ? horizontalGuideY : guideAnchorY) * 100}%`,
   };
 }

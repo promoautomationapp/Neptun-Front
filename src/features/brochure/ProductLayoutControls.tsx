@@ -44,6 +44,7 @@ export function ProductLayoutControls({
     verticalLength: resolved.verticalLength ?? 1,
   };
   const inches = tvScreenInches(product) || otherScreenInches(product);
+  const anchored = campaign.brochureWorkflowVersion === 1;
   function field(
     label: string,
     value: number,
@@ -131,11 +132,11 @@ export function ProductLayoutControls({
         <>
           <strong>{t("Inch label & lines")}</strong>
           <div className="cs-product-layout-fields">
-            {field("Horizontal offset", annotation.x, -50, 50, 0.5, (x) =>
-              onChange("screenAnnotationPlacement", { ...annotation, x }),
+            {field(anchored ? "Horizontal offset (%)" : "Horizontal offset", anchored ? annotation.photoOffsetX ?? 0 : annotation.x, anchored ? -1000 : -50, anchored ? 1000 : 50, 0.5, (value) =>
+              onChange("screenAnnotationPlacement", { ...annotation, [anchored ? "photoOffsetX" : "x"]: value }),
             )}
-            {field("Vertical offset", annotation.y, -50, 50, 0.5, (y) =>
-              onChange("screenAnnotationPlacement", { ...annotation, y }),
+            {field(anchored ? "Vertical offset (%)" : "Vertical offset", anchored ? annotation.photoOffsetY ?? 0 : annotation.y, anchored ? -1000 : -50, anchored ? 1000 : 50, 0.5, (value) =>
+              onChange("screenAnnotationPlacement", { ...annotation, [anchored ? "photoOffsetY" : "y"]: value }),
             )}
             {field(
               "Size (%)",

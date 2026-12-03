@@ -514,7 +514,7 @@ export interface Product {
   hideWarranty?: boolean;
   hideColors?: boolean;
   postImagePlacement?: Placement;
-  screenAnnotationPlacement?: Placement;
+  screenAnnotationPlacement?: ScreenAnnotationPlacement;
   features?: JsonValue;
 
   id?: string;
@@ -580,6 +580,11 @@ export interface Placement {
   height?: number;
   scale?: number;
   rotation?: number;
+}
+export interface ScreenAnnotationPlacement extends Placement {
+  /** Offsets expressed as percentages of the photo-anchored label frame. */
+  photoOffsetX?: number;
+  photoOffsetY?: number;
 }
 export interface Box {
   x: number;

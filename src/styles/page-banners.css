@@ -183,16 +183,29 @@
 .brochure-banner-details {
   grid-area: 3 / 1 / 4 / 3;
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
   gap: .35cqw;
   color: inherit;
   font: 700 .9cqw/1.1 SkolaSans, Arial, sans-serif;
 }
-.brochure-banner-details > span {
+.brochure-banner-detail {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 8.5cqw;
+  height: 2.45cqw;
+  box-sizing: border-box;
   border: 1px solid currentColor;
   border-radius: .3cqw;
-  padding: .3cqw;
-  white-space: pre-line;
+  padding: .2cqw .3cqw;
+  text-align: center;
+}
+.brochure-banner-detail > .detail-fitted-value {
+  display: block;
+  max-width: var(--detail-safe-width, 100%);
+  white-space: pre-wrap;
 }
 .layered-banner :is(.brochure-banner-product-copy, .brochure-banner-price-group, .brochure-banner-details) {
   position: relative;

@@ -16,6 +16,9 @@
   overflow: visible;
 }
 .cs-editable-inch.cs-anchored-inch { cursor: default; }
+.screen-size-annotation.cs-draggable-inch { cursor: grab; pointer-events: auto; }
+.screen-size-annotation.cs-draggable-inch:active { cursor: grabbing; }
+.screen-size-annotation[data-photo-anchor-editable] { z-index: 21; }
 .cs-inch-handles button.cs-inch-resize-left {
   left: -8px;
   right: auto;

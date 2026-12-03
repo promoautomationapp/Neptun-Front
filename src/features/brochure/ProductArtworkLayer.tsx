@@ -242,6 +242,7 @@ interface ArtworkPhotoProps {
   label: string;
   fitPhoto?: boolean;
   anchorScreenLabel?: boolean;
+  allowAnchorDrag?: boolean;
   onPointerDown?: React.PointerEventHandler<HTMLImageElement>;
   onMemberChange?: (
     field: "screenAnnotationPlacement",
@@ -255,6 +256,7 @@ function ArtworkPhoto({
   label,
   fitPhoto = false,
   anchorScreenLabel = false,
+  allowAnchorDrag = false,
   onPointerDown,
   onMemberChange,
 }: ArtworkPhotoProps) {
@@ -381,6 +383,7 @@ function ArtworkPhoto({
         <EditableScreenAnnotation
           product={member}
           anchorToPhoto={anchorScreenLabel}
+          allowAnchorDrag={allowAnchorDrag}
           inches={annotation.inches}
           type={annotation.type}
           className="bundle-inch-label"
@@ -811,6 +814,7 @@ export function ProductArtworkLayer({
                 member={member}
                 label={label}
                 anchorScreenLabel={Boolean(photoAreaRef)}
+                allowAnchorDrag={campaign.brochureWorkflowVersion === 1}
                 fitPhoto={
                   "fitVisiblePhoto" in artwork &&
                   artwork.fitVisiblePhoto === true

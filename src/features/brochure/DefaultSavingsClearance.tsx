@@ -10,9 +10,11 @@ import "../../styles/default-savings-clearance.css";
 export function DefaultSavingsClearance({
   photoAreaRef,
   enabled,
+  reserveScreenLabels = false,
 }: {
   photoAreaRef: RefObject<HTMLElement | null>;
   enabled: boolean;
+  reserveScreenLabels?: boolean;
 }) {
   useLayoutEffect(() => {
     const card =
@@ -76,6 +78,12 @@ export function DefaultSavingsClearance({
           cardBox.width;
         const gap = (6 * pageWidth) / 1080;
         const originalTop = badgeBox.top - offset.y * scale;
+        const screenLabels = reserveScreenLabels
+          ? [...card.querySelectorAll<HTMLElement>(".screen-size-annotation")]
+              .filter((label) => getComputedStyle(label).visibility !== "hidden")
+              .map((label) => label.getBoundingClientRect())
+              .filter(({ width, height }) => width > 0 && height > 0)
+          : [];
         if (visible && !badge.querySelector(".savings-circle-artwork > image")) {
           const photoTop = cardBox.top + visible.y * cardBox.height / 100;
           const photoBottom = photoTop + visible.height * cardBox.height / 100;
@@ -92,10 +100,14 @@ export function DefaultSavingsClearance({
             const shiftRight = sameHeight && side >= photoRight + gap / 4 && side > actualLeft
               ? (side - actualLeft) / scale
               : 0;
-            offset = { x: shiftRight, y: Math.round((top - originalTop) / scale * 1000) / 1000 };
-            const translate = offset.x || offset.y ? `${offset.x}px ${offset.y}px` : original;
-            if (badge.style.translate !== translate) badge.style.translate = translate;
-            return;
+            const left = actualLeft + shiftRight * scale;
+            if (!screenLabels.some((label) => label.left < left + badgeBox.width + gap && label.right > left - gap &&
+              label.top < top + badgeBox.height + gap && label.bottom > top - gap)) {
+              offset = { x: shiftRight, y: Math.round((top - originalTop) / scale * 1000) / 1000 };
+              const translate = offset.x || offset.y ? `${offset.x}px ${offset.y}px` : original;
+              if (badge.style.translate !== translate) badge.style.translate = translate;
+              return;
+            }
           }
         }
         const requestedBottom = badgeBox.bottom - offset.y * scale;
@@ -136,7 +148,7 @@ export function DefaultSavingsClearance({
         const badgeBounds = photoAreaRef.current?.contains(badge)
           ? photoBox
           : cardBox;
-        const fit = photos.length
+        const fit = photos.length || screenLabels.length
           ? fitSavingsBesidePhotos(
               requested,
               {
@@ -150,7 +162,12 @@ export function DefaultSavingsClearance({
                       badgeBounds.top,
                   ) / scale,
               },
-              [],
+              screenLabels.map((rect) => ({
+                x: (rect.left - cardBox.left) / scale,
+                y: (rect.top - cardBox.top) / scale,
+                width: rect.width / scale,
+                height: rect.height / scale,
+              })),
               photos,
               gap / scale,
             )
@@ -194,6 +211,6 @@ export function DefaultSavingsClearance({
       card.removeEventListener("load", schedule, true);
       if (!hasManualBrochureOffset(badge)) badge.style.translate = original;
     };
-  }, [photoAreaRef, enabled]);
+  }, [photoAreaRef, enabled, reserveScreenLabels]);
   return null;
 }

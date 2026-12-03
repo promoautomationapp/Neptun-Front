@@ -1241,6 +1241,7 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
       {image}
       <div
         className="brochure-banner-offer"
+        data-banner-offer-code={layerEditing ? product.code : undefined}
         data-tefal-price-rule={tefal || undefined}
         data-banner-details={hasDetails || undefined}
         ref={offerRef}
@@ -1326,8 +1327,16 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
         </div>
         {hasDetails && (
           <div className="brochure-banner-details" {...region("bannerDetailsPlacement", t("Move banner product details"))}>
-            {details.map(([label, value]) => <span key={label}>{value}</span>)}
-            {warranty && <span>{warranty.count} {warranty.unit} {t("Warranty")}</span>}
+            {details.map(([label, value]) => (
+              <span className="brochure-banner-detail" key={label}>
+                <FittedDetailValue text={<>{value}</>} />
+              </span>
+            ))}
+            {warranty && (
+              <span className="brochure-banner-detail">
+                <FittedDetailValue text={`${warranty.count} ${warranty.unit} ${t("Warranty")}`} />
+              </span>
+            )}
             {resizeRegion("bannerDetailsPlacement", t("Product details"))}
           </div>
         )}
@@ -1386,6 +1395,7 @@ function BannerOfferPhoto({ source, name, cutout, onPointerDown }: {
   const [prepared, setPrepared] = React.useState<{ source: string; image: string }>();
   const src = cutout && prepared?.source === source ? prepared.image : source;
   return <img className="brochure-banner-product-photo" src={src} alt={name} draggable={false}
+    data-brochure-photo-source={src !== source ? source : undefined}
     title={onPointerDown ? t("Drag banner product photo") : undefined} onPointerDown={onPointerDown}
     onLoad={cutout && src === source ? (event) => {
       const image = productPhotoWithoutPlainBackdrop(event.currentTarget);
@@ -1784,6 +1794,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
       <DefaultSavingsClearance
         photoAreaRef={photoAreaRef}
         enabled={!contentPlacement.saving && !hasApplePhotos(product)}
+        reserveScreenLabels={campaign.brochureWorkflowVersion === 1}
       />
     </article>
   );
@@ -2559,6 +2570,7 @@ function StandardProductCard({
             >
               <img
                 className="brochure-product-image"
+                data-brochure-photo-source={displayedPhoto !== originalPhoto ? originalPhoto : undefined}
                 data-rotation-bounds="true"
                 draggable={false}
                 ref={imageRef}
@@ -2623,6 +2635,7 @@ function StandardProductCard({
                   <EditableScreenAnnotation
                     product={product}
                     anchorToPhoto
+                    allowAnchorDrag={campaign.brochureWorkflowVersion === 1}
                     monitor={monitor}
                     televisionVariant={isBlackFridayBrochure(campaign) ? "black-friday" : "default"}
                     onChange={changeProduct}
@@ -2870,6 +2883,7 @@ function StandardProductCard({
         key={`${redReference}-${blueReference}-${validSale(product)}`}
         photoAreaRef={wrapRef}
         enabled={!hasApplePhotos(product)}
+        reserveScreenLabels={campaign.brochureWorkflowVersion === 1}
       />
       {colorsAboveDetails && colorsRow}
       <BlueReferenceDetailAlignment

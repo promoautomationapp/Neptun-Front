@@ -57,26 +57,38 @@ export function FittedDetailValue({
   fitKey,
 }: FittedDetailValueProps) {
   const ref = React.useRef<HTMLElement>(null);
-  const fontScale = React.useContext(DetailFontScale);
   const { textCase, brand } = React.useContext(DetailTextCaseContext);
   const copy = typeof text === "string" ? albanianBrochureText(text) : text;
+  useFittedDetailText(ref, text, `${className}:${fitKey ?? ""}`);
+  return (
+    <b ref={ref} className={`detail-fitted-value ${className}`}>
+      {textCase ? formatDetailNode(copy, (value) => formatDetailTextCase(value, textCase, brand)) : copy}
+    </b>
+  );
+}
+
+export function useFittedDetailText(
+  ref: React.RefObject<HTMLElement | null>,
+  content: React.ReactNode,
+  fitKey?: string,
+) {
+  const fontScale = React.useContext(DetailFontScale);
+  const { textCase, brand } = React.useContext(DetailTextCaseContext);
   React.useLayoutEffect(() => {
     const value = ref.current;
     const block = value?.parentElement;
     if (!value || !block) return;
+    const label = block.querySelector<HTMLElement>(":scope > small");
+    const textElements = [value, ...value.querySelectorAll<HTMLElement>("span, small, em")];
+    if (label) textElements.push(label, ...label.querySelectorAll<HTMLElement>(":scope > span"));
+    const resetFontSizes = () => {
+      for (const element of textElements) element.style.removeProperty("font-size");
+    };
     let disposed = false;
     const fit = () => {
       if (disposed || !block.clientWidth || !block.clientHeight) return;
 
-      const label = block.querySelector<HTMLElement>(":scope > small");
-      const labelLines = label?.querySelectorAll<HTMLElement>(":scope > span");
-      const textElements = labelLines?.length
-        ? [value, ...labelLines]
-        : label
-          ? [value, label]
-          : [value];
-      for (const element of textElements) element.style.removeProperty("font-size");
-      value.style.removeProperty("line-height");
+      resetFontSizes();
 
       const style = getComputedStyle(block);
       const gutter = Math.min(block.clientWidth, block.clientHeight) * 0.06;
@@ -89,6 +101,7 @@ export function FittedDetailValue({
       if (width <= 0 || height <= 0) return;
 
       block.style.setProperty("--detail-safe-width", `${width}px`);
+      block.style.setProperty("--detail-safe-height", `${height}px`);
       const sizes = textElements.map((element) => parseFloat(getComputedStyle(element).fontSize));
       const blue = Boolean(value.closest(".blue-reference-offer"));
       const scale = Math.max(0.1, fontScale) * (blue ? 0.94 : 1);
@@ -127,17 +140,17 @@ export function FittedDetailValue({
     fit();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : undefined;
     observer?.observe(block);
-    void document.fonts?.ready.then(fit);
+    void value.ownerDocument.fonts?.ready.then(fit);
+    value.addEventListener("load", fit, true);
     return () => {
       disposed = true;
       observer?.disconnect();
+      value.removeEventListener("load", fit, true);
+      resetFontSizes();
+      block.style.removeProperty("--detail-safe-width");
+      block.style.removeProperty("--detail-safe-height");
     };
-  }, [text, className, fitKey, fontScale, textCase, brand]);
-  return (
-    <b ref={ref} className={`detail-fitted-value ${className}`}>
-      {textCase ? formatDetailNode(copy, (value) => formatDetailTextCase(value, textCase, brand)) : copy}
-    </b>
-  );
+  }, [ref, content, fitKey, fontScale, textCase, brand]);
 }
 
 function colorConditionerReading(text: string) {

@@ -145,7 +145,7 @@ import {
   applyAiProposals,
   recordTextReview,
 } from "../brochure/AiReview";
-import { BrochureExport, exportCampaignImages, readyImages } from "../brochure/BrochureExport";
+import { BrochureExport, preserveExportTypography, readyImages } from "../brochure/BrochureExport";
 import { brochureExportSnapshot, logBrochureExport } from "../brochure/brochureExportActivity";
 import { campaignDraft } from "../brochure/campaignDraftRecovery";
 import { BrochureEditingControls } from "../brochure/BrochureEditingControls";
@@ -2222,8 +2222,7 @@ function StorePageControls({
   );
 }
 
-const BrochurePrintStack = React.memo(function BrochurePrintStack({ campaign, settings, pageIndex }: { campaign: Campaign; settings: Settings; pageIndex?: number }) {
-  const printCampaign = exportCampaignImages(campaign);
+const BrochurePrintStack = React.memo(function BrochurePrintStack({ campaign: printCampaign, settings, pageIndex }: { campaign: Campaign; settings: Settings; pageIndex?: number }) {
   const pages = splitPages(printCampaign);
   const { pdfWidthMm } = brochureExportGeometry(printCampaign);
   const sheets = [
@@ -5297,16 +5296,32 @@ export default function App({
     let cancelled = false;
     const printSource = pendingPrint.campaign;
     const links: HTMLAnchorElement[] = [];
+    const restoreTypography: (() => void)[] = [];
     const previousTitle = document.title;
     const timer = requestAnimationFrame(async () => {
       const stack = document.querySelector<HTMLElement>(".print-stack");
       if (!stack) return;
-      await readyImages(stack);
+      const unavailable = await readyImages(stack);
       await new Promise((resolve) => requestAnimationFrame(resolve));
       if (cancelled) return;
+      if (unavailable.length) {
+        const names = [...new Set(unavailable.map(({ alt }) => alt || t("Page artwork")))];
+        const confirmed = await confirmDialog({
+          title: t("Some photos are missing or unavailable"),
+          message: `${t("The photos listed below are missing or could not be loaded. Their spaces will stay blank; prices and other content will be included. Download anyway or return to the editor to add the photos.")}\n\n${names.join("\n")}`,
+          confirmLabel: t("Download anyway"),
+          cancelLabel: t("Cancel"),
+        });
+        if (cancelled) return;
+        if (!confirmed) {
+          setPendingPrint(null);
+          return;
+        }
+      }
       const pages = splitPages(printSource);
       const { pdfWidthMm, pdfHeightMm } = brochureExportGeometry(printSource);
       stack.querySelectorAll<HTMLElement>(".brochure-output-page").forEach((sheet, position) => {
+        restoreTypography.push(preserveExportTypography(sheet));
         const index = pendingPrint.pageIndex ?? position;
         const products = index === 0 ? coverProducts(printSource) : pages[index - 1]?.products || [];
         for (const rect of productPdfLinks(sheet, products, pdfWidthMm, pdfHeightMm)) {
@@ -5334,6 +5349,7 @@ export default function App({
       cancelled = true;
       cancelAnimationFrame(timer);
       links.forEach((link) => link.remove());
+      restoreTypography.forEach((restore) => restore());
       document.title = previousTitle;
     };
   }, [pendingPrint, campaign?.id, section, editorTab]);

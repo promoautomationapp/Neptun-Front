@@ -3,6 +3,7 @@ import type { Box } from "../../domain/models";
 import type { BlackFridayFrame } from "./blackFridayDesign";
 import { textFontCss } from "./textFonts";
 import { albanianBrochureText } from "./brochureCopy";
+import { useFittedDetailText } from "./DetailContent";
 import { DetailTextCaseContext, formatDetailTextCase } from "./detailTextCase";
 
 export interface SourceDetail extends Box {
@@ -72,17 +73,20 @@ export function BlackFridayDetailContent({
   detail: SourceDetail;
   text: string;
 }) {
+  const value = React.useRef<HTMLSpanElement>(null);
   const { textCase, brand } = React.useContext(DetailTextCaseContext);
   const format = (value: string) => formatDetailTextCase(albanianBrochureText(sourceText(value)), textCase, brand);
+  useFittedDetailText(value, text, detail.id);
   return (
     <span
+      ref={value}
       className="bf-source-detail-value"
       style={{
         fontFamily: textFontCss(detail.fontFamily),
-        fontSize: `${(detail.pointSize / 841.88976) * 100}cqw`,
+        "--source-detail-font-size": `${(detail.pointSize / 841.88976) * 100}cqw`,
         fontWeight: detail.fontWeight,
         textTransform: detail.uppercase && !textCase ? "uppercase" : "none",
-      }}
+      } as React.CSSProperties}
     >
       {detail.imageUrl && <img src={detail.imageUrl} alt="" />}
       {detail.characterRuns?.length && sameText(detail.text, text)
@@ -97,8 +101,8 @@ export function BlackFridayDetailContent({
                 fontFamily: textFontCss(run.fontFamily),
                 fontWeight: run.fontWeight,
                 fontStyle: /italic/i.test(run.fontStyle) ? "italic" : "normal",
-                fontSize: `${detail.fontSize ? run.fontSize / detail.fontSize : 1}em`,
-              }}
+                "--source-detail-run-font-size": `${detail.fontSize ? run.fontSize / detail.fontSize : 1}em`,
+              } as React.CSSProperties}
             >
               {format(run.text)}
             </em>

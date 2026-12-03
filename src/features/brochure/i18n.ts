@@ -112,6 +112,7 @@ const translations: Record<string, string> = {
   "Drag banner product photo": "Tërhiq foton e produktit në baner",
   "Move product group": "Lëviz grupin e produktit",
   "Horizontal offset (%)": "Zhvendosja horizontale (%)",
+  "Move inch label": "Lëviz etiketën e inçëve",
   "Vertical offset (%)": "Zhvendosja vertikale (%)",
   "Banner layout": "Renditja e banerit",
   "Image on the left": "Imazhi majtas",

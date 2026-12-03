@@ -1,5 +1,5 @@
 import { SearchableSelect } from "../../components/SearchableSelect";
-import type { BannerProduct, Campaign, Product, Settings } from "../../domain/models";
+import type { Campaign, Product, Settings } from "../../domain/models";
 import { resolveAsset } from "../../api/client";
 import { jsPDF } from "jspdf";
 import JSZip from "jszip";
@@ -25,124 +25,13 @@ import { brochureExportSnapshot, logBrochureExport } from "./brochureExportActiv
 import { brochureIsOffline } from "./brochureDraftImages";
 import { campaignEditSignature } from "./campaignEditHistory";
 
-function exportImageUrl(value: string): string;
-function exportImageUrl(value: undefined): undefined;
-function exportImageUrl(value: string | undefined): string | undefined;
-function exportImageUrl(value: string | undefined): string | undefined {
-  if (brochureIsOffline() || typeof value !== "string" || !value.startsWith("https://")) return value;
+function neptunExportImage(source: string) {
+  if (brochureIsOffline()) return;
   try {
-    const url = new URL(value);
-    return /(?:^|\.)neptun-ks\.com$/i.test(url.hostname)
-      ? resolveAsset(`/api/export-image?url=${encodeURIComponent(value)}`)
-      : value;
-  } catch {
-    return value;
-  }
-}
-
-function exportProductImages(product: Product, member = false): Product {
-  return {
-    ...product,
-    image: exportImageUrl(
-      member
-        ? product.image || product.localImage || product.imageUrl
-        : product.image,
-    ),
-    brandLogo: exportImageUrl(product.brandLogo),
-    ...(Array.isArray(product.bundleProducts)
-      ? {
-          bundleProducts: product.bundleProducts.map((child) =>
-            exportProductImages(child, true),
-          ),
-        }
-      : {}),
-    ...(Array.isArray(product.productArtworks)
-      ? {
-          productArtworks: product.productArtworks.map((item) => ({
-            ...item,
-            image: exportImageUrl(item.image),
-          })),
-        }
-      : {}),
-    ...(product.screenArtwork
-      ? {
-          screenArtwork: {
-            ...product.screenArtwork,
-            image: exportImageUrl(product.screenArtwork.image),
-          },
-        }
-      : {}),
-  };
-}
-
-export function exportCampaignImages(campaign: Campaign): Campaign {
-  return {
-    ...campaign,
-    coverImage: exportImageUrl(campaign.coverImage),
-    coverLogoSource: exportImageUrl(campaign.coverLogoSource),
-    ...Object.fromEntries(
-      (["cover", "product", "stores", "back"] as const).map((key) => [
-        `${key}BackgroundImage`,
-        exportImageUrl(campaign[`${key}BackgroundImage`]),
-      ]),
-    ),
-    products: (campaign.products || []).map((product: Product) =>
-      exportProductImages(product),
-    ),
-    pages: Object.fromEntries(
-      Object.entries(campaign.pages || {}).map(([key, page]) => [
-        key,
-        {
-          ...page,
-          image: exportImageUrl(page.image),
-          backgroundImage: exportImageUrl(page.backgroundImage),
-        },
-      ]),
-    ),
-    brandAssets: Object.fromEntries(
-      Object.entries(campaign.brandAssets || {}).map(([key, value]) => [
-        key,
-        exportImageUrl(value),
-      ]),
-    ),
-    brandLogos: Object.fromEntries(
-      Object.entries(campaign.brandLogos || {}).map(([brand, value]) => [
-        brand,
-        exportImageUrl(value),
-      ]),
-    ),
-    pageArtworks: Object.fromEntries(
-      Object.entries(campaign.pageArtworks || {}).map(([key, items]) => [
-        key,
-        items.map((item) => ({
-          ...item,
-          image: exportImageUrl(item.image),
-          ...(item.bannerOverlay?.image && {
-            bannerOverlay: { ...item.bannerOverlay, image: exportImageUrl(item.bannerOverlay.image) },
-          }),
-          ...(item.productBanner?.offer && {
-            productBanner: {
-              ...item.productBanner,
-              offer: exportBannerOffer(item.productBanner.offer),
-              additionalOffers: item.productBanner.additionalOffers?.map((entry) => ({
-                ...entry,
-                offer: exportBannerOffer(entry.offer),
-              })),
-            },
-          }),
-        })),
-      ]),
-    ),
-  };
-}
-
-function exportBannerOffer(offer: BannerProduct) {
-  return {
-    ...offer,
-    image: exportImageUrl(offer.image),
-    brandLogo: exportImageUrl(offer.brandLogo),
-    bundlePhotos: offer.bundlePhotos?.map((photo) => ({ ...photo, image: exportImageUrl(photo.image) })),
-  };
+    const url = new URL(source);
+    if (url.protocol === "https:" && ["neptun-ks.com", "www.neptun-ks.com"].includes(url.hostname))
+      return resolveAsset(`/api/export-image?url=${encodeURIComponent(source)}`);
+  } catch { /* Local or inline image. */ }
 }
 
 function fileBase(name?: string) {
@@ -231,50 +120,125 @@ const blankExportImage =
 /** Only the temporary export stage is changed; keep the missing photo's space. */
 function blankUnavailableImage(image: HTMLImageElement) {
   const rect = image.getBoundingClientRect();
-  if (rect.width > 0) image.style.width = `${rect.width}px`;
-  if (rect.height > 0) image.style.height = `${rect.height}px`;
+  const width = image.offsetWidth || rect.width;
+  const height = image.offsetHeight || rect.height;
+  if (width > 0) image.style.width = `${width}px`;
+  if (height > 0) image.style.height = `${height}px`;
   image.style.boxSizing = "border-box";
   image.style.visibility = "hidden";
   image.removeAttribute("srcset");
   image.src = blankExportImage;
 }
 
+function rasterImageSource(image: HTMLImageElement) {
+  return image.currentSrc || image.src;
+}
+
+function readyPhoto(image: HTMLImageElement) {
+  return image.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
+}
+
+function loadedImageData(image: HTMLImageElement) {
+  if (!image.complete || !image.naturalWidth || !image.naturalHeight) return;
+  const source = rasterImageSource(image);
+  if (source.startsWith("data:")) return source;
+  const canvas = image.ownerDocument.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  try {
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.drawImage(image, 0, 0);
+    return canvas.toDataURL("image/png");
+  } catch { /* Pixels from some external hosts are protected by the browser. */ }
+  finally { canvas.width = canvas.height = 0; }
+}
+
+function photoKeys(image: HTMLImageElement) {
+  const source = rasterImageSource(image);
+  const owner = image.closest("[data-bundle-artwork-code], [data-product-code], [data-banner-offer-code]");
+  const code = owner?.getAttribute("data-bundle-artwork-code") || owner?.getAttribute("data-product-code") || owner?.getAttribute("data-banner-offer-code");
+  if (!code) return [source];
+  const saved = image.getAttribute("data-brochure-photo-source");
+  const original = saved ? new URL(saved, image.baseURI).href : source;
+  return [`${code}\n${original}`, source];
+}
+
+function decodedPreviewImages(root: HTMLElement) {
+  const images = new Map<string, HTMLImageElement>();
+  const selector = ".cs-brochure-preview-dialog .cs-preview-dialog-stage img, .cs-page-preview .cs-preview-paper img";
+  for (const image of root.ownerDocument.querySelectorAll<HTMLImageElement>(selector)) {
+    if (root.contains(image) || !readyPhoto(image) || !image.getClientRects().length) continue;
+    const style = image.ownerDocument.defaultView?.getComputedStyle(image);
+    if (style?.visibility === "hidden" || style?.opacity === "0") continue;
+    for (const key of photoKeys(image)) if (!images.has(key)) images.set(key, image);
+  }
+  return images;
+}
+
+async function waitForImage(image: HTMLImageElement, deadline: number) {
+  while (Date.now() < deadline) {
+    // Product photos can swap to a cutout after the first load.
+    const source = image.src;
+    if (!image.complete) {
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          clearTimeout(timer);
+          image.removeEventListener("load", finish);
+          image.removeEventListener("error", finish);
+          resolve();
+        };
+        const timer = setTimeout(finish, Math.max(0, deadline - Date.now()));
+        image.addEventListener("load", finish, { once: true });
+        image.addEventListener("error", finish, { once: true });
+        if (image.complete) finish();
+      });
+    }
+    if (image.complete && image.naturalWidth && image.decode)
+      await image.decode().catch(() => {});
+    await nextFrame();
+    if (image.src !== source) continue;
+    return image.complete && image.naturalWidth > 0;
+  }
+  return false;
+}
+
+function useExportImage(image: HTMLImageElement, source: string) {
+  image.removeAttribute("srcset");
+  image.src = source;
+}
+
 export async function readyImages(root: HTMLElement) {
-  await document.fonts.ready;
-  const images = [...root.querySelectorAll("img")];
+  await root.ownerDocument.fonts.ready;
+  const preview = decodedPreviewImages(root);
   const unavailable: HTMLImageElement[] = [];
-  await Promise.all(
-    images.map(async (image) => {
-      const deadline = Date.now() + 10_000;
-      while (Date.now() < deadline) {
-        // Product photos can swap to a transparent cutout after the first load.
-        // A decode aborted by that swap belongs to the old source.
-        const source = image.src;
-        if (!image.complete) {
-          await new Promise<void>((resolve) => {
-            const finish = () => {
-              clearTimeout(timer);
-              image.removeEventListener("load", finish);
-              image.removeEventListener("error", finish);
-              resolve();
-            };
-            const timer = setTimeout(finish, Math.max(0, deadline - Date.now()));
-            image.addEventListener("load", finish, { once: true });
-            image.addEventListener("error", finish, { once: true });
-            if (image.complete) finish();
-          });
-        }
-        if (image.complete && image.naturalWidth && image.decode)
-          await image.decode().catch(() => {});
-        await nextFrame();
-        if (image.src !== source) continue;
-        if (image.complete && image.naturalWidth) return;
-        break;
-      }
-      unavailable.push(image);
-      blankUnavailableImage(image);
-    }),
-  );
+  await Promise.all([...root.querySelectorAll("img")].map(async (image) => {
+    image.loading = "eager";
+    const original = image.src;
+    const source = rasterImageSource(image);
+    const candidates = photoKeys(image).map((key) => preview.get(key));
+    // If the editor has already prepared a transparent version of this exact
+    // source, use it before reloading the original for the offscreen stage.
+    const prepared = candidates.find((candidate) =>
+      candidate && rasterImageSource(candidate).startsWith("data:") &&
+      rasterImageSource(candidate) !== source,
+    );
+    if (prepared) useExportImage(image, rasterImageSource(prepared));
+    if (await waitForImage(image, Date.now() + 10_000)) return;
+    const current = candidates.find(Boolean);
+    const embedded = current && loadedImageData(current);
+    if (embedded && embedded !== image.src) {
+      useExportImage(image, embedded);
+      if (await waitForImage(image, Date.now() + 3_000)) return;
+    }
+    const proxy = neptunExportImage(original);
+    if (proxy && proxy !== image.src) {
+      useExportImage(image, proxy);
+      if (await waitForImage(image, Date.now() + 10_000)) return;
+    }
+    unavailable.push(image);
+    blankUnavailableImage(image);
+  }));
   await nextFrame();
   return unavailable;
 }
@@ -399,50 +363,100 @@ export function preserveExportTypography(page: HTMLElement) {
   };
 }
 
+function readImageBlob(blob: Blob) {
+  return new Promise<string | undefined>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : undefined);
+    reader.onerror = () => resolve(undefined);
+    reader.readAsDataURL(blob);
+  });
+}
+
 async function embedLoadedPageImages(page: HTMLElement, signal: AbortSignal) {
-  const origin = page.ownerDocument.location.origin;
-  const original = new Map<HTMLImageElement, string>();
+  const preview = decodedPreviewImages(page);
+  const original = new Map<HTMLImageElement, { src: string | null; srcset: string | null }>();
   const cache = new Map<string, Promise<string | undefined>>();
-  await Promise.all([...page.querySelectorAll("img")].map(async (image) => {
-    const source = image.src;
-    if (!image.complete || !image.naturalWidth || !source.startsWith(`${origin}/api/`) || image.srcset) return;
-    let data = cache.get(source);
-    if (!data) {
-      data = (async () => {
+  const originalStyles = new Map<HTMLElement, Map<string, [string, string]>>();
+  const apiOrigin = new URL(resolveAsset("/api/"), page.baseURI).origin;
+  const load = (source: string) => {
+    let pending = cache.get(source);
+    if (!pending) {
+      pending = (async () => {
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        const timeout = setTimeout(abort, 4_000);
+        if (signal.aborted) abort();
+        else signal.addEventListener("abort", abort, { once: true });
         try {
-          const response = await fetch(source, { cache: "force-cache", signal });
-          if (!response.ok || !response.headers.get("Content-Type")?.startsWith("image/")) return;
-          const blob = await response.blob();
-          return await new Promise<string | undefined>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => resolve(undefined);
-            reader.readAsDataURL(blob);
+          const url = new URL(source, page.baseURI);
+          const api = url.origin === apiOrigin && url.pathname.startsWith("/api/");
+          const response = await fetch(url, {
+            cache: "force-cache", signal: controller.signal, credentials: api ? "include" : "same-origin",
           });
-        } catch { return undefined; }
-      })();
-      cache.set(source, data);
-    }
-    let embedded = await data;
-    if (image.src !== source) return;
-    if (!embedded && image.complete && image.naturalWidth) {
-      const canvas = page.ownerDocument.createElement("canvas");
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      try {
-        const context = canvas.getContext("2d");
-        if (context) {
-          context.drawImage(image, 0, 0);
-          embedded = canvas.toDataURL("image/png");
+          if (response.ok && response.headers.get("Content-Type")?.startsWith("image/"))
+            return await readImageBlob(await response.blob());
+        } catch { /* Use the decoded image or catalog proxy on failure. */ }
+        finally {
+          clearTimeout(timeout);
+          signal.removeEventListener("abort", abort);
         }
-      } catch { /* The rasterizer can retry the original source. */ }
-      finally { canvas.width = canvas.height = 0; }
+      })();
+      cache.set(source, pending);
     }
-    if (!embedded) return;
-    original.set(image, image.getAttribute("src") || source);
-    image.src = embedded;
-  }));
-  return () => original.forEach((source, image) => image.setAttribute("src", source));
+    return pending;
+  };
+  const embeds = [...page.querySelectorAll("img")].map(async (image) => {
+    const source = rasterImageSource(image);
+    if (!readyPhoto(image) || source.startsWith("data:")) return;
+    let embedded = await load(source);
+    const reusable = preview.get(source);
+    if (!embedded) embedded = loadedImageData(image) || (reusable && loadedImageData(reusable));
+    const proxy = !embedded && neptunExportImage(source);
+    if (proxy) embedded = await load(proxy);
+    if (!embedded || rasterImageSource(image) !== source) return;
+    original.set(image, { src: image.getAttribute("src"), srcset: image.getAttribute("srcset") });
+    useExportImage(image, embedded);
+  });
+  const view = page.ownerDocument.defaultView;
+  if (view) for (const node of [page, ...page.querySelectorAll<HTMLElement>("*")]) {
+    const style = view.getComputedStyle(node);
+    for (const property of ["background-image", "mask-image"]) {
+      const value = style.getPropertyValue(property);
+      const references = [...value.matchAll(/url\((?:"([^"]+)"|'([^']+)'|([^)]+))\)/g)];
+      if (!references.length) continue;
+      embeds.push((async () => {
+        let embedded = value;
+        for (const [segment, double, single, plain] of references) {
+          const source = (double ?? single ?? plain ?? "").trim();
+          if (!source || /^(?:data:|#)/.test(source)) continue;
+          const absolute = new URL(source, page.baseURI).href;
+          const reusable = preview.get(absolute);
+          let data = await load(absolute) || (reusable && loadedImageData(reusable));
+          const proxy = !data && neptunExportImage(absolute);
+          if (proxy) data = await load(proxy);
+          if (data) embedded = embedded.replace(segment, `url("${data}")`);
+        }
+        if (embedded === value) return;
+        const properties = originalStyles.get(node) ?? new Map();
+        properties.set(property, [node.style.getPropertyValue(property), node.style.getPropertyPriority(property)]);
+        originalStyles.set(node, properties);
+        node.style.setProperty(property, embedded, "important");
+      })());
+    }
+  }
+  await Promise.all(embeds);
+  return () => {
+    original.forEach(({ src, srcset }, image) => {
+      if (srcset === null) image.removeAttribute("srcset");
+      else image.setAttribute("srcset", srcset);
+      if (src === null) image.removeAttribute("src");
+      else image.setAttribute("src", src);
+    });
+    originalStyles.forEach((properties, node) => properties.forEach(([value, priority], property) => {
+      if (value) node.style.setProperty(property, value, priority);
+      else node.style.removeProperty(property);
+    }));
+  };
 }
 
 export async function captureBrochurePage(
@@ -636,11 +650,10 @@ export function BrochureExport({
       scope === "one" ? selectedPage + 1 : undefined,
       format === "pdf" ? compactPdf || website ? "compact" : "lossless" : undefined,
     );
-    const exportCampaign = exportCampaignImages(latest);
     setBusy(true);
     setError("");
     resetPreparedDownload();
-    setRenderJob({ campaign: exportCampaign, settings });
+    setRenderJob({ campaign: latest, settings });
     try {
       const knownMissing = indexes.flatMap((index) => missingExportPhotos(
         index === 0 ? coverProducts(latest) : pages[index - 1]?.products || [],
@@ -741,7 +754,7 @@ export function BrochureExport({
           );
           const products =
             index === 0
-              ? coverProducts(exportCampaign)
+              ? coverProducts(latest)
               : pages[index - 1]?.products || [];
           for (const link of productPdfLinks(
             page,
