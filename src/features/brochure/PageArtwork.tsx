@@ -20,6 +20,10 @@ import { productBannerHasContent } from "./pageBanners";
 import { artworkRotationTarget } from "./brochureRotation";
 import "../../styles/page-banners.css";
 
+export const EditPageBanner = React.createContext<
+  ((id: string) => void) | undefined
+>(undefined);
+
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 
@@ -162,10 +166,18 @@ function ArtworkItem({
   const currentPosition = useRef(artwork);
   const upload = useRef<HTMLInputElement>(null);
   const chooseImage = useImagePicker();
+  const openBanner = React.useContext(EditPageBanner);
   const text = useRef<HTMLParagraphElement>(null);
   const [textRevision, setTextRevision] = useState(0);
   const isText = artwork.type === "text";
   const isBanner = artwork.layoutRole === "banner";
+  const editBanner = isBanner || artwork.productBanner ? openBanner : undefined;
+  const bannerButtonLabel = t(
+    artwork.productBanner?.offer ? "Edit product banner" : "Edit banner",
+  );
+  const hasTextOffer = isText && Boolean(
+    position.productBanner?.offer && position.productBanner.layout !== "image-only" && renderProductBanner,
+  );
   const isShape = artwork.type === "shape";
   const isImage = !isText && !isShape && artwork.type !== "overlay";
   const [error, setError] = useState("");
@@ -360,6 +372,7 @@ function ArtworkItem({
   return (
     <div
       className={`brochure-floating-artwork${isText ? " page-text-artwork" : ""}${isBanner ? " page-banner-artwork" : ""}${selected ? " is-selected" : ""}`}
+      data-has-banner-text-offer={hasTextOffer || undefined}
       {...(onChange
         ? artworkRotationTarget(
             artwork.id,
@@ -394,7 +407,8 @@ function ArtworkItem({
         onChange && isImage
           ? (event) => {
               event.stopPropagation();
-              manageImage(t("Replace page image"));
+              if (editBanner) editBanner(artwork.id);
+              else manageImage(t("Replace page image"));
             }
           : undefined
       }
@@ -616,6 +630,7 @@ function ArtworkItem({
       ) : (
         <PageImage artwork={position} />
       )}
+      {hasTextOffer && renderProductBanner?.(position, onChange ? change : undefined)}
       {onChange && (
         <div data-export-hide="true">
           <CornerHandles
@@ -623,19 +638,20 @@ function ArtworkItem({
             className="artwork-resize"
             onStart={(event) => start(event, "resize")}
           />
-          {isImage && (
+          {(isImage || editBanner) && (
             <button
               type="button"
               className="page-image-manage"
-              aria-label={t("Manage image")}
+              aria-label={editBanner ? bannerButtonLabel : t("Manage image")}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation();
-                manageImage();
+                if (editBanner) editBanner(artwork.id);
+                else manageImage();
               }}
             >
-              <EditorIcon name="image" />
-              <span>{t("Manage image")}</span>
+              <EditorIcon name={editBanner ? "edit" : "image"} />
+              <span>{editBanner ? bannerButtonLabel : t("Manage image")}</span>
             </button>
           )}
           {isImage && (

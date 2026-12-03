@@ -1,16 +1,115 @@
 import React from "react";
 import { afterEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { PageArtwork } from "../../src/features/brochure/PageArtwork";
+import {
+  EditPageBanner,
+  PageArtwork,
+} from "../../src/features/brochure/PageArtwork";
 import {
   BannerImageFields,
   PageBannerFields,
 } from "../../src/features/brochure/PageBannerFields";
 import { PageBannerMenu } from "../../src/features/brochure/PageBannerMenu";
+import { importProductBanners } from "../../src/features/brochure/pageBanners";
+import { campaignSchema } from "../../src/domain/schemas";
 import { setLanguage } from "../../src/features/brochure/i18n";
 import type { Artwork, Campaign } from "../../src/domain/models";
 
 afterEach(cleanup);
+
+it("chooses or replaces a banner offer from either source while preserving its image and layout", async () => {
+  setLanguage("en");
+  const catalog = [
+    {
+      code: "C129",
+      name: "Catalog cookware",
+      regular: 129,
+      imageUrl: "/catalog.png",
+    },
+  ];
+  const artwork: Artwork = {
+    id: "banner",
+    type: "image",
+    layoutRole: "banner",
+    name: "Kitchen banner",
+    image: "/lifestyle.png",
+    bannerSavingsOffset: { x: 3, y: 4 },
+    x: 0,
+    y: 2,
+    width: 100,
+    height: 13,
+  };
+  let saved: Campaign = {
+    id: "banner-product-picker",
+    name: "Banner product picker",
+    products: [
+      {
+        code: "B79",
+        name: "Brochure cookware",
+        regular: 129,
+        sale: "79.99",
+        image: "/prepared.png",
+      },
+    ],
+    pageArtworks: { "product-0": [artwork] },
+  };
+  function Editor() {
+    const [campaign, setCampaign] = React.useState(saved);
+    const [editing, setEditing] = React.useState("");
+    return (
+      <EditPageBanner.Provider value={setEditing}>
+        <PageBannerMenu
+          campaign={campaign}
+          pageKey="product-0"
+          catalog={catalog}
+          editingId={editing}
+          onEditBanner={setEditing}
+          onUpdate={(mutate) => {
+            const next = structuredClone(campaign);
+            mutate(next);
+            saved = next;
+            setCampaign(next);
+          }}
+        />
+        <PageArtwork
+          campaign={campaign}
+          pageKey="product-0"
+          onChange={() => {}}
+        />
+      </EditPageBanner.Provider>
+    );
+  }
+  const view = render(<Editor />);
+  fireEvent.click(
+    view.getByRole("button", { name: "Edit banner" }),
+  );
+  fireEvent.click(view.getByRole("button", { name: "Add product to banner" }));
+  fireEvent.click(view.getByRole("button", { name: "From catalog" }));
+  fireEvent.change(view.getByRole("searchbox"), { target: { value: "C129" } });
+  fireEvent.click(await view.findByText("Catalog cookware"));
+  expect(saved.pageArtworks?.["product-0"]?.[0]).toMatchObject({
+    ...artwork,
+    productBanner: {
+      offer: { code: "C129", regular: 129, image: "/catalog.png" },
+    },
+  });
+  fireEvent.click(view.getByRole("button", { name: "Change banner product" }));
+  fireEvent.click(view.getByText("Brochure cookware"));
+  const reloaded = campaignSchema.parse(JSON.parse(JSON.stringify(saved)));
+  importProductBanners(reloaded, [], { replace: true });
+  expect(reloaded.products.map(({ code }) => code)).toEqual(["B79"]);
+  expect(reloaded.pageArtworks?.["product-0"]?.[0]).toMatchObject({
+    ...artwork,
+    productBanner: {
+      offer: {
+        code: "B79",
+        regular: 129,
+        sale: "79.99",
+        image: "/prepared.png",
+      },
+    },
+  });
+});
 
 it("keeps the clean Black Friday heading when adding a banner and places the banner below it", async () => {
   setLanguage("en");

@@ -611,6 +611,7 @@ export interface Artwork {
   productBanner?: {
     layout: "image-left" | "image-right" | "image-only";
     offer?: BannerProduct;
+    manualOffer?: boolean;
   };
   /** A decorative overlay clipped to an image banner; opacity leaves its photo intact. */
   bannerOverlay?: {

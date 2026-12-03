@@ -26,6 +26,7 @@ import { BrochureRotateTool } from "../brochure/BrochureRotateTool";
 import { BrochureProductLayoutTool } from "../brochure/BrochureProductLayoutTool";
 import { productPdfLinks } from "../brochure/pdfProductLinks";
 import { PageBannerMenu } from "../brochure/PageBannerMenu";
+import { EditPageBanner } from "../brochure/PageArtwork";
 import { importProductBanners } from "../brochure/pageBanners";
 import { chooseApplianceGalleryPhotos, hasCatalogDefaultPhoto } from "../brochure/applianceCatalogPhotos";
 import { CampaignDatesMenu } from "../brochure/CampaignDatesMenu";
@@ -390,6 +391,8 @@ interface ProductEditorProps extends CampaignControlsProps {
 interface BrochureEditorProps extends StoreControlsProps {
   canMakeSocial?: boolean;
   canUseCatalog?: boolean;
+  catalog?: Product[];
+  catalogLoading?: boolean;
   initialPage?: number;
   printCampaign?: Campaign;
   getPrintCampaign?: () => Campaign | undefined;
@@ -2234,6 +2237,8 @@ export function BrochureEditor({
   printPageIndex,
   canMakeSocial = true,
   canUseCatalog = true,
+  catalog,
+  catalogLoading,
   campaign,
   settings,
   user,
@@ -2329,6 +2334,7 @@ export function BrochureEditor({
   const [showLogoPicker, setShowLogoPicker] = useState(false);
   const [showLayers, setShowLayers] = useState(false);
   const [showLayerPicker, setShowLayerPicker] = useState(false);
+  const [editingBanner, setEditingBanner] = useState<{ pageKey: string; id: string } | null>(null);
   const [showDesignSwitcher, setShowDesignSwitcher] = useState(false);
   const backgroundCanvasRef = useRef<HTMLDivElement>(null);
   const [showBrandPreparationTools, setShowBrandPreparationTools] = useState(false);
@@ -2541,6 +2547,7 @@ export function BrochureEditor({
   const onBackCover = hasBackCover && selected === backIndex;
   const artworkPageKey =
     selected === -1 ? "cover" : page ? `product-${page.index}` : onBackCover ? "back" : "stores";
+  const openPageBanner = (id: string) => setEditingBanner(id ? { pageKey: artworkPageKey, id } : null);
   function addSavedPageArtwork(
     asset: LogoAsset,
     point?: { x: number; y: number } | null,
@@ -3331,8 +3338,13 @@ export function BrochureEditor({
               )}
               {canEditCanvas && (
                 <PageBannerMenu
+                  key={artworkPageKey}
                   campaign={campaign}
                   pageKey={artworkPageKey}
+                  catalog={canUseCatalog ? catalog : undefined}
+                  catalogLoading={catalogLoading}
+                  editingId={editingBanner?.pageKey === artworkPageKey ? editingBanner.id : ""}
+                  onEditBanner={openPageBanner}
                   pageKeys={["cover", ...pages.map(({ index }) => `product-${index}`)]}
                   onSelectPage={(key) => setSelected(key === "cover" ? -1 : Number(key.slice("product-".length)))}
                   onUpdate={onUpdate}
@@ -4434,7 +4446,9 @@ export function BrochureEditor({
       onAddLayer={addImageLayer}
       onManageLayers={() => setShowLayers(true)}
     >
-      {editor}
+      <EditPageBanner.Provider value={canEditCanvas && !rotating && !positioningProducts && !textMode ? openPageBanner : undefined}>
+        {editor}
+      </EditPageBanner.Provider>
     </ImagePickerProvider>
   );
 }
@@ -6988,6 +7002,8 @@ export default function App({
                   <BrochureEditor
                     canMakeSocial={access.canViewSocialPosts}
                     canUseCatalog={access.canViewCatalog}
+                    catalog={catalog}
+                    catalogLoading={catalogLoading}
                     key={`${campaign.id}-${brochurePreviewVersion}`}
                     campaign={campaign}
                     settings={settings}

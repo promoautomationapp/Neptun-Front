@@ -1076,7 +1076,7 @@ function Price({
   );
 }
 
-function ProductBannerArtwork({
+export function ProductBannerArtwork({
   artwork,
   campaign,
   onChange,
@@ -4466,6 +4466,7 @@ function RegularStoresPage({
           pageKey="stores"
           onChange={onArtworkChange}
           onRemove={onArtworkRemove}
+          renderProductBanner={(artwork, change) => <ProductBannerArtwork artwork={artwork} campaign={campaign} onChange={change} />}
         />
         <StoresElement
           campaign={campaign}

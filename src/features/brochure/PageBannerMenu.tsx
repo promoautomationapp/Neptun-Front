@@ -1,10 +1,18 @@
 import React, { useRef, useState } from "react";
-import type { Artwork, Campaign, CampaignMutator } from "../../domain/models";
+import type {
+  Artwork,
+  Campaign,
+  CampaignMutator,
+  Product,
+} from "../../domain/models";
 import { ActionMenu } from "./ActionMenu";
+import { BannerProductPicker } from "./BannerProductPicker";
 import { EditorIcon } from "./EditorIcon";
 import { useImagePicker } from "./ImagePickerProvider";
 import {
+  bannerProductOffer,
   createPageBanner,
+  createProductBanner,
   moveProductBanner,
   type PageBannerKind,
 } from "./pageBanners";
@@ -24,6 +32,10 @@ export function PageBannerMenu({
   campaign,
   pageKey,
   pageKeys = [],
+  catalog,
+  catalogLoading,
+  editingId,
+  onEditBanner,
   onSelectPage,
   onUpdate,
   onToast,
@@ -31,15 +43,22 @@ export function PageBannerMenu({
   campaign: Campaign;
   pageKey: string;
   pageKeys?: string[];
+  catalog?: Product[];
+  catalogLoading?: boolean;
+  editingId?: string;
+  onEditBanner?: (id: string) => void;
   onSelectPage?: (pageKey: string) => void;
   onUpdate: (mutate: CampaignMutator) => void;
   onToast?: (message: string) => void;
 }) {
   const chooseImage = useImagePicker();
   const input = useRef<HTMLInputElement>(null);
-  const [editing, setEditing] = useState("");
+  const [localEditing, setLocalEditing] = useState("");
+  const [choosingProduct, setChoosingProduct] = useState(false);
+  const editing = editingId ?? localEditing;
+  const setEditing = onEditBanner ?? setLocalEditing;
   const banners = (campaign.pageArtworks?.[pageKey] || []).filter(
-    (artwork) => artwork.productBanner,
+    (artwork) => artwork.layoutRole === "banner" || artwork.productBanner,
   );
   const banner = banners.find((artwork) => artwork.id === editing);
   const pageIndex = pageKeys.indexOf(pageKey);
@@ -71,6 +90,18 @@ export function PageBannerMenu({
       });
     else input.current?.click();
   };
+  function addProductBanner(product: Product) {
+    const id = crypto.randomUUID();
+    onUpdate((draft) => {
+      materializeBlackCollectionPageArtworks(draft, pageKey);
+      const layer = createProductBanner(draft, pageKey, id, product);
+      const artworks = (draft.pageArtworks ??= {});
+      (artworks[pageKey] ??= []).push(layer);
+    });
+    setChoosingProduct(false);
+    setEditing(id);
+    onToast?.(t("Banner added. Products fit below it."));
+  }
   return (
     <>
       <ActionMenu
@@ -95,11 +126,25 @@ export function PageBannerMenu({
               <EditorIcon name="edit" />
             </span>
             <span>
-              <b>{t("Edit product banner")}</b>
+              <b>
+                {t(
+                  artwork.productBanner?.offer
+                    ? "Edit product banner"
+                    : "Edit banner",
+                )}
+              </b>
               <small>{artwork.name}</small>
             </span>
           </button>
         ))}
+        <button type="button" onClick={() => setChoosingProduct(true)}>
+          <span className="page-banner-option">
+            <EditorIcon name="plus" />
+          </span>
+          <span>
+            <b>{t("Add product banner")}</b>
+          </span>
+        </button>
         <button type="button" onClick={() => add("color")}>
           <span className="page-banner-option color">Aa</span>
           <span>
@@ -124,10 +169,22 @@ export function PageBannerMenu({
           </span>
         </button>
       </ActionMenu>
-      {banner?.productBanner && (
+      {choosingProduct && (
+        <BannerProductPicker
+          campaign={campaign}
+          catalog={catalog}
+          catalogLoading={catalogLoading}
+          onChoose={addProductBanner}
+          onClose={() => setChoosingProduct(false)}
+        />
+      )}
+      {banner && (
         <ProductBannerEditor
           key={banner.id}
           artwork={banner}
+          campaign={campaign}
+          catalog={catalog}
+          catalogLoading={catalogLoading}
           change={(changes) =>
             onUpdate((draft) => {
               const layer = draft.pageArtworks?.[pageKey]?.find(
@@ -138,13 +195,16 @@ export function PageBannerMenu({
           }
           close={() => setEditing("")}
           remove={async () => {
-            if (!(await confirmDialog({
-              title: t("Delete banner"),
-              message: t("Remove this banner from the page?"),
-              confirmLabel: t("Delete banner"),
-              cancelLabel: t("Cancel"),
-              danger: true,
-            }))) return;
+            if (
+              !(await confirmDialog({
+                title: t("Delete banner"),
+                message: t("Remove this banner from the page?"),
+                confirmLabel: t("Delete banner"),
+                cancelLabel: t("Cancel"),
+                danger: true,
+              }))
+            )
+              return;
             onUpdate((draft) => {
               const layers = draft.pageArtworks?.[pageKey];
               if (layers)
@@ -192,6 +252,9 @@ export function PageBannerMenu({
 
 function ProductBannerEditor({
   artwork,
+  campaign,
+  catalog,
+  catalogLoading,
   change,
   close,
   remove,
@@ -200,6 +263,9 @@ function ProductBannerEditor({
   move,
 }: {
   artwork: Artwork;
+  campaign: Campaign;
+  catalog?: Product[];
+  catalogLoading?: boolean;
   change: (changes: Partial<Artwork>) => void;
   close: () => void;
   remove: () => void;
@@ -210,16 +276,40 @@ function ProductBannerEditor({
   const [imageMode, setImageMode] = useState<"lifestyle" | "layout" | null>(
     null,
   );
+  const [choosingProduct, setChoosingProduct] = useState(false);
   const chooseImage = useImagePicker();
   const productImageInput = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState("");
-  const banner = artwork.productBanner!;
+  const banner: NonNullable<Artwork["productBanner"]> =
+    artwork.productBanner ?? { layout: "image-left" };
   const offer = banner.offer;
   function setProductPhoto(image: string) {
     if (offer)
       change({ productBanner: { ...banner, offer: { ...offer, image } } });
     setImageError("");
   }
+  if (choosingProduct)
+    return (
+      <BannerProductPicker
+        campaign={campaign}
+        catalog={catalog}
+        catalogLoading={catalogLoading}
+        onClose={() => setChoosingProduct(false)}
+        onChoose={(product) => {
+          change({
+            productBanner: {
+              ...banner,
+              layout:
+                banner.layout === "image-only" ? "image-left" : banner.layout,
+              offer: bannerProductOffer(product),
+              manualOffer: true,
+            },
+          });
+          setChoosingProduct(false);
+          setImageError("");
+        }}
+      />
+    );
   if (imageMode)
     return (
       <LifestyleImageEditor
@@ -253,18 +343,46 @@ function ProductBannerEditor({
     );
   return (
     <Modal
-      title={t("Edit product banner")}
+      title={t(offer ? "Edit product banner" : "Edit banner")}
       kicker={artwork.name}
       onClose={close}
     >
       <div className="cs-product-banner-editor">
         <div className="cs-actions">
-          <Button onClick={() => setImageMode("lifestyle")}>
-            {t("Upload or generate lifestyle image")}
+          <Button tone="primary" onClick={() => setChoosingProduct(true)}>
+            {t(offer ? "Change banner product" : "Add product to banner")}
           </Button>
-          <Button onClick={() => setImageMode("layout")}>
-            {t("Upload full banner layout")}
-          </Button>
+          {offer && (
+            <span>
+              {offer.name} · {offer.code}
+            </span>
+          )}
+        </div>
+        <div className="cs-actions">
+          {artwork.type !== "text" && (
+            <>
+              {artwork.image && chooseImage && (
+                <Button
+                  onClick={() =>
+                    chooseImage({
+                      source: artwork.image,
+                      title: t("Manage image"),
+                      kind: "image",
+                      onSelect: (image) => change({ image }),
+                    })
+                  }
+                >
+                  {t("Manage image")}
+                </Button>
+              )}
+              <Button onClick={() => setImageMode("lifestyle")}>
+                {t("Upload or generate lifestyle image")}
+              </Button>
+              <Button onClick={() => setImageMode("layout")}>
+                {t("Upload full banner layout")}
+              </Button>
+            </>
+          )}
           {offer && (
             <Button
               onClick={() =>
@@ -346,13 +464,21 @@ function ProductBannerEditor({
         {offer && (
           <Button
             onClick={() =>
-              change({ productBanner: { ...banner, offer: undefined } })
+              change({
+                productBanner: {
+                  ...banner,
+                  offer: undefined,
+                  manualOffer: true,
+                },
+              })
             }
           >
             {t("Remove product from banner")}
           </Button>
         )}
-        <Button onClick={remove}><EditorIcon name="trash" /> {t("Delete banner")}</Button>
+        <Button onClick={remove}>
+          <EditorIcon name="trash" /> {t("Delete banner")}
+        </Button>
         <Button tone="primary" onClick={close}>
           {t("Done")}
         </Button>
