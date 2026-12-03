@@ -66,12 +66,14 @@ export function ProductNameDivider({
   alignName = true,
   firstLine = false,
   compactCaption = false,
+  copySelector = ".brochure-product-copy",
   defaults,
 }: {
   rowRef: RefObject<HTMLElement | null>;
   alignName?: boolean;
   firstLine?: boolean;
   compactCaption?: boolean;
+  copySelector?: string;
   defaults?: ProductDesignDefaults["divider"];
 }) {
   const [placement, setPlacement] = useState<DividerPlacement | null>(null);
@@ -81,7 +83,7 @@ export function ProductNameDivider({
     const row =
       rowRef.current ??
       marker.current?.closest<HTMLElement>(".brochure-product-bottom");
-    const copy = row?.querySelector<HTMLElement>(".brochure-product-copy");
+    const copy = row?.querySelector<HTMLElement>(copySelector);
     const name = copy?.querySelector<HTMLElement>("[data-product-name]");
     if (!row || !copy || !name) return;
     const price = row.querySelector<HTMLElement>(".brochure-price");
@@ -320,6 +322,7 @@ export function ProductNameDivider({
     alignName,
     firstLine,
     compactCaption,
+    copySelector,
     defaults?.visible,
     defaults?.thickness,
     defaults?.gap,

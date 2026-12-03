@@ -132,6 +132,19 @@
   font: 700 1.35cqw/1.12 TSTAR, Arial, sans-serif;
   overflow-wrap: anywhere;
 }
+.brochure-banner-offer[data-tefal-price-rule="true"],
+.brochure-banner-offer[data-tefal-price-rule="true"] .brochure-banner-product-copy {
+  position: relative;
+}
+.brochure-banner-model {
+  position: absolute;
+  top: calc(100% + .18cqw);
+  left: 0;
+  white-space: nowrap;
+}
+.brochure-page .brochure-banner-offer[data-tefal-price-rule="true"] > .brochure-product-name-divider {
+  background: #fff;
+}
 .brochure-banner-product-copy .brochure-brand-mark img {
   display: inline-block;
   width: auto;

@@ -1086,6 +1086,7 @@ function ProductBannerArtwork({
   onChange?: (changes: Partial<Artwork>) => void;
 }) {
   const savingDrag = React.useRef<{ x: number; y: number; width: number; next?: NonNullable<Artwork["bannerSavingsOffset"]> } | null>(null);
+  const offerRef = React.useRef<HTMLDivElement>(null);
   const offset = artwork.bannerSavingsOffset || { x: 0, y: 0 };
   const transform = (position: typeof offset) => `translate(${position.x}cqw, ${position.y}cqw)`;
   const banner = artwork.productBanner;
@@ -1096,6 +1097,11 @@ function ProductBannerArtwork({
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
   const colors = productColors(product);
+  const name = brochureProductName(product, undefined, campaign);
+  const tefal = /^TEFAL$/i.test(product.brand?.trim() || "");
+  const model = tefal
+    ? name.match(/\s+((?:DUETTO\+\s+)?(?=[A-Z0-9-]{5,}$)(?=[A-Z0-9-]*\d)[A-Z0-9-]+)$/i)
+    : null;
   const image = artwork.image && <BannerImage artwork={artwork} />;
   return (
     <div
@@ -1105,7 +1111,7 @@ function ProductBannerArtwork({
       style={{ color: artwork.color }}
     >
       {image}
-      <div className="brochure-banner-offer">
+      <div className="brochure-banner-offer" data-tefal-price-rule={tefal || undefined} ref={offerRef}>
         {product.image && (
           <div className="brochure-banner-photo-frame">
             <img
@@ -1137,7 +1143,8 @@ function ProductBannerArtwork({
           ) : (
             <ProductBrandArtwork campaign={campaign} product={product} />
           )}
-          <span>{brochureProductName(product, undefined, campaign)}</span>
+          <span data-product-name>{model ? name.slice(0, model.index) : name}</span>
+          {model && <span className="brochure-banner-model brochure-product-code">{model[1]}</span>}
         </div>
         <div className="brochure-banner-prices">
           {validSale(product) &&
@@ -1197,6 +1204,9 @@ function ProductBannerArtwork({
             savingMode={savingMode}
           />
         </div>
+        {tefal && (
+          <ProductNameDivider rowRef={offerRef} copySelector=".brochure-banner-product-copy" firstLine />
+        )}
       </div>
     </div>
   );
