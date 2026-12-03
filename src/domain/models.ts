@@ -603,11 +603,14 @@ export type BannerProduct = Pick<
   | "hideBrandLogo"
   | "specs"
 >;
+export type BannerContentPlacement = Required<Pick<Placement, "x" | "y" | "scale">>;
 
 export interface Artwork {
   /** A page banner reserves the product grid beneath its visible frame. */
   layoutRole?: "banner";
   bannerSavingsOffset?: { x: number; y: number };
+  bannerOfferPlacement?: BannerContentPlacement;
+  bannerPhotoPlacement?: BannerContentPlacement;
   productBanner?: {
     layout: "image-left" | "image-right" | "image-only";
     offer?: BannerProduct;

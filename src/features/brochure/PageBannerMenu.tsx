@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import type {
   Artwork,
+  BannerContentPlacement,
   Campaign,
   CampaignMutator,
   Product,
@@ -25,6 +26,10 @@ import {
   materializeBlackCollectionPageArtworks,
 } from "./blackFridayDesign";
 import { readBrochureImage as readImage } from "./brochureDraftImages";
+import {
+  defaultBannerPlacement,
+  minimumBannerScale,
+} from "./useBannerPlacement";
 import { t } from "./i18n";
 import "../../styles/page-banners.css";
 
@@ -425,6 +430,23 @@ function ProductBannerEditor({
           }}
         />
         {imageError && <small role="alert">{imageError}</small>}
+        {offer && banner.layout !== "image-only" && (
+          <details className="cs-banner-placement-controls">
+            <summary>{t("Banner product placement")}</summary>
+            <BannerPositionFields
+              label={t("Banner product group")}
+              value={artwork.bannerOfferPlacement}
+              change={(value) => change({ bannerOfferPlacement: value })}
+            />
+            {offer.image && (
+              <BannerPositionFields
+                label={t("Banner product photo")}
+                value={artwork.bannerPhotoPlacement}
+                change={(value) => change({ bannerPhotoPlacement: value })}
+              />
+            )}
+          </details>
+        )}
         {offer && artwork.image && (
           <Field label={t("Banner layout")}>
             <select
@@ -484,5 +506,59 @@ function ProductBannerEditor({
         </Button>
       </div>
     </Modal>
+  );
+}
+
+function BannerPositionFields({
+  label,
+  value,
+  change,
+}: {
+  label: string;
+  value?: BannerContentPlacement;
+  change: (placement?: BannerContentPlacement) => void;
+}) {
+  const placement = value ?? defaultBannerPlacement;
+  return (
+    <fieldset>
+      <legend>{label}</legend>
+      <div className="cs-banner-placement-fields">
+        {(
+          [
+            ["x", "Horizontal offset (%)"],
+            ["y", "Vertical offset (%)"],
+            ["scale", "Size (%)"],
+          ] as const
+        ).map(([axis, title]) => {
+          const multiplier = axis === "scale" ? 100 : 1;
+          const displayed = Number((placement[axis] * multiplier).toFixed(2));
+          return (
+            <Field key={axis} label={t(title)}>
+              <input
+                key={displayed}
+                type="number"
+                step="any"
+                min={axis === "scale" ? minimumBannerScale * 100 : undefined}
+                defaultValue={displayed}
+                onBlur={(event) => {
+                  const input = event.currentTarget;
+                  const next = input.valueAsNumber;
+                  if (!Number.isFinite(next) || !input.validity.valid)
+                    input.value = String(displayed);
+                  else if (next !== displayed)
+                    change({ ...placement, [axis]: next / multiplier });
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                }}
+              />
+            </Field>
+          );
+        })}
+      </div>
+      {value && (
+        <Button onClick={() => change()}>{t("Reset position and size")}</Button>
+      )}
+    </fieldset>
   );
 }

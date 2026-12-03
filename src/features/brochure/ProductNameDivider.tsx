@@ -65,6 +65,7 @@ export function ProductNameDivider({
   rowRef,
   alignName = true,
   firstLine = false,
+  keepCopyInFrame = false,
   compactCaption = false,
   copySelector = ".brochure-product-copy",
   defaults,
@@ -72,6 +73,7 @@ export function ProductNameDivider({
   rowRef: RefObject<HTMLElement | null>;
   alignName?: boolean;
   firstLine?: boolean;
+  keepCopyInFrame?: boolean;
   compactCaption?: boolean;
   copySelector?: string;
   defaults?: ProductDesignDefaults["divider"];
@@ -231,9 +233,11 @@ export function ProductNameDivider({
             const copyBottom = firstLine
               ? Math.max(...printedRects().map((rect) => rect.bottom))
               : copy.getBoundingClientRect().bottom;
-            const clearance = specsTop !== undefined && specsTop >= rowBox.top
-              ? specsTop - gap - copyBottom
-              : Infinity;
+            const contentBottom = Math.min(
+              specsTop !== undefined && specsTop >= rowBox.top ? specsTop : Infinity,
+              keepCopyInFrame ? rowBox.bottom : Infinity,
+            );
+            const clearance = contentBottom - gap - copyBottom;
             const shift = Math.min(naturalBoundaryY - baseline, clearance);
             const correction = Math.round((shift / scale + nameCorrection) * 10000) / 10000;
             const translate = `0 ${correction}px`;
@@ -321,6 +325,7 @@ export function ProductNameDivider({
     rowRef,
     alignName,
     firstLine,
+    keepCopyInFrame,
     compactCaption,
     copySelector,
     defaults?.visible,

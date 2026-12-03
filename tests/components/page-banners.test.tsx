@@ -10,12 +10,91 @@ import {
   PageBannerFields,
 } from "../../src/features/brochure/PageBannerFields";
 import { PageBannerMenu } from "../../src/features/brochure/PageBannerMenu";
+import { ProductBannerArtwork } from "../../src/features/brochure/Brochure";
 import { importProductBanners } from "../../src/features/brochure/pageBanners";
 import { campaignSchema } from "../../src/domain/schemas";
 import { setLanguage } from "../../src/features/brochure/i18n";
 import type { Artwork, Campaign } from "../../src/domain/models";
 
 afterEach(cleanup);
+
+it("drags the banner group independently and saves a proportional photo resize beyond the banner", () => {
+  setLanguage("en");
+  let artwork: Artwork = {
+    id: "movable-offer",
+    type: "image",
+    layoutRole: "banner",
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 12,
+    productBanner: {
+      layout: "image-left",
+      offer: { code: "1", name: "Cookware", image: "/photo.png" },
+    },
+  };
+  const campaign: Campaign = { id: "movable", name: "Movable", products: [] };
+  function Canvas({ editable }: { editable: boolean }) {
+    return (
+      <div className="brochure-page">
+        <ProductBannerArtwork
+          artwork={artwork}
+          campaign={campaign}
+          onChange={
+            editable
+              ? (changes) => {
+                  artwork = { ...artwork, ...changes };
+                }
+              : undefined
+          }
+        />
+      </div>
+    );
+  }
+  const view = render(<Canvas editable />);
+  const page = view.container.querySelector<HTMLElement>(".brochure-page")!;
+  const photo = view.container.querySelector<HTMLElement>(
+    ".brochure-banner-photo-positioned",
+  )!;
+  Object.defineProperty(page, "offsetWidth", { value: 1000 });
+  page.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 1250);
+  Object.defineProperty(photo, "offsetWidth", { value: 200 });
+  Object.defineProperty(photo, "offsetHeight", { value: 80 });
+  const group = view.getByRole("button", { name: "Move product group" });
+  fireEvent.pointerDown(group, {
+    pointerId: 1,
+    button: 0,
+    clientX: 600,
+    clientY: 45,
+  });
+  fireEvent.pointerMove(group, { pointerId: 1, clientX: 640, clientY: 20 });
+  fireEvent.pointerUp(group, { pointerId: 1 });
+  expect(artwork.bannerOfferPlacement).toEqual({ x: 4, y: -2.5, scale: 1 });
+
+  view.rerender(<Canvas editable />);
+  const resize = view.container.querySelector(
+    'button.banner-photo-resize[data-resize-corner="bottom-right"]',
+  )!;
+  fireEvent.pointerDown(resize, {
+    pointerId: 2,
+    button: 0,
+    clientX: 400,
+    clientY: 100,
+  });
+  fireEvent.pointerMove(resize, { pointerId: 2, clientX: 800, clientY: 260 });
+  fireEvent.pointerUp(resize, { pointerId: 2 });
+  expect(artwork.bannerPhotoPlacement).toEqual({ x: 20, y: 8, scale: 3 });
+  expect(artwork.bannerOfferPlacement).toEqual({ x: 4, y: -2.5, scale: 1 });
+
+  view.rerender(<Canvas editable={false} />);
+  expect(view.queryByRole("button", { name: "Move product group" })).toBeNull();
+  expect(photo.style.transform).toBe("translate(20cqw, 8cqw) scale(3)");
+  expect(
+    photo
+      .closest(".brochure-product-banner")
+      ?.getAttribute("data-banner-overflow"),
+  ).toBe("true");
+});
 
 it("chooses or replaces a banner offer from either source while preserving its image and layout", async () => {
   setLanguage("en");
@@ -80,9 +159,7 @@ it("chooses or replaces a banner offer from either source while preserving its i
     );
   }
   const view = render(<Editor />);
-  fireEvent.click(
-    view.getByRole("button", { name: "Edit banner" }),
-  );
+  fireEvent.click(view.getByRole("button", { name: "Edit banner" }));
   fireEvent.click(view.getByRole("button", { name: "Add product to banner" }));
   fireEvent.click(view.getByRole("button", { name: "From catalog" }));
   fireEvent.change(view.getByRole("searchbox"), { target: { value: "C129" } });

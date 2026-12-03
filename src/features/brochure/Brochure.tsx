@@ -270,6 +270,7 @@ import {
 import "../../styles/drilonin-brochures.css";
 import "../../styles/compact-brochure-details.css";
 import { BrochureFormatFrame } from "./BrochureFormatFrame";
+import { bannerPlacementTransform, useBannerPlacement } from "./useBannerPlacement";
 
 export const LAYOUTS = BROCHURE_LAYOUTS;
 
@@ -1085,10 +1086,9 @@ export function ProductBannerArtwork({
   campaign: Campaign;
   onChange?: (changes: Partial<Artwork>) => void;
 }) {
-  const savingDrag = React.useRef<{ x: number; y: number; width: number; next?: NonNullable<Artwork["bannerSavingsOffset"]> } | null>(null);
   const offerRef = React.useRef<HTMLDivElement>(null);
-  const offset = artwork.bannerSavingsOffset || { x: 0, y: 0 };
-  const transform = (position: typeof offset) => `translate(${position.x}cqw, ${position.y}cqw)`;
+  const photoRef = React.useRef<HTMLDivElement>(null);
+  const placement = useBannerPlacement(artwork, onChange);
   const banner = artwork.productBanner;
   const offer = banner?.offer;
   if (!offer || banner.layout === "image-only")
@@ -1108,18 +1108,36 @@ export function ProductBannerArtwork({
       className="brochure-product-banner"
       data-layout={banner.layout}
       data-has-image={Boolean(image)}
+      data-banner-editable={onChange ? "true" : undefined}
+      data-banner-overflow={Boolean(placement.offer || placement.photo || placement.savings) || undefined}
       style={{ color: artwork.color }}
+      onPointerMove={onChange ? placement.move : undefined}
+      onPointerUp={onChange ? (event) => placement.finish(event, true) : undefined}
+      onPointerCancel={onChange ? (event) => placement.finish(event, false) : undefined}
+      onLostPointerCapture={onChange ? (event) => placement.finish(event, false) : undefined}
     >
       {image}
-      <div className="brochure-banner-offer" data-tefal-price-rule={tefal || undefined} ref={offerRef}>
+      <div
+        className="brochure-banner-offer"
+        data-tefal-price-rule={tefal || undefined}
+        ref={offerRef}
+        style={{ transform: bannerPlacementTransform(placement.offer) }}
+      >
         {product.image && (
           <div className="brochure-banner-photo-frame">
-            <img
-              className="brochure-banner-product-photo"
-              src={product.image}
-              alt={product.name}
-              draggable={false}
-            />
+            <div className="brochure-banner-photo-positioned" ref={photoRef} style={{ transform: bannerPlacementTransform(placement.photo) }}>
+              <img
+                className="brochure-banner-product-photo"
+                src={product.image}
+                alt={product.name}
+                title={onChange ? t("Drag banner product photo") : undefined}
+                onPointerDown={onChange ? (event) => placement.start(event, "bannerPhotoPlacement", photoRef.current) : undefined}
+                draggable={false}
+              />
+              {onChange && (
+                <CornerHandles label={t("Banner product photo")} className="banner-photo-resize" onStart={(event, corner) => placement.start(event, "bannerPhotoPlacement", photoRef.current, corner)} />
+              )}
+            </div>
           </div>
         )}
         <div className="brochure-banner-product-copy">
@@ -1152,40 +1170,10 @@ export function ProductBannerArtwork({
               usesOnlineSavingsCircle(campaign)) && (
               <span
                 className="brochure-banner-saving"
-                style={{ transform: transform(offset) }}
+                style={{ transform: placement.savings ? `translate(${placement.savings.x}cqw, ${placement.savings.y}cqw)` : undefined }}
                 data-editable={onChange ? "true" : undefined}
                 title={onChange ? t("Move savings badge") : undefined}
-                onPointerDown={onChange ? (event) => {
-                  if (event.button !== 0) return;
-                  const badge = event.currentTarget;
-                  const width = badge.closest(".brochure-page")?.getBoundingClientRect().width;
-                  if (!width) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  badge.setPointerCapture(event.pointerId);
-                  savingDrag.current = { x: event.clientX, y: event.clientY, width };
-                } : undefined}
-                onPointerMove={onChange ? (event) => {
-                  const drag = savingDrag.current;
-                  if (!drag) return;
-                  event.stopPropagation();
-                  const dx = event.clientX - drag.x;
-                  const dy = event.clientY - drag.y;
-                  if (!drag.next && Math.hypot(dx, dy) < 3) return;
-                  drag.next = { x: offset.x + dx * 100 / drag.width, y: offset.y + dy * 100 / drag.width };
-                  event.currentTarget.style.transform = transform(drag.next);
-                } : undefined}
-                onPointerUp={onChange ? (event) => {
-                  event.stopPropagation();
-                  const next = savingDrag.current?.next;
-                  savingDrag.current = null;
-                  if (next) onChange({ bannerSavingsOffset: next });
-                } : undefined}
-                onLostPointerCapture={(event) => {
-                  if (!savingDrag.current) return;
-                  savingDrag.current = null;
-                  event.currentTarget.style.transform = transform(offset);
-                }}
+                onPointerDown={onChange ? (event) => placement.start(event, "bannerSavingsOffset", event.currentTarget) : undefined}
               >
                 <SavingsCircleArtwork
                   product={product}
@@ -1205,7 +1193,21 @@ export function ProductBannerArtwork({
           />
         </div>
         {tefal && (
-          <ProductNameDivider rowRef={offerRef} copySelector=".brochure-banner-product-copy" firstLine />
+          <ProductNameDivider rowRef={offerRef} copySelector=".brochure-banner-product-copy" firstLine keepCopyInFrame />
+        )}
+        {onChange && (
+          <>
+            <button
+              type="button"
+              data-export-hide="true"
+              className="banner-offer-move"
+              onPointerDown={(event) => placement.start(event, "bannerOfferPlacement", offerRef.current)}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <EditorIcon name="move" /> {t("Move product group")}
+            </button>
+            <CornerHandles label={t("Banner product group")} className="banner-offer-resize" onStart={(event, corner) => placement.start(event, "bannerOfferPlacement", offerRef.current, corner)} />
+          </>
         )}
       </div>
     </div>
