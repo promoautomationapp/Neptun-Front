@@ -4,6 +4,7 @@ import { z } from "zod";
 import { request, ApiError, normalizeApiDocument } from "../../api/client";
 import { setCampaignSaveStatus } from "./campaignSaveStatus";
 import { campaignEditSignature } from "./campaignEditHistory";
+import { rebaseQueuedCampaign } from "./rebaseQueuedCampaign";
 import {
   campaignDraft,
   campaignDraftsReady,
@@ -71,12 +72,14 @@ export const getCampaign = async (id: string, signal?: AbortSignal) => {
 };
 interface PendingSave {
   latest: Campaign | null;
+  accepted?: { source: Campaign; response: Campaign };
   promise: Promise<Campaign>;
   controller: AbortController;
 }
 const pendingSaves = new Map<string, PendingSave>();
 const acknowledgedVersions = new Map<string, number>();
 const uploadedDraftImages = new Map<string, string>();
+const campaignSavedListeners = new Set<(saved: Campaign, localUpdatedAt?: string) => void>();
 const checkedConflicts = new Map<string, string>();
 let draftSyncTimer: ReturnType<typeof setTimeout> | undefined;
 const draftRevision = (draft: CampaignDraft) =>
@@ -106,6 +109,19 @@ export function acknowledgedCampaignVersion(id: string) {
 }
 export function hasPendingSaves() {
   return pendingSaves.size > 0;
+}
+export function subscribeCampaignSaved(listener: (saved: Campaign, localUpdatedAt?: string) => void) {
+  campaignSavedListeners.add(listener);
+  return () => { campaignSavedListeners.delete(listener); };
+}
+function queuedSnapshot(state: PendingSave) {
+  const { accepted, latest } = state;
+  if (!latest || !accepted || latest.version !== accepted.source.version) return latest;
+  return rebaseQueuedCampaign(
+    resolvedDraftImages(accepted.source, uploadedDraftImages),
+    accepted.response,
+    resolvedDraftImages(latest, uploadedDraftImages),
+  );
 }
 function saveSignature(campaign: Campaign) {
   return campaignEditSignature(normalizeApiDocument(campaign));
@@ -159,7 +175,7 @@ async function reconcileSave(
   )
     return null;
   throw new ApiError(
-    "This document was changed by another team member. Reload it before saving.",
+    "The previous save could not be confirmed. Use Save changes to retry.",
     409,
     "VERSION_CONFLICT",
   );
@@ -211,8 +227,8 @@ function syncCampaignDrafts() {
     if (pendingSaves.has(id) || draft.message === disabledCampaignDraftMessage ||
         (draft.retryAt && draft.retryAt > Date.now())) continue;
     if (draft.conflict) {
-      // Recheck a recovered conflict once after sign-in. The server can now
-      // accept the same draft across review-only version changes.
+      // Recheck a recovered conflict once after sign-in. The server merges
+      // the draft with other edits made since its original revision.
       if (checkedConflicts.get(id) === draftRevision(draft)) continue;
       checkedConflicts.set(id, draftRevision(draft));
     }
@@ -251,7 +267,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
     pending.latest = structuredClone(campaign);
     rememberCampaignDraft({
       ...campaignDraft(campaign.id),
-      latest: pending.latest,
+      latest: queuedSnapshot(pending)!,
     });
     return pending.promise;
   }
@@ -269,9 +285,8 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
   pendingSaves.set(campaign.id, state);
   const signal = state.controller.signal;
   const active = () => owner === campaignSaveOwner() && !signal.aborted;
-  const queuedCampaign = () => state.latest;
   const remember = () =>
-    active() && rememberCampaignDraft({ ...draft, latest: state.latest ?? draft.latest });
+    active() && rememberCampaignDraft({ ...draft, latest: queuedSnapshot(state) ?? draft.latest });
   const pauseOffline = async () => {
     if (!isOffline()) return;
     const stored = await remember();
@@ -289,44 +304,52 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
   });
   state.promise = (async () => {
     let saved = campaign;
-    const matchesAttempt = (attempt: Campaign) =>
-      state.latest && (
+    const acknowledge = (source: Campaign, response: Campaign) => {
+      saved = response;
+      if (response.version) acknowledgedVersions.set(response.id, response.version);
+      state.accepted = { source, response };
+      draft.attempted = undefined;
+      draft.attemptedLocalUpdatedAt = undefined;
+      if (state.latest) remember();
+    };
+    const matchesAttempt = (attempt: Campaign) => {
+      const queued = queuedSnapshot(state);
+      return queued && (
         (draft.attemptedLocalUpdatedAt &&
-          state.latest.updatedAt === draft.attemptedLocalUpdatedAt) ||
-        saveSignature(resolvedDraftImages(state.latest, uploadedDraftImages)) === saveSignature(attempt)
+          queued.updatedAt === draft.attemptedLocalUpdatedAt) ||
+        saveSignature(resolvedDraftImages(queued, uploadedDraftImages)) === saveSignature(attempt)
       );
+    };
     await pauseOffline();
     // Debounce rapid pointer/typing changes into the latest full snapshot.
     await waitForRetry(300, signal);
     if (draft.retryAt && draft.retryAt > Date.now())
       await waitForRetry(draft.retryAt - Date.now(), signal);
     if (draft.attempted && !draft.conflict) {
-      const reconciled = await reconcileSave(draft.attempted, signal);
-      if (reconciled?.version)
-        acknowledgedVersions.set(reconciled.id, reconciled.version);
-      if (reconciled && matchesAttempt(draft.attempted)) {
-        saved = reconciled;
-        state.latest = null;
+      const attempt = draft.attempted;
+      const reconciled = await reconcileSave(attempt, signal);
+      if (reconciled) {
+        if (matchesAttempt(attempt)) {
+          draft.latest = queuedSnapshot(state)!;
+          state.latest = null;
+        }
+        acknowledge(attempt, reconciled);
       }
     }
     let retries = 0;
     while (state.latest) {
       await pauseOffline();
       signal.throwIfAborted();
-      const next = state.latest;
+      const source = state.latest;
+      const next = queuedSnapshot(state)!;
       draft.latest = next;
       state.latest = null;
-      const acknowledged = acknowledgedVersions.get(next.id);
-      const version = acknowledged
-        ? Math.max(acknowledged, next.version ?? 1)
-        : next.version;
       draft.message = undefined;
       draft.retryAt = undefined;
       let attempted: Campaign | undefined;
       try {
-        const withAssets = await uploadDraftImages(next, uploadedDraftImages, signal);
+        attempted = await uploadDraftImages(next, uploadedDraftImages, signal);
         signal.throwIfAborted();
-        attempted = { ...withAssets, ...(version ? { version } : {}) };
         draft.attempted = attempted;
         draft.attemptedLocalUpdatedAt = next.updatedAt;
         remember();
@@ -353,7 +376,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
             ? (error.retryAfterSeconds ?? 2 ** retries)
             : 2 ** retries) *
             1000;
-        state.latest ??= next;
+        state.latest ??= source;
         remember();
         setCampaignSaveStatus(campaign.id, {
           state: "saving",
@@ -364,24 +387,18 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
         await waitForRetry(draft.retryAt - Date.now(), signal);
         const reconciled = attempted && await reconcileSave(attempted, signal);
         if (reconciled) {
-          saved = reconciled;
-          if (saved.version) acknowledgedVersions.set(saved.id, saved.version);
-          if (matchesAttempt(attempted!))
+          if (matchesAttempt(attempted!)) {
+            draft.latest = queuedSnapshot(state)!;
             state.latest = null;
+          }
+          acknowledge(source, reconciled);
         }
         // An unchanged version is safe to retry with the latest coalesced edits.
         continue;
       }
       signal.throwIfAborted();
-      if (saved.version) acknowledgedVersions.set(saved.id, saved.version);
-      draft.attempted = undefined;
-      draft.attemptedLocalUpdatedAt = undefined;
-      const queued = queuedCampaign();
-      if (queued) {
-        state.latest = { ...queued, version: saved.version ?? queued.version };
-        remember();
-        await waitForRetry(300, signal);
-      }
+      acknowledge(source, saved);
+      if (state.latest) await waitForRetry(300, signal);
     }
     if (active()) {
       forgetCampaignDraft(campaign.id, draft.latest.updatedAt);
@@ -390,13 +407,14 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
         state: "saved",
         savedAt: saved.updatedAt,
       });
+      for (const listener of campaignSavedListeners) listener(saved, draft.latest.updatedAt);
     }
     return saved;
   })()
     .catch((error) => {
       if (active()) {
         const current = campaignDraft(campaign.id);
-        draft.latest = state.latest ?? current?.latest ?? draft.latest;
+        draft.latest = queuedSnapshot(state) ?? current?.latest ?? draft.latest;
         draft.message =
           error instanceof Error ? error.message : "Could not save changes.";
         draft.retryAt = transientSaveError(error)

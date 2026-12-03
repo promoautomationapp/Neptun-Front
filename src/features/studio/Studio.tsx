@@ -5131,7 +5131,7 @@ export default function App({
     const current = getCurrentCampaign(id);
     if (!current) return;
     const cached = campaignDraft(id)?.latest;
-    const source = cached && (cached.updatedAt || "") > (current.updatedAt || "")
+    const source = cached && (cached.updatedAt || "") >= (current.updatedAt || "")
       ? cached
       : current;
     return withoutInheritedMonthlyDates(brochureColorVariantCampaign(source));

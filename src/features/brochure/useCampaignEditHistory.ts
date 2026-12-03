@@ -1,4 +1,5 @@
 import { subscribeCampaignSaveOwner } from "./campaignDraftRecovery";
+import { subscribeCampaignSaved } from "./teamStorage";
 import { materializeCampaignColorVariants } from "./campaignColorVariants";
 import { withoutInheritedMonthlyDates } from "./driloninPresets";
 import type { Campaign, CampaignMutator } from "../../domain/models";
@@ -82,6 +83,15 @@ export function useCampaignEditHistory({
         setCampaignState([]);
       }),
     [],
+  );
+  useEffect(
+    () => subscribeCampaignSaved((saved, localUpdatedAt) => {
+      const local = campaignsRef.current.find((campaign) => campaign.id === saved.id);
+      if (!local || local.disabledAt || local.updatedAt !== localUpdatedAt ||
+          (local.version ?? 0) > (saved.version ?? 0)) return;
+      setCampaigns((current) => current.map((campaign) => campaign.id === saved.id ? saved : campaign));
+    }),
+    [setCampaigns],
   );
   const endInteraction = useCallback(() => {
     const interaction = interactionRef.current;

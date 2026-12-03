@@ -2492,6 +2492,12 @@ const translations: Record<string, string> = {
   "Live team status unavailable": "Statusi i ekipit nuk është i disponueshëm",
   "Another editor saved changes. Your edits are kept in this tab.":
     "Një redaktor tjetër ruajti ndryshime. Redaktimet tuaja janë në këtë skedë.",
+  "Changes could not be confirmed. Your edits are kept in this tab.":
+    "Ruajtja nuk u konfirmua. Redaktimet tuaja janë në këtë skedë.",
+  "The previous save could not be confirmed. Use Save changes to retry.":
+    "Ruajtja e mëparshme nuk u konfirmua. Klikoni ‘Ruaj ndryshimet’ për të riprovuar.",
+  "This draft’s original revision is unavailable. Keep the editor open to recover your edits.":
+    "Versioni fillestar i këtij drafti nuk është i disponueshëm. Mbajeni redaktorin të hapur për të rikthyer ndryshimet.",
   "Changes could not be saved. Your edits are kept in this tab.":
     "Ndryshimet nuk u ruajtën. Redaktimet tuaja janë në këtë skedë.",
   "Preparing product photos…":

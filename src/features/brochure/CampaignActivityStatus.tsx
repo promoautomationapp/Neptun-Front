@@ -168,7 +168,7 @@ export function CampaignActivityStatus({
             : save.state === "offline"
               ? save.message || "Saved on this device. Changes will sync when you’re online."
             : save.state === "conflict"
-              ? "Another editor saved changes. Your edits are kept in this tab."
+              ? "Changes could not be confirmed. Your edits are kept in this tab."
               : save.state === "error"
                 ? "Changes could not be saved. Your edits are kept in this tab."
                 : "All changes saved",
