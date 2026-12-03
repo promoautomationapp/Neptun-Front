@@ -6,6 +6,7 @@ import {
   productPageLayout,
 } from "./brochureLayout";
 import { driloninDesign } from "./driloninPresets";
+import { remapBrochurePageElements } from "./brochureRotation";
 import { isTelevision } from "./tvSpecs";
 import {
   brochureColorVariantCampaign,
@@ -505,31 +506,10 @@ export function deleteProductPage(campaign: Campaign, pageIndex: number) {
     campaign.pageArtworks = shiftPages(campaign.pageArtworks);
   if (campaign.pageAppearances)
     campaign.pageAppearances = shiftPages(campaign.pageAppearances);
-  if (campaign.brochureElementRotations) {
-    campaign.brochureElementRotations = Object.fromEntries(
-      Object.entries(campaign.brochureElementRotations).flatMap(
-        ([key, angle]) => {
-          let parts: unknown;
-          try {
-            parts = JSON.parse(key);
-          } catch {
-            return [[key, angle]];
-          }
-          if (
-            !Array.isArray(parts) ||
-            parts[0] === "product" ||
-            parts[0] === "artwork" ||
-            typeof parts[1] !== "string"
-          )
-            return [[key, angle]];
-          const next = shiftKey(parts[1]);
-          if (next === null) return [];
-          parts[1] = next;
-          return [[JSON.stringify(parts), angle]];
-        },
-      ),
-    );
-  }
+  if (campaign.brochureElementRotations)
+    campaign.brochureElementRotations = remapBrochurePageElements(campaign.brochureElementRotations, shiftKey);
+  if (campaign.brochureElementOffsets)
+    campaign.brochureElementOffsets = remapBrochurePageElements(campaign.brochureElementOffsets, shiftKey);
   for (const comment of reviewCommentsForLayout(campaign)) {
     if (
       !comment.id ||

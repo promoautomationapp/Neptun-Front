@@ -7,7 +7,7 @@ import type { Artwork, Box, Campaign, Product } from "../../domain/models";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { optionalProductLabelKind } from "./optionalProductLabels";
 import { textFontCss } from "./textFonts";
-import { effectiveProductArtworks } from "./productArtwork";
+import { effectiveProductArtworks, usesProductArtworkLayer } from "./productArtwork";
 import {
   normalizeScreenPhotoSource,
   detectedTelevisionScreenBox,
@@ -32,7 +32,7 @@ import { isApplePhotoArtwork, isAppleProduct } from "./productTypes";
 import { useProductImageFit } from "./useProductImageFit";
 import { screenGeometryImageUrl } from "./tvWallpaperFit";
 import { screenArtworkFit } from "./screenArtworkFit";
-import { useBrochureRotation } from "./brochureRotation";
+import { measureWithoutRotation, useBrochureRotation } from "./brochureRotation";
 import "../../styles/product-artwork-layer.css";
 import "../../styles/tv-wallpaper-fit.css";
 
@@ -438,6 +438,7 @@ interface ProductArtworkLayerProps {
   onChange?: (field: keyof Product, value: Product[keyof Product]) => void;
   editable?: boolean;
   campaign?: Partial<Campaign>;
+  photoRelativeOnly?: boolean;
 }
 interface ArtworkGesture {
   artwork: Artwork;
@@ -451,6 +452,7 @@ interface ArtworkGesture {
   x: number;
   y: number;
   aspect: number;
+  constrainToCard: boolean;
   next: Artwork | null;
 }
 export function ProductArtworkLayer({
@@ -460,6 +462,7 @@ export function ProductArtworkLayer({
   onChange,
   editable = true,
   campaign = {},
+  photoRelativeOnly = false,
 }: ProductArtworkLayerProps) {
   const rotate = useBrochureRotation("product", product.code);
   const layerRef = useRef<HTMLDivElement | null>(null);
@@ -547,9 +550,8 @@ export function ProductArtworkLayer({
     if (!canEdit || event.button !== 0) return;
     const original = productArtworkPlacement(artwork, photoBox, photoArea);
     const parent = layerRef.current?.getBoundingClientRect();
-    const item = event.currentTarget
-      .closest(".product-artwork-item")
-      ?.getBoundingClientRect();
+    const itemNode = event.currentTarget.closest<HTMLElement>(".product-artwork-item");
+    const item = measureWithoutRotation(itemNode, () => itemNode?.getBoundingClientRect());
     if (!original || !parent?.width || !parent.height || !item?.width) return;
     event.preventDefault();
     event.stopPropagation();
@@ -572,6 +574,7 @@ export function ProductArtworkLayer({
       x: event.clientX,
       y: event.clientY,
       aspect: item.height / item.width,
+      constrainToCard: Boolean(layerRef.current?.closest(".social-canvas")),
       next: null,
     };
   }
@@ -592,13 +595,13 @@ export function ProductArtworkLayer({
         ...original,
         x: clamp(
           original.x + (dx / parent.width) * 100,
-          0,
-          Math.max(0, 100 - original.width),
+          action.constrainToCard ? 0 : -Infinity,
+          action.constrainToCard ? Math.max(0, 100 - original.width) : Infinity,
         ),
         y: clamp(
           original.y + (dy / parent.height) * 100,
-          0,
-          Math.max(0, 100 - height),
+          action.constrainToCard ? 0 : -Infinity,
+          action.constrainToCard ? Math.max(0, 100 - height) : Infinity,
         ),
       };
     } else {
@@ -688,6 +691,7 @@ export function ProductArtworkLayer({
       className={`product-artwork-layer${canEdit ? " editable" : ""}`}
     >
       {artworks.map((artwork, index) => {
+        if (photoRelativeOnly && !usesProductArtworkLayer(artwork)) return null;
         const key = artwork.id ?? index;
         const position = productArtworkPlacement(
           draft?.key === key ? draft.value : artwork,

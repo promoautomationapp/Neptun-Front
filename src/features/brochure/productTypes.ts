@@ -1,4 +1,11 @@
-import type { Product } from "../../domain/models";
+import type { Campaign, Product } from "../../domain/models";
+
+export function usesSharedProductDefaults(
+  campaign?: Pick<Campaign, "sharedProductDefaults" | "monthlyProductDefaults">,
+) {
+  return campaign?.sharedProductDefaults ?? campaign?.monthlyProductDefaults ?? false;
+}
+
 const normalized = (value: unknown) =>
   String(value || "")
     .normalize("NFD")

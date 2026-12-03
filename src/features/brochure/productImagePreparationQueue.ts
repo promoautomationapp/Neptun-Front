@@ -9,7 +9,7 @@ import {
   needsImagePreparation,
 } from "./imageReview";
 import { productImageBackgroundContext } from "./pageBackground";
-import { isDishwasher } from "./productTypes";
+import { isDishwasher, usesSharedProductDefaults } from "./productTypes";
 
 const metadataFields = [
   "aiInchesEmbedded",
@@ -236,7 +236,7 @@ export function productImagePreparationTargets(
     ).flatMap((product) => {
       if (
         !imagePreparationSource(product) ||
-        (campaign.monthlyProductDefaults && !options.force && isDishwasher(product)) ||
+        (usesSharedProductDefaults(campaign) && !options.force && isDishwasher(product)) ||
         !needsImagePreparation(product, backgroundContext, options)
       )
         return [];
@@ -300,7 +300,7 @@ export function currentProductPhotoTarget(
     !product ||
     product.image !== target.expectedImage ||
     (!target.force && (product.skipAiCutout ||
-      (campaign.monthlyProductDefaults && isDishwasher(product))))
+      (usesSharedProductDefaults(campaign) && isDishwasher(product))))
   )
     return null;
   if (

@@ -3121,6 +3121,7 @@ const translations: Record<string, string> = {
   Rotate: "Rrotullo",
   "Rotate elements": "Rrotullo elementet",
   "Drag to rotate": "Tërhiq për ta rrotulluar",
+  "Reset position": "Rikthe pozicionin",
   "Element to rotate": "Elementi për rrotullim",
   "Select an element to rotate": "Zgjidh një element për rrotullim",
   "Rotation angle in degrees": "Këndi i rrotullimit në gradë",

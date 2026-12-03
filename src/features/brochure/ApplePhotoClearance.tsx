@@ -14,6 +14,7 @@ import {
 } from "./applePhotoGeometry";
 import "../../styles/apple-photo-clearance.css";
 import type { Product } from "../../domain/models";
+import { hasManualBrochureOffset } from "./brochureRotation";
 
 export const APPLE_PHOTO_CLEARANCE_EVENT = "brochure-photo-clearance";
 export { hasApplePhotos } from "./productTypes";
@@ -142,6 +143,7 @@ export function ApplePhotoClearance({
       try {
         for (const element of originals.keys()) {
           if (
+            hasManualBrochureOffset(element) ||
             element.dataset.savingManual === "true" ||
             element.dataset.nameDividerManual === "true" ||
             element.querySelector('[data-saving-manual="true"]')
@@ -438,6 +440,7 @@ export function ApplePhotoClearance({
           fit: PhotoFit,
           read: () => ArtworkRect | null,
         ) => {
+          if (hasManualBrochureOffset(element) || hasManualBrochureOffset(element.parentElement)) return;
           remember(element);
           const original = originals.get(element);
           element.style.scale =

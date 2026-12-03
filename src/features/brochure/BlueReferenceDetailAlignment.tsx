@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from "react";
+import { hasManualBrochureOffset } from "./brochureRotation";
 
 /** The supplied blue price fixes the reference baseline. Align only automatic
  * detail rows to its savings center; never move or restyle the savings badge. */
@@ -17,9 +18,9 @@ export function BlueReferenceDetailAlignment({
     );
     const badge = card?.querySelector<HTMLElement>(".reference-saving-tab");
     if (!enabled || !card || !specs || !badge) return;
-    const original = specs.style.translate;
+    const original = hasManualBrochureOffset(specs) ? "" : specs.style.translate;
     const copy = card.querySelector<HTMLElement>(".brochure-product-copy");
-    const originalCopy = copy?.style.translate || "";
+    const originalCopy = hasManualBrochureOffset(copy) ? "" : copy?.style.translate || "";
     const colors = card.querySelector<HTMLElement>(
       ":scope > .brochure-colors.blue-reference-colors",
     );
@@ -46,7 +47,8 @@ export function BlueReferenceDetailAlignment({
       if (disposed) return;
       mutations?.disconnect();
       try {
-        if (specs.dataset.nameDividerManual === "true" || badge.dataset.savingManual === "true") return;
+        if (specs.dataset.nameDividerManual === "true" || badge.dataset.savingManual === "true" ||
+            hasManualBrochureOffset(specs) || hasManualBrochureOffset(badge) || hasManualBrochureOffset(copy)) return;
         if (card.hasAttribute("data-short-product-caption")) {
           if (offset) {
             specs.style.translate = original;
@@ -158,8 +160,8 @@ export function BlueReferenceDetailAlignment({
       mutations?.disconnect();
       resize?.disconnect();
       window.removeEventListener("resize", queue);
-      specs.style.translate = original;
-      if (copy) copy.style.translate = originalCopy;
+      if (!hasManualBrochureOffset(specs)) specs.style.translate = original;
+      if (copy && !hasManualBrochureOffset(copy)) copy.style.translate = originalCopy;
       if (colors) colors.style.translate = originalColors;
       if (photoHeight)
         card.style.setProperty("--blue-reference-photo-height", photoHeight);

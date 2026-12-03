@@ -1,4 +1,4 @@
-import type { Product } from "../../domain/models";
+import type { Campaign, Product } from "../../domain/models";
 import { visibleOptionalProductDetails } from "./optionalProductDetails";
 import {
   catalogDetailFacts,
@@ -12,7 +12,7 @@ import { detailTypography, isScalarDetail } from "./detailTypography";
 import { albanianBrochureText, brochureProductName } from "./brochureCopy";
 
 // Each member keeps its own copy, even though all members share one offer price.
-export function defaultBundleMemberText(member: Product): string {
+export function defaultBundleMemberText(member: Product, campaign?: Campaign): string {
   const savedDetails = savedDetailEntries(member);
   const facts = savedDetails
     ? visibleOptionalProductDetails(
@@ -44,14 +44,14 @@ export function defaultBundleMemberText(member: Product): string {
   const warranty = member.hideWarranty ? "" : detailPlainText(member.warranty);
   if (warranty && !rows.some((line) => /garanc|warrant/i.test(line)))
     rows.push(`${warranty} GARANCION`);
-  return [detailPlainText(brochureProductName(member, false)), ...rows]
+  return [detailPlainText(brochureProductName(member, false, campaign)), ...rows]
     .filter(Boolean)
     .map(albanianBrochureText)
     .join("\n");
 }
 
-export function bundleMemberText(offer: Product, member: Product): string {
+export function bundleMemberText(offer: Product, member: Product, campaign?: Campaign): string {
   return (
-    offer.bundleMemberDetails?.[member.code] ?? defaultBundleMemberText(member)
+    offer.bundleMemberDetails?.[member.code] ?? defaultBundleMemberText(member, campaign)
   );
 }

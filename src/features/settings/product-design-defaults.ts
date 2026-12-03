@@ -15,6 +15,7 @@ import {
   isDishwasher,
   isMobilePhone,
   isSamsungGalaxyPhone,
+  usesSharedProductDefaults,
 } from "../brochure/productTypes";
 import { normalizedDetail } from "../brochure/detailFacts";
 
@@ -28,7 +29,7 @@ export function productDesignFor(
   return parsed.success ? parsed.data : baseline;
 }
 
-function monthlyPhotoScale(product: Partial<Product>) {
+function sharedPhotoScale(product: Partial<Product>) {
   const text = normalizedDetail(`${product.subcategory || ""} ${product.name || ""}`);
   if (/\b(?:frigorifer\w*|ngrires\w*|friz\w*|refrigerators?|fridges?|freezers?|rroba?larese\w*|rrobatharese\w*|washing machines?|washers?|dryers?)\b/.test(text))
     return 1.25;
@@ -67,8 +68,8 @@ export function defaultPhotoPlacement(
     tvScreenInches(product);
   const scale = referenceTvSizing
     ? 1 - (1 - fittedScale) * 0.16
-    : campaign.monthlyProductDefaults && !isTelevision(product)
-      ? monthlyPhotoScale(product)
+    : usesSharedProductDefaults(campaign) && !isTelevision(product)
+      ? sharedPhotoScale(product)
       : fittedScale;
   return {
     x:

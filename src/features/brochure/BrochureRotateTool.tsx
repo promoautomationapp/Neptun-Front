@@ -3,8 +3,10 @@ import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
   ROTATION_TARGET,
+  brochureOffsetTranslation,
   commitRotation,
   normalizeRotation,
+  type BrochureElementOffset,
 } from "./brochureRotation";
 import { t } from "./i18n";
 import "../../styles/brochure-rotation.css";
@@ -21,12 +23,47 @@ type RotationGesture = {
   inlineTransform: string;
 };
 
+type MoveGesture = {
+  element: HTMLElement;
+  pointerId: number;
+  x: number;
+  y: number;
+  inlineTranslate: string;
+  offsetAt: (x: number, y: number) => BrochureElementOffset;
+  next?: BrochureElementOffset;
+};
+
 const pointerAngle = (x: number, y: number, centerX: number, centerY: number) =>
   (Math.atan2(y - centerY, x - centerX) * 180) / Math.PI;
 const savedAngle = (element: HTMLElement) =>
   Number(element.dataset.rotationAngle) || 0;
 const rotationFrame = (element: HTMLElement) =>
   element.querySelector(":scope > [data-rotation-bounds]") || element;
+
+// Measure the translation axes with the editor's actual zoom and every parent
+// transform applied. The saved offset uses the same responsive unit as the page.
+function elementOffsetAt(element: HTMLElement) {
+  const visible = element.getBoundingClientRect();
+  const original = element.style.translate;
+  element.style.translate = "0 0";
+  const origin = element.getBoundingClientRect();
+  element.style.translate = "1cqw 0";
+  const right = element.getBoundingClientRect();
+  element.style.translate = "0 1cqw";
+  const down = element.getBoundingClientRect();
+  element.style.translate = original;
+  const a = right.left - origin.left;
+  const b = right.top - origin.top;
+  const c = down.left - origin.left;
+  const d = down.top - origin.top;
+  const determinant = a * d - b * c;
+  if (!determinant || !Number.isFinite(determinant)) return;
+  return (dx: number, dy: number) => {
+    const x = visible.left - origin.left + dx;
+    const y = visible.top - origin.top + dy;
+    return { x: (x * d - y * c) / determinant, y: (y * a - x * b) / determinant };
+  };
+}
 
 export function RotateIcon() {
   return (
@@ -50,16 +87,19 @@ export function BrochureRotateTool({
   canvasRef,
   onChange,
   onClose,
+  onMoveElement,
 }: {
   canvasRef: RefObject<HTMLDivElement | null>;
   onChange: (key: string, angle: number) => void;
   onClose: () => void;
+  onMoveElement?: (key: string, offset: BrochureElementOffset | null) => void;
 }) {
   const [targets, setTargets] = useState<HTMLElement[]>([]);
   const [selected, setSelected] = useState<HTMLElement | null>(null);
   const [bounds, setBounds] = useState<DOMRect | null>(null);
   const [angle, setAngle] = useState("");
   const gesture = useRef<RotationGesture | null>(null);
+  const moving = useRef<MoveGesture | null>(null);
   const numberField = useRef<HTMLInputElement>(null);
 
   function select(element: HTMLElement | null) {
@@ -67,26 +107,27 @@ export function BrochureRotateTool({
     setAngle(element ? String(savedAngle(element)) : "");
   }
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const collect = () => {
       setTargets(
         [...canvas.querySelectorAll<HTMLElement>(ROTATION_TARGET)].filter(
           (element) =>
-            element.getClientRects().length &&
+            rotationFrame(element).getClientRects().length &&
             getComputedStyle(element).visibility === "visible",
         ),
       );
     };
+    const editorControl = (target: Element) =>
+      target.closest("button, input, textarea, select, [data-export-hide='true']");
     const choose = (event: PointerEvent) => {
       if (event.button !== 0 || !(event.target instanceof Element)) return;
-      const element = event.target.closest<HTMLElement>(ROTATION_TARGET);
-      event.preventDefault();
-      event.stopPropagation();
-      select(element);
+      if (!editorControl(event.target))
+        select(event.target.closest<HTMLElement>(ROTATION_TARGET));
     };
     const stopClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || editorControl(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
     };
@@ -114,6 +155,10 @@ export function BrochureRotateTool({
           gesture.current.inlineTransform;
         delete gesture.current.element.dataset.rotationPreview;
       }
+      if (moving.current) {
+        moving.current.element.style.translate = moving.current.inlineTranslate;
+        delete moving.current.element.dataset.brochureMovePreview;
+      }
     };
   }, [canvasRef]);
 
@@ -128,20 +173,25 @@ export function BrochureRotateTool({
 
   const element = selected?.isConnected ? selected : null;
   const currentAngle = element ? savedAngle(element) : 0;
+  const moveKey = element?.dataset.brochureRotation;
+  const canFreeMove = onMoveElement && moveKey && !moveKey.startsWith('["artwork",');
   function measure(node: HTMLElement) {
     const rect = rotationFrame(node).getBoundingClientRect();
     const viewport = canvasRef.current
       ?.closest(".cs-preview-viewport")
       ?.getBoundingClientRect();
-    setBounds(
+    setBounds((previous) =>
       rect.width &&
         rect.height &&
-        (!viewport ||
+        (moving.current || gesture.current || !viewport ||
           (rect.bottom > viewport.top &&
             rect.top < viewport.bottom &&
             rect.right > viewport.left &&
             rect.left < viewport.right))
-        ? rect
+        ? previous && (["left", "top", "width", "height"] as const)
+            .every((property) => previous[property] === rect[property])
+          ? previous
+          : rect
         : null,
     );
   }
@@ -156,11 +206,16 @@ export function BrochureRotateTool({
     const observer =
       typeof ResizeObserver === "function" ? new ResizeObserver(refresh) : null;
     observer?.observe(rotationFrame(element));
-    if (canvasRef.current) observer?.observe(canvasRef.current);
+    const canvas = canvasRef.current;
+    if (canvas) observer?.observe(canvas);
+    const edits = new MutationObserver(refresh);
+    if (canvas)
+      edits.observe(canvas, { subtree: true, attributes: true, attributeFilter: ["style", "class"] });
     window.addEventListener("scroll", refresh, true);
     window.addEventListener("resize", refresh);
     return () => {
       observer?.disconnect();
+      edits.disconnect();
       window.removeEventListener("scroll", refresh, true);
       window.removeEventListener("resize", refresh);
     };
@@ -229,6 +284,45 @@ export function BrochureRotateTool({
     else setRotation(action.next);
   }
 
+  function startMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!element || !canFreeMove || event.button !== 0) return;
+    const offsetAt = elementOffsetAt(element);
+    if (!offsetAt) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    moving.current = {
+      element,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      inlineTranslate: element.style.translate,
+      offsetAt,
+    };
+    element.dataset.brochureMovePreview = "true";
+  }
+
+  function moveElement(event: ReactPointerEvent<HTMLButtonElement>) {
+    const action = moving.current;
+    if (!action || action.pointerId !== event.pointerId) return;
+    const dx = event.clientX - action.x;
+    const dy = event.clientY - action.y;
+    if (!action.next && Math.hypot(dx, dy) < 3) return;
+    action.next = action.offsetAt(dx, dy);
+    action.element.style.translate = brochureOffsetTranslation(action.next);
+    measure(action.element);
+  }
+
+  function endMove(event: ReactPointerEvent<HTMLButtonElement>, cancelled = false) {
+    const action = moving.current;
+    if (!action || action.pointerId !== event.pointerId) return;
+    moving.current = null;
+    action.element.style.translate = action.inlineTranslate;
+    delete action.element.dataset.brochureMovePreview;
+    const key = action.element.dataset.brochureRotation;
+    if (!cancelled && key && action.next) onMoveElement?.(key, action.next);
+    measure(action.element);
+  }
+
   return (
     <div className="cs-rotate-options" data-export-hide="true">
       <select
@@ -264,6 +358,11 @@ export function BrochureRotateTool({
           <span aria-hidden="true">°</span>
         </label>
       )}
+      {canFreeMove && element?.dataset.brochureMoved && (
+        <button type="button" onClick={() => onMoveElement(moveKey, null)}>
+          {t("Reset position")}
+        </button>
+      )}
       {element &&
         bounds &&
         createPortal(
@@ -291,6 +390,23 @@ export function BrochureRotateTool({
             >
               <RotateIcon />
             </button>
+            {canFreeMove && (
+              <button
+                type="button"
+                className="cs-rotation-handle cs-rotation-move-handle"
+                aria-label={t("Drag to move")}
+                title={t("Drag to move")}
+                onPointerDown={startMove}
+                onPointerMove={moveElement}
+                onPointerUp={endMove}
+                onPointerCancel={(event) => endMove(event, true)}
+                onLostPointerCapture={(event) => endMove(event, true)}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3v18M3 12h18m-12-6 3-3 3 3m-6 12 3 3 3-3m3-9 3 3-3 3M6 9l-3 3 3 3" />
+                </svg>
+              </button>
+            )}
           </div>,
           document.body,
         )}

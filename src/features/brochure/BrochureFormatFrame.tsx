@@ -89,6 +89,7 @@ export function BrochureFormatFrame({
           value={{
             pageKey: page?.index == null ? kind : `${kind}-${page.index}`,
             rotations: campaign.brochureElementRotations,
+            offsets: campaign.brochureElementOffsets,
           }}
         >
           {children}

@@ -143,16 +143,8 @@ export function CoverElement({
       state.action === "move"
         ? {
             ...state.original,
-            x: clamp(
-              state.original.x + dx,
-              0,
-              100 - (state.rect.width / state.page.width) * 100,
-            ),
-            y: clamp(
-              state.original.y + dy,
-              0,
-              100 - (state.rect.height / state.page.height) * 100,
-            ),
+            x: state.original.x + dx,
+            y: state.original.y + dy,
           }
         : (() => {
             const frame = {

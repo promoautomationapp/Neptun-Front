@@ -5,6 +5,7 @@ import type { Campaign } from "../../domain/models";
 export const BrochureRotationContext = createContext<{
   pageKey: string;
   rotations?: Campaign["brochureElementRotations"];
+  offsets?: Campaign["brochureElementOffsets"];
 } | null>(null);
 
 export const ROTATION_TARGET = "[data-brochure-rotation]";
@@ -27,7 +28,49 @@ function target(key: string, label: string, angle: number) {
 
 type RotationBinding = Partial<ReturnType<typeof target>> & {
   style?: CSSProperties;
+  "data-brochure-moved"?: "true";
 };
+
+export type BrochureElementOffset = { x: number; y: number };
+export const brochureOffsetTranslation = ({ x, y }: BrochureElementOffset) =>
+  `${x}cqw ${y}cqw`;
+
+export function hasManualBrochureOffset(element?: HTMLElement | null) {
+  return Boolean(element?.dataset.brochureMoved || element?.dataset.brochureMovePreview);
+}
+
+export function remapBrochurePageElements<Value>(
+  entries: Record<string, Value>,
+  mapPageKey: (key: string) => string | null,
+  removeUnscoped = false,
+): Record<string, Value> {
+  return Object.fromEntries(Object.entries(entries).flatMap(([key, value]) => {
+    let parts: unknown;
+    try { parts = JSON.parse(key); } catch { return removeUnscoped ? [] : [[key, value]]; }
+    if (!Array.isArray(parts) || parts[0] === "product" || parts[0] === "artwork" ||
+        typeof parts[1] !== "string")
+      return removeUnscoped ? [] : [[key, value]];
+    const next = mapPageKey(parts[1]);
+    if (next === null) return [];
+    parts[1] = next;
+    return [[JSON.stringify(parts), value]];
+  }));
+}
+
+function rotatedStyle(style: CSSProperties | undefined, angle: number) {
+  if (!angle) return style;
+  const transform = style?.transform;
+  return {
+    ...style,
+    ...(transform && transform !== "none"
+      ? { transform: `${transform} rotate(${angle}deg)`, rotate: "" }
+      : { rotate: `${angle}deg` }),
+  };
+}
+
+export function updateRotatedElementStyle(element: HTMLElement, style?: CSSProperties) {
+  Object.assign(element.style, rotatedStyle(style, Number(element.dataset.rotationAngle) || 0));
+}
 
 export function useBrochureRotation(group: string, subject?: string) {
   const context = useContext(BrochureRotationContext);
@@ -44,17 +87,11 @@ export function useBrochureRotation(group: string, subject?: string) {
       part,
     ]);
     const angle = context.rotations?.[key] || 0;
-    const transform = style?.transform;
+    const offset = context.offsets?.[key];
     return {
       ...target(key, label, angle),
-      style: angle
-        ? {
-            ...style,
-            ...(transform && transform !== "none"
-              ? { transform: `${transform} rotate(${angle}deg)` }
-              : { rotate: `${angle}deg` }),
-          }
-        : style,
+      "data-brochure-moved": offset ? "true" : undefined,
+      style: rotatedStyle(offset ? { ...style, translate: brochureOffsetTranslation(offset) } : style, angle),
     };
   };
 }

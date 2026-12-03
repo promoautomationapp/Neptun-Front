@@ -9,9 +9,6 @@ import type { Box, Campaign, Placement } from "../../domain/models";
 import { t } from "./i18n";
 import { useBrochureRotation } from "./brochureRotation";
 
-const clamp = (value: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, value));
-
 type StoreGestureAction = "move" | "resize";
 interface StoreGesture {
   action: StoreGestureAction;
@@ -121,8 +118,8 @@ export function StoresElement({
       state.action === "move"
         ? {
             ...state.original,
-            x: clamp(state.original.x + dx, 0, 100 - state.original.width),
-            y: clamp(state.original.y + dy, 0, 100 - state.original.height),
+            x: state.original.x + dx,
+            y: state.original.y + dy,
           }
         : resizeFromCorner(state.original, dx, dy, state.corner, {
             minWidth: 3,

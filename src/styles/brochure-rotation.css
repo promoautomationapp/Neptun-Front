@@ -35,15 +35,9 @@
   font: inherit;
 }
 
-.cs-brochure-rotate-mode [data-export-hide="true"] {
-  visibility: hidden;
-}
 .cs-brochure-rotate-mode [data-brochure-rotation] {
   pointer-events: auto;
-}
-
-.cs-brochure-rotate-mode [data-brochure-rotation] {
-  cursor: crosshair;
+  cursor: move;
 }
 
 .cs-brochure-rotate-mode
@@ -80,4 +74,9 @@
 
 .cs-rotation-handle:active {
   cursor: grabbing;
+}
+
+.cs-rotation-move-handle {
+  right: 33px;
+  cursor: move;
 }

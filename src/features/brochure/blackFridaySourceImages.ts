@@ -50,7 +50,7 @@ export function blackFridaySourceOfferCode(image: unknown): string | null {
 export function applyBlackFridaySourceImage(
   product: Product,
   image: unknown,
-  { hasDetails = false, hasWarranty = false } = {},
+  { hasDetails = false, hasWarranty = false, useCatalogBrand = false } = {},
 ): boolean {
   const localImage = blackFridaySourceImage(image);
   if (!localImage) return false;
@@ -83,7 +83,7 @@ export function applyBlackFridaySourceImage(
         sale: Number(source.sale),
       };
     if (!product.brand && source.brand) product.brand = source.brand;
-    if (source.brandImageUrl) product.brandLogo = source.brandImageUrl;
+    if (source.brandImageUrl && !useCatalogBrand) product.brandLogo = source.brandImageUrl;
     if (
       Number(source.screenSize) > 0 &&
       !tvScreenInches(product) &&

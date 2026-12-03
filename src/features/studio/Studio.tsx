@@ -224,6 +224,7 @@ import { brochureColorVariantCampaign, materializeCampaignColorVariants } from "
 import { hasExcelPageAssignments, restoreExcelPageAssignments } from "../brochure/excelPageAssignments";
 import { mergeBrochureImportProducts } from "../brochure/brochureReimport";
 import { withImportedCatalogBrand } from "../brochure/excelProducts";
+import { usesSharedProductDefaults } from "../brochure/productTypes";
 import { CampaignHistoryControls } from "../brochure/CampaignHistoryControls";
 import {
   placeProductOnPage,
@@ -3322,6 +3323,10 @@ export function BrochureEditor({
                     if (angle) (draft.brochureElementRotations ??= {})[key] = angle;
                     else delete draft.brochureElementRotations?.[key];
                   })}
+                  onMoveElement={(key, offset) => onUpdate((draft) => {
+                    if (offset) (draft.brochureElementOffsets ??= {})[key] = offset;
+                    else delete draft.brochureElementOffsets?.[key];
+                  })}
                 />
               )}
               {canEditCanvas && (
@@ -5954,7 +5959,7 @@ export default function App({
     })();
   }
   function createCampaign(item: Campaign) {
-    if (item.monthlyProductDefaults)
+    if (usesSharedProductDefaults(item))
       item.products = item.products.map(withImportedCatalogBrand);
     if (item.products.some((product) => Number.isInteger(product.brochurePage))) {
       item.products = packMonthlyTvPage(item, item.products);
@@ -7144,7 +7149,7 @@ export default function App({
       {modal === "import" && campaign && (
         <ImportSales
           catalog={catalog}
-          preferCatalogBrand={campaign.monthlyProductDefaults}
+          preferCatalogBrand={usesSharedProductDefaults(campaign)}
           showReplaceProducts
           onApply={addProducts}
           onClose={() => setModal(null)}
@@ -7270,7 +7275,7 @@ export default function App({
                     if (current) {
                       const changes =
                         typeof field === "object" ? field : { [field]: value };
-                      if (draft.monthlyProductDefaults && typeof changes.brand === "string" &&
+                      if (usesSharedProductDefaults(draft) && typeof changes.brand === "string" &&
                           normalize(changes.brand) !== normalize(current.brand || "")) {
                         current.brochureBrandManual = true;
                         delete current.brandLogo;

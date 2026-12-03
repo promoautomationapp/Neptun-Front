@@ -163,7 +163,7 @@ import {
 } from "./priceDesign";
 import { EditableScreenAnnotation } from "./EditableScreenAnnotation";
 import { ProductArtworkLayer } from "./ProductArtworkLayer";
-import { measureWithoutRotation, useBrochureRotation } from "./brochureRotation";
+import { hasManualBrochureOffset, measureWithoutRotation, updateRotatedElementStyle, useBrochureRotation } from "./brochureRotation";
 import { ApplePhotoClearance, hasManualApplePhotoPlacement } from "./ApplePhotoClearance";
 import { DefaultSavingsClearance } from "./DefaultSavingsClearance";
 import { screenGeometryImageUrl } from "./tvWallpaperFit";
@@ -180,7 +180,7 @@ import { bundleMemberText } from "./bundleMemberCopy";
 import { detailCountLabel, detailPlainText, manuallyEditedDetail, savedDetailEntries } from "./detailFacts";
 import { excelDetailCell } from "./excelDetailText";
 import { isScalarDetail } from "./detailTypography";
-import { hasApplePhotos } from "./productTypes";
+import { hasApplePhotos, usesSharedProductDefaults } from "./productTypes";
 import { DetailContent, DetailText, FittedDetailValue } from "./DetailContent";
 import { formatDetailTextCase } from "./detailTextCase";
 import { ProductDetailBlock } from "./ProductDetailBlock";
@@ -490,7 +490,6 @@ interface LayoutGesture {
   y: number;
   initial: { x: number; y: number; width: number; height: number };
   next?: { x: number; y: number; width: number; height: number };
-  limits?: { left: number; right: number; top: number; bottom: number };
   contained?: boolean;
 }
 function LayoutHandles({
@@ -534,7 +533,7 @@ function LayoutHandles({
       targetSelector ? element.parentElement : cardElement
     ).getBoundingClientRect();
     const page = pageElement.getBoundingClientRect();
-    const rect = element.getBoundingClientRect();
+    const rect = measureWithoutRotation(element, () => element.getBoundingClientRect());
     const widthReference =
       widthScope === "parent"
         ? element.parentElement.getBoundingClientRect().width
@@ -542,11 +541,12 @@ function LayoutHandles({
     const originalStyle = element.style.cssText;
     const originalManual = element.dataset.nameDividerManual;
     const originalSavingManual = element.dataset.savingManual;
-    const keepSize = type === "move" && (kind === "specs" ||
-      (kind === "saving" && (!element.style.scale || Boolean(placement))));
+    const keepSize = type === "move" &&
+      (kind !== "saving" || !element.style.scale || Boolean(placement));
+    const freePosition = hasManualBrochureOffset(element);
     const alignedPrice = kind === "price" && Boolean(element.style.translate);
     const aligned =
-      (kind === "details" || kind === "specs" || kind === "saving" || alignedPrice) && !placement
+      (kind === "details" || kind === "specs" || kind === "saving" || alignedPrice) && !placement && !freePosition
         ? materializeProductNameAlignment(
             element,
             page.width,
@@ -563,30 +563,18 @@ function LayoutHandles({
     if (kind === "saving" || kind === "specs") {
       if (kind === "saving") {
         element.dataset.savingManual = "true";
-        element.style.translate = "";
+        if (!freePosition) element.style.translate = "";
         element.style.scale = "";
       }
       const style = kind === "saving" ? savingRegionStyle : regionStyle;
-      Object.assign(element.style, style(keepSize ? { ...placement, x: initial.x, y: initial.y } : initial));
-      const positioned = element.getBoundingClientRect();
+      updateRotatedElementStyle(element, style(keepSize ? { ...placement, x: initial.x, y: initial.y } : initial));
+      const positioned = measureWithoutRotation(element, () => element.getBoundingClientRect());
       initial.x += ((rect.left - positioned.left) / page.width) * 100;
       initial.y += ((rect.top - positioned.top) / page.width) * 100;
-      Object.assign(element.style, style(keepSize ? { ...placement, x: initial.x, y: initial.y } : initial));
+      updateRotatedElementStyle(element, style(keepSize ? { ...placement, x: initial.x, y: initial.y } : initial));
     }
-    const movementBounds = kind === "saving" || kind === "specs" ? page
-      : targetSelector || containWithinCard ? card : undefined;
-    const limits =
-      movementBounds
-        ? {
-            left: initial.x + ((movementBounds.left - rect.left) / page.width) * 100,
-            right: initial.x + ((movementBounds.right - rect.right) / page.width) * 100,
-            top: initial.y + ((movementBounds.top - rect.top) / page.width) * 100,
-            bottom:
-              initial.y + ((movementBounds.bottom - rect.bottom) / page.width) * 100,
-          }
-        : undefined;
     if ((kind === "details" || alignedPrice) && !placement)
-      Object.assign(element.style, regionStyle(initial));
+      updateRotatedElementStyle(element, regionStyle(keepSize ? aligned : initial));
     gesture.current = {
       type,
       corner: (handle.dataset.resizeCorner || "bottom-right") as ResizeCorner,
@@ -602,7 +590,6 @@ function LayoutHandles({
       x: event.clientX,
       y: event.clientY,
       initial,
-      limits,
       contained: containWithinCard,
     };
     element.closest(".cs-page-preview")?.classList.add("dragging-guides");
@@ -619,20 +606,8 @@ function LayoutHandles({
       action.type === "move"
         ? {
             ...action.initial,
-            x: Math.max(
-              action.limits?.left ?? -15,
-              Math.min(
-                action.limits?.right ?? 15,
-                action.initial.x + (dx / action.page.width) * 100,
-              ),
-            ),
-            y: Math.max(
-              action.limits?.top ?? -20,
-              Math.min(
-                action.limits?.bottom ?? 20,
-                action.initial.y + (dy / action.page.width) * 100,
-              ),
-            ),
+            x: action.initial.x + (dx / action.page.width) * 100,
+            y: action.initial.y + (dy / action.page.width) * 100,
           }
         : (() => {
             const ratio = action.page.width / action.widthReference;
@@ -677,10 +652,10 @@ function LayoutHandles({
               height: value.height / ratio,
             };
           })();
-    Object.assign(action.element.style, regionStyle(action.keepSize
+    updateRotatedElementStyle(action.element, regionStyle(action.keepSize
       ? { ...action.placement, x: next.x, y: next.y }
       : next));
-    if (action.contained) {
+    if (action.contained && action.type !== "move") {
       // Resizing a right/bottom-anchored region also moves its leading edge.
       // Measure the applied result so containment works for every anchor.
       const rect = action.element.getBoundingClientRect();
@@ -701,7 +676,7 @@ function LayoutHandles({
         x: next.x + (dx / action.page.width) * 100,
         y: next.y + (dy / action.page.width) * 100,
       };
-      Object.assign(action.element.style, regionStyle(next));
+      updateRotatedElementStyle(action.element, regionStyle(next));
     }
     action.next = next;
     setDimensions(
@@ -1110,7 +1085,7 @@ function ProductBannerArtwork({
   campaign: Campaign;
   onChange?: (changes: Partial<Artwork>) => void;
 }) {
-  const savingDrag = React.useRef<{ x: number; y: number; width: number; badge: DOMRect; banner: DOMRect; next?: NonNullable<Artwork["bannerSavingsOffset"]> } | null>(null);
+  const savingDrag = React.useRef<{ x: number; y: number; width: number; next?: NonNullable<Artwork["bannerSavingsOffset"]> } | null>(null);
   const offset = artwork.bannerSavingsOffset || { x: 0, y: 0 };
   const transform = (position: typeof offset) => `translate(${position.x}cqw, ${position.y}cqw)`;
   const banner = artwork.productBanner;
@@ -1176,13 +1151,12 @@ function ProductBannerArtwork({
                 onPointerDown={onChange ? (event) => {
                   if (event.button !== 0) return;
                   const badge = event.currentTarget;
-                  const banner = badge.closest(".brochure-product-banner")?.getBoundingClientRect();
                   const width = badge.closest(".brochure-page")?.getBoundingClientRect().width;
-                  if (!banner || !width) return;
+                  if (!width) return;
                   event.preventDefault();
                   event.stopPropagation();
                   badge.setPointerCapture(event.pointerId);
-                  savingDrag.current = { x: event.clientX, y: event.clientY, width, badge: badge.getBoundingClientRect(), banner };
+                  savingDrag.current = { x: event.clientX, y: event.clientY, width };
                 } : undefined}
                 onPointerMove={onChange ? (event) => {
                   const drag = savingDrag.current;
@@ -1191,9 +1165,7 @@ function ProductBannerArtwork({
                   const dx = event.clientX - drag.x;
                   const dy = event.clientY - drag.y;
                   if (!drag.next && Math.hypot(dx, dy) < 3) return;
-                  const x = Math.max(drag.banner.left - drag.badge.left, Math.min(drag.banner.right - drag.badge.right, dx));
-                  const y = Math.max(drag.banner.top - drag.badge.top, Math.min(drag.banner.bottom - drag.badge.bottom, dy));
-                  drag.next = { x: offset.x + x * 100 / drag.width, y: offset.y + y * 100 / drag.width };
+                  drag.next = { x: offset.x + dx * 100 / drag.width, y: offset.y + dy * 100 / drag.width };
                   event.currentTarget.style.transform = transform(drag.next);
                 } : undefined}
                 onPointerUp={onChange ? (event) => {
@@ -1532,7 +1504,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
         }
         renderMember={(member) => {
           const key = `bundle-detail-${member.code}`;
-          const lines = bundleMemberText(product, member).split("\n");
+          const lines = bundleMemberText(product, member, campaign.sharedProductDefaults ? campaign : undefined).split("\n");
           return (
             <div
               className="large-bundle-member-details"
@@ -1665,6 +1637,7 @@ function StandardProductCard({
   dropCode,
 }: ProductCardProps) {
   const rotate = useBrochureRotation("product", product.code);
+  const sharedDefaults = usesSharedProductDefaults(campaign);
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
   const legacySavingsWidth = brochureSavingsFrameWidth(product, "default", true);
@@ -1717,6 +1690,7 @@ function StandardProductCard({
   const sideDetails = detailPlacement === "left" || detailPlacement === "right";
   const productDesign = productDesignFor(campaign);
   const blackFriday = isBlackFridayBrochure(campaign);
+  const sharedBlackFridayArtwork = campaign.sharedProductDefaults === true && blackFriday;
   const reference = campaign.brochureReferenceDesign;
   const inheritedFont = reference?.startsWith("drilonin-") &&
     productDesign.typography.font === (reference === "drilonin-shtator" ? "TSTAR" : "SkolaSans");
@@ -1769,7 +1743,7 @@ function StandardProductCard({
     : legacySpecs;
   const filledDetail = (key: string, value: string, index: number) =>
     defaultDetailFill(campaign, conditioner ? headlineKeys.has(key) : defaultFilledDetail(product, key, value, index));
-  const uppercaseDetailIndex = campaign.monthlyProductDefaults
+  const uppercaseDetailIndex = sharedDefaults
     ? specs.findIndex(([key, value], index) => {
         const style = product.detailBlockStyles?.[key];
         return !product.detailBlockPlacements?.[key]?.hidden &&
@@ -1813,7 +1787,7 @@ function StandardProductCard({
     : product.image;
   const [localCutout, setLocalCutout] = React.useState<{ source: string; image: string }>();
   const canUseLocalCutout = !hasApplePhotos(product) &&
-    !(campaign.monthlyProductDefaults && product.brochureImageManual) &&
+    !(sharedDefaults && product.brochureImageManual) &&
     (Boolean(driloninDesign(campaign)) ||
       Boolean(product.aiOriginalImage || product.imageSearch) ||
       !(product.skipAiCutout && product.aiReviewedImageSource === product.image));
@@ -1855,7 +1829,7 @@ function StandardProductCard({
     externalAnnotation: Boolean(inches && otherInches),
     keepAboveCaption: !sideDetails,
     allowOverflow: allowPhotoOverflow,
-    fitAvailableFrame: campaign.monthlyProductDefaults && !placement &&
+    fitAvailableFrame: sharedDefaults && !placement && !sourceFrame?.photo &&
       productDesign.photo.mode === "automatic",
     sizeRatio: photoSizeRatio,
   });
@@ -1914,11 +1888,8 @@ function StandardProductCard({
   function moveImageGesture(event: { clientX: number; clientY: number }) {
     const action = gesture.current;
     if (!action || action.type === "card") return;
-    const radians = (action.rotation * Math.PI) / 180;
-    const x = event.clientX - action.x;
-    const y = event.clientY - action.y;
-    const dx = x * Math.cos(radians) + y * Math.sin(radians);
-    const dy = y * Math.cos(radians) - x * Math.sin(radians);
+    const dx = event.clientX - action.x;
+    const dy = event.clientY - action.y;
     if (Math.hypot(dx, dy) < 4 && !action.moved) return;
     action.moved = true;
     action.next =
@@ -1932,6 +1903,9 @@ function StandardProductCard({
             const frame = action.visibleRect;
             const image = action.imageRect;
             if (!frame?.width || !frame.height || !image) return action.initial;
+            const radians = (action.rotation * Math.PI) / 180;
+            const localX = dx * Math.cos(radians) + dy * Math.sin(radians);
+            const localY = dy * Math.cos(radians) - dx * Math.sin(radians);
             const next = resizeFromCorner(
               {
                 x: frame.left - action.rect.left,
@@ -1939,8 +1913,8 @@ function StandardProductCard({
                 width: frame.width,
                 height: frame.height,
               },
-              dx,
-              dy,
+              localX,
+              localY,
               action.corner,
               {
                 lockAspect: true,
@@ -3051,7 +3025,7 @@ function StandardProductCard({
         </div>
       )}
       {!photoReplaced &&
-        (!isBlackFridayBrochure(campaign) ||
+        (sharedBlackFridayArtwork || !blackFriday ||
           (isBlackCollectionBrochure(campaign) &&
             !Array.isArray(product.productArtworks))) && (
         <ProductArtworkLayer
@@ -3061,6 +3035,7 @@ function StandardProductCard({
           photoAreaRef={wrapRef}
           onChange={changeProduct}
           editable={Boolean(changeProduct)}
+          photoRelativeOnly={sharedBlackFridayArtwork}
         />
       )}
       {changeProduct &&
@@ -3234,6 +3209,7 @@ function BlackFridayPageContent(
 ) {
   const { campaign, page, closing } = props;
   const products = closing ? [] : page?.products || coverProducts(campaign);
+  const sharedDefaults = campaign.sharedProductDefaults === true;
   const frames = blackFridayFrames(
     page ? page.index + 2 : 1,
     products,
@@ -3260,10 +3236,10 @@ function BlackFridayPageContent(
           campaign={campaign}
           product={{
             ...product,
-            ...(product.brandLogo === undefined && frames[index]?.brandImage
+            ...(!sharedDefaults && product.brandLogo === undefined && frames[index]?.brandImage
               ? { brandLogo: frames[index]!.brandImage }
               : {}),
-            ...(product.brochureImagePlacement
+            ...(product.brochureImagePlacement || (sharedDefaults && !frames[index]?.photo)
               ? {}
               : { brochureImagePlacement: { x: 50, y: 50, scale: 1 } }),
           }}

@@ -1,5 +1,5 @@
 import type { Campaign, Product } from "../../domain/models";
-import { isAppleProduct, isMacBook, isMobilePhone, isSamsungGalaxyPhone } from "./productTypes";
+import { isAppleProduct, isMacBook, isMobilePhone, isSamsungGalaxyPhone, usesSharedProductDefaults } from "./productTypes";
 
 const albanianWords: Record<string, string> = {
   cimimi: "çmimi",
@@ -43,11 +43,12 @@ export function albanianBrochureText(text: string) {
 export function brochureProductName(
   product: Product,
   showBrandLogo = !product.hideBrandLogo,
-  campaign?: Pick<Campaign, "monthlyProductDefaults">,
+  campaign?: Pick<Campaign, "sharedProductDefaults" | "monthlyProductDefaults">,
 ) {
   let name = product.name;
   const brand = product.brand?.trim();
-  const galaxy = campaign?.monthlyProductDefaults && isSamsungGalaxyPhone(product);
+  const sharedDefaults = usesSharedProductDefaults(campaign);
+  const galaxy = sharedDefaults && isSamsungGalaxyPhone(product);
   const phone = galaxy || isMobilePhone(product);
   if (brand && showBrandLogo && !isAppleProduct(product)) {
     const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
@@ -66,7 +67,7 @@ export function brochureProductName(
     .replace(/(?:\s*\/\s*){2,}/g, " ")
     .replace(/^[\s/,|]+|[\s/,|]+$/g, "")
     .replace(/\s{2,}/g, " ");
-  if (campaign?.monthlyProductDefaults
+  if (sharedDefaults
     ? galaxy
     : phone && (brand ? /^samsung$/i.test(brand) : /\bsamsung\b/i.test(product.name))) {
     cleaned = cleaned.replace(/^(?:smartphones?|(?:mobile|cell(?:ular)?)\s+phones?|telefon(?:a|e)?(?:\s+(?:mobil[ei]?|celulare?))?)\s+/i, "");

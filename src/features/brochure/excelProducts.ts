@@ -182,6 +182,7 @@ export function excelRowProduct(
   applyBlackFridaySourceImage(product, image, {
     hasDetails: sourceDetails.length > 0,
     hasWarranty: Boolean(warranty),
+    useCatalogBrand: Boolean(columns.preferCatalogBrand && catalogBrand),
   });
   return product;
 }

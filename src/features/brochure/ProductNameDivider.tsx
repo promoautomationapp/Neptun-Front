@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import "../../styles/product-name-divider.css";
 import type { ProductDesignDefaults } from "../settings/settings.schema";
-import { measureWithoutRotation } from "./brochureRotation";
+import { hasManualBrochureOffset, measureWithoutRotation } from "./brochureRotation";
 
 interface DividerPlacement {
   left: number;
@@ -91,8 +91,8 @@ export function ProductNameDivider({
     const specs = card?.querySelector<HTMLElement>(
       ':scope > .brochure-specs[data-detail-layout="strip"]',
     );
-    const originalTranslate = copy.style.translate;
-    const originalPriceTranslate = price?.style.translate ?? "";
+    const originalTranslate = hasManualBrochureOffset(copy) ? "" : copy.style.translate;
+    const originalPriceTranslate = hasManualBrochureOffset(price) ? "" : price?.style.translate ?? "";
     if (!alignName) delete copy.dataset.nameDividerManual;
     let disposed = false;
     let frame: number | undefined;
@@ -149,9 +149,9 @@ export function ProductNameDivider({
         )
           return;
         if (!native && !(sale && month)) {
-          if (copy.style.translate !== originalTranslate)
+          if (!hasManualBrochureOffset(copy) && copy.style.translate !== originalTranslate)
             copy.style.translate = originalTranslate;
-          if (price && price.style.translate !== originalPriceTranslate)
+          if (price && !hasManualBrochureOffset(price) && price.style.translate !== originalPriceTranslate)
             price.style.translate = originalPriceTranslate;
           nameCorrection = 0;
           setPlacement(null);
@@ -198,7 +198,8 @@ export function ProductNameDivider({
         const before = measureWithoutRotation(copy, () =>
           measureWithoutRotation(name, () => textRects(name).at(firstLine ? 0 : -1)!),
         );
-        const moveName = alignName && copy.dataset.nameDividerManual !== "true";
+        const moveName = alignName && copy.dataset.nameDividerManual !== "true" &&
+          !hasManualBrochureOffset(copy) && !hasManualBrochureOffset(name);
         let ruleY = boundaryY;
         if (moveName || firstLine) {
           const style = getComputedStyle(name);
@@ -216,7 +217,7 @@ export function ProductNameDivider({
           }
           const baseline = before.bottom - descent * scale;
           const automaticPrice = firstLine && moveName &&
-            price?.dataset.pricePositionDefault === "true" &&
+            price?.dataset.pricePositionDefault === "true" && !hasManualBrochureOffset(price) &&
             price.dataset.nameDividerManual !== "true";
           const priceOffset = automaticPrice
             ? Number.parseFloat(price.style.translate.split(" ")[1] || "0") || 0
@@ -311,8 +312,8 @@ export function ProductNameDivider({
       row
         .closest(".brochure-product")
         ?.removeEventListener("brochure-photo-clearance", queueUpdate);
-      copy.style.translate = originalTranslate;
-      if (price) price.style.translate = originalPriceTranslate;
+      if (!hasManualBrochureOffset(copy)) copy.style.translate = originalTranslate;
+      if (price && !hasManualBrochureOffset(price)) price.style.translate = originalPriceTranslate;
     };
   }, [
     rowRef,

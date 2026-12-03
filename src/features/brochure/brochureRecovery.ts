@@ -10,6 +10,7 @@ import {
   splitPages,
 } from "./campaignPages";
 import { includesBackCover, includesStoresPage } from "./storesSelection";
+import { remapBrochurePageElements } from "./brochureRotation";
 
 function addEntry(
   campaign: Campaign,
@@ -67,21 +68,9 @@ export function rememberRemovedPage(
       name.startsWith(`${key}-`),
     ),
   );
-  const rotations = Object.fromEntries(
-    Object.entries(campaign.brochureElementRotations || {}).filter(([name]) => {
-      try {
-        const parts = JSON.parse(name);
-        return (
-          Array.isArray(parts) &&
-          parts[0] !== "product" &&
-          parts[0] !== "artwork" &&
-          parts[1] === key
-        );
-      } catch {
-        return false;
-      }
-    }),
-  );
+  const pageOnly = (elementPage: string) => elementPage === key ? key : null;
+  const rotations = remapBrochurePageElements(campaign.brochureElementRotations || {}, pageOnly, true);
+  const elementOffsets = remapBrochurePageElements(campaign.brochureElementOffsets || {}, pageOnly, true);
   addEntry(campaign, deletedBy, {
     kind: "page",
     title,
@@ -100,6 +89,7 @@ export function rememberRemovedPage(
     products: page.products,
     assets,
     rotations,
+    ...(Object.keys(elementOffsets).length && { elementOffsets }),
   });
 }
 
@@ -151,16 +141,12 @@ function addRecoveredPage(
     for (const [name, asset] of Object.entries(recovery.assets || {}))
       (campaign.campaignAssets ??= {})[key + name.slice(oldKey.length)] = asset;
   }
-  for (const [name, angle] of Object.entries(recovery?.rotations || {})) {
-    try {
-      const parts = JSON.parse(name);
-      if (!Array.isArray(parts)) continue;
-      parts[1] = key;
-      (campaign.brochureElementRotations ??= {})[JSON.stringify(parts)] = angle;
-    } catch {
-      // Ignore an invalid legacy rotation key.
-    }
-  }
+  if (Object.keys(recovery?.rotations || {}).length)
+    Object.assign(campaign.brochureElementRotations ??= {},
+      remapBrochurePageElements(recovery!.rotations!, () => key, true));
+  if (recovery?.elementOffsets)
+    Object.assign(campaign.brochureElementOffsets ??= {},
+      remapBrochurePageElements(recovery.elementOffsets, () => key, true));
   campaign.products.push(
     ...products.map((product, order) => ({
       ...product,

@@ -10,7 +10,7 @@ import type { Product } from "../../domain/models";
 import { t } from "./i18n";
 import { DetailFontScale } from "./DetailContent";
 import { DetailTextCaseContext } from "./detailTextCase";
-import { useBrochureRotation } from "./brochureRotation";
+import { measureWithoutRotation, useBrochureRotation } from "./brochureRotation";
 import {
   detailBlockPlacement,
   detailBlockStyle,
@@ -34,7 +34,7 @@ interface DetailGesture {
   parentWidth: number;
   baseWidth: number;
   baseHeight: number;
-  limits: { left: number; right: number; top: number; bottom: number };
+  limits?: { left: number; right: number; top: number; bottom: number };
   changed?: boolean;
 }
 export interface ProductDetailBlockProps extends Omit<
@@ -247,7 +247,7 @@ export function ProductDetailBlock({
     const page = block.closest(".brochure-page, .social-canvas");
     if (!page || !block.parentElement) return;
     const pageRect = page.getBoundingClientRect();
-    const rect = block.getBoundingClientRect();
+    const rect = measureWithoutRotation(block, () => block.getBoundingClientRect());
     const parent = block.parentElement.getBoundingClientRect();
     if (pageRect.width <= 0 || parent.width <= 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -263,7 +263,7 @@ export function ProductDetailBlock({
       parentWidth: parent.width,
       baseWidth: placement.width ?? (rect.width / parent.width) * 100,
       baseHeight: placement.height ?? (rect.height / pageRect.width) * 100,
-      limits: {
+      limits: page.classList.contains("social-canvas") ? {
         left:
           placement.x + ((pageRect.left - rect.left) / pageRect.width) * 100,
         right:
@@ -272,7 +272,7 @@ export function ProductDetailBlock({
         bottom:
           placement.y +
           ((pageRect.bottom - rect.bottom) / pageRect.width) * 100,
-      },
+      } : undefined,
     };
     moved.current = true;
     setDragging(true);
@@ -298,13 +298,13 @@ export function ProductDetailBlock({
             ...action.original,
             x: clamp(
               action.original.x + (dx / action.pageWidth) * 100,
-              action.limits.left,
-              action.limits.right,
+              action.limits?.left ?? -Infinity,
+              action.limits?.right ?? Infinity,
             ),
             y: clamp(
               action.original.y + (dy / action.pageWidth) * 100,
-              action.limits.top,
-              action.limits.bottom,
+              action.limits?.top ?? -Infinity,
+              action.limits?.bottom ?? Infinity,
             ),
           }
         : (() => {

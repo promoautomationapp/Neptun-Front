@@ -4,6 +4,7 @@ import { defaultProductImageScale, isTelevision } from "./tvSpecs";
 import { productDesignFor } from "../settings/product-design-defaults";
 import { bundleMemberByCode } from "./bundleMemberUpdates";
 import { catalogDetailFacts, savedDetailEntries } from "./detailFacts";
+import { usesSharedProductDefaults } from "./productTypes";
 export const LG_MAGIC_REMOTE_IMAGE = "/images/lg-magic-remote.png";
 const BADGE_ROOT = "/api/assets/legacy/assets/product-badges";
 const FEATURE_WORDS = {
@@ -285,7 +286,7 @@ export function defaultProductArtworks(
       };
     });
   }
-  const monthly = campaign.monthlyProductDefaults === true;
+  const sharedDefaults = usesSharedProductDefaults(campaign);
   const remote: Artwork[] = hasLgMagicRemote(product)
     ? [{
       id: "lg-magic-remote",
@@ -299,23 +300,23 @@ export function defaultProductArtworks(
       zIndex: 14,
     }]
     : [];
-  if (!monthly && remote.length) return remote;
+  if (!sharedDefaults && remote.length) return remote;
   const conditioner = isAirConditioner(product);
   const printer = isPrinter(product);
-  if (!monthly && !conditioner && !printer) return [];
+  if (!sharedDefaults && !conditioner && !printer) return [];
   const source = sourceEntries(product);
   const artworks: Artwork[] = [];
-  if (monthly ? hasWifi(product, source, { printer, directNetworkFacts: true })
+  if (sharedDefaults ? hasWifi(product, source, { printer, directNetworkFacts: true })
     : conditioner ? hasFeature(source, "wifi") : hasWifi(product, source, { printer }))
     artworks.push({
       id: conditioner ? "ac-wifi" : printer ? "printer-wifi" : "product-wifi",
       type: "wifi",
       label: "WiFi",
-      image: monthly ? "/product-badges/wifi.svg" : `${BADGE_ROOT}/wifi.svg`,
+      image: sharedDefaults ? "/product-badges/wifi.svg" : `${BADGE_ROOT}/wifi.svg`,
       relativeTo: "image",
       // Keep the screen-size corner clear on TVs. The badge follows the photo.
-      x: monthly && isTelevision(product) ? 3 : monthly ? 87 : 90,
-      y: monthly ? (conditioner ? -20 : 3) : conditioner ? -28 : 5,
+      x: sharedDefaults && isTelevision(product) ? 3 : sharedDefaults ? 87 : 90,
+      y: sharedDefaults ? (conditioner ? -20 : 3) : conditioner ? -28 : 5,
       width: 10,
     });
   if (conditioner && hasInverter(source))
@@ -371,5 +372,10 @@ export function effectiveProductArtworks(
         item.usesPrimaryImage ? { ...item, image: product.image } : item,
       )
     : artworks;
+}
+
+export function usesProductArtworkLayer(artwork: Artwork) {
+  return artwork.relativeTo === "image" ||
+    artwork.relativeTo === "photo-area" || artwork.relativeTo === "product";
 }
 import { defaultBundleImages, isBundleOffer } from "./productBundles";

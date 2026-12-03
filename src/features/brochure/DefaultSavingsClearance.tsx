@@ -3,6 +3,7 @@ import redGeometry from "./redPriceGeometry.json";
 import { fitSavingsBesidePhotos } from "./applePhotoGeometry";
 import { productArtworkPhotoBox } from "./ProductArtworkLayer";
 import { requestedLayoutChanged } from "./layoutObservation";
+import { hasManualBrochureOffset } from "./brochureRotation";
 import "../../styles/default-savings-clearance.css";
 
 /** Reserve the visible old-price band too: it extends above the SVG view box. */
@@ -22,7 +23,7 @@ export function DefaultSavingsClearance({
     );
     const price = card.querySelector<HTMLElement>(".brochure-price");
     if (!badge || !price) return;
-    const original = badge.style.translate;
+    const original = hasManualBrochureOffset(badge) ? "" : badge.style.translate;
     let offset = { x: 0, y: 0 };
     let queued = false;
     let disposed = false;
@@ -40,6 +41,7 @@ export function DefaultSavingsClearance({
       if (disposed) return;
       mutations?.disconnect();
       try {
+        if (hasManualBrochureOffset(badge)) return;
         // A first drag materializes this correction into the requested coordinates.
         if (badge.dataset.nameDividerManual === "true" || badge.dataset.savingManual === "true") {
           if (offset.x || offset.y) badge.style.translate = original;
@@ -190,7 +192,7 @@ export function DefaultSavingsClearance({
       resize?.disconnect();
       mutations?.disconnect();
       card.removeEventListener("load", schedule, true);
-      badge.style.translate = original;
+      if (!hasManualBrochureOffset(badge)) badge.style.translate = original;
     };
   }, [photoAreaRef, enabled]);
   return null;

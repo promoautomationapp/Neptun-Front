@@ -326,9 +326,7 @@ export function CreateCampaign({
       autoProductLayout,
       centerSingleProductRows: true,
       uppercaseFirstFilledDetail: true,
-      ...(selectedPreset.design.brochureReferenceDesign === "drilonin-shtator" && {
-        monthlyProductDefaults: true,
-      }),
+      sharedProductDefaults: true,
       ...brochureFormatSelection(brochureFormat, initialSettings.customFormats),
       productBackgroundColor: backgroundGradient ? "" : backgroundColor,
       productBackgroundGradient: backgroundGradient,
@@ -369,6 +367,7 @@ export function CreateCampaign({
       <ImportSales
         catalog={catalog}
         initialFile={importFile}
+        preferCatalogBrand
         onApply={(products, _skipped, metadata) => {
           setImportedProducts(products);
           setImportedFileName(importFile?.name || "");

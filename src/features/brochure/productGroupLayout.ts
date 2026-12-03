@@ -70,24 +70,8 @@ export function adjustProductGroup(
   const group = selectionBounds(items.map(({ box }) => box));
   const left = group.left + (group.width * (1 - factor)) / 2;
   const top = group.top + (group.height * (1 - factor)) / 2;
-  // Keep movement on the page, retaining the exact requested scale even when
-  // the resized group is intentionally larger than the available space.
-  const x = Math.max(
-    Math.min(page.left, group.left, left),
-    Math.min(
-      Math.max(page.right, group.right, left + group.width * factor) -
-        group.width * factor,
-      left + offset.x,
-    ),
-  );
-  const y = Math.max(
-    Math.min(page.top, group.top, top),
-    Math.min(
-      Math.max(page.bottom, group.bottom, top + group.height * factor) -
-        group.height * factor,
-      top + offset.y,
-    ),
-  );
+  const x = left + offset.x;
+  const y = top + offset.y;
   return items.map(({ box, placement }) => ({
     x:
       placement.x +

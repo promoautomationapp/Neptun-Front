@@ -121,10 +121,13 @@ export interface BrochureRecoveryEntry {
   appearance?: PageAppearance;
   assets?: Campaign["campaignAssets"];
   rotations?: Record<string, number>;
+  elementOffsets?: Campaign["brochureElementOffsets"];
   includeStoresFooter?: boolean;
   storesDisplayVersion?: number;
 }
 export interface Campaign {
+  sharedProductDefaults?: boolean;
+  /** Retain the product defaults saved by the original Monthly release. */
   monthlyProductDefaults?: boolean;
   brochureRecovery?: BrochureRecoveryEntry[];
   pageAppearances?: Record<string, PageAppearance>;
@@ -132,6 +135,7 @@ export interface Campaign {
   updatedBy?: string;
   brochurePresetId?: string;
   brochureElementRotations?: Record<string, number>;
+  brochureElementOffsets?: Record<string, { x: number; y: number }>;
   brochureReferenceDesign?: z.infer<typeof brochureReferenceDesignSchema>;
   includeBackCover?: boolean;
   brandLogoMode?: "auto" | "white" | "dark" | "original";

@@ -4,6 +4,8 @@ import type { Box, Campaign, Product } from "../../domain/models";
 import type { BrochurePage } from "./campaignPages";
 import { CoverElement } from "./CoverElement";
 import { PageArtwork, type PageArtworkProps } from "./PageArtwork";
+import { defaultProductArtworks, usesProductArtworkLayer } from "./productArtwork";
+import { isBundleOffer } from "./productBundles";
 import {
   blackFridayFrames,
   blackFridayProductArtworks,
@@ -249,6 +251,20 @@ export function BlackFridayPage({
       )}
       {products.map((product, index) => {
         const frame = frames[index]!;
+        const sharedDefaults = campaign.sharedProductDefaults === true;
+        const useSharedPhotoArt = sharedDefaults && !isBundleOffer(product);
+        const automaticArtworks = () => {
+          const reference = blackFridayProductArtworks(frame, product);
+          if (!useSharedPhotoArt) return reference;
+          const photo = defaultProductArtworks(product, campaign);
+          const badgeTypes = new Set(photo.map(({ type }) => type));
+          return [
+            ...reference.filter(({ referenceRole, type }) =>
+              !badgeTypes.has(referenceRole || type)),
+            ...photo,
+          ];
+        };
+        const productArtworks = product.productArtworks ?? automaticArtworks();
         const frameKey = `bf-product-${product.code}`;
         const placement = product.brochureContentPlacement?.frame;
         const fitted = fittedFrames[index]!;
@@ -316,7 +332,7 @@ export function BlackFridayPage({
                 : undefined
             }
           >
-            {renderProduct?.(product, index)}
+            {renderProduct?.(useSharedPhotoArt ? { ...product, productArtworks } : product, index)}
             {!appleOnly && (
               <AppleOfferBranding
                 campaign={campaign}
@@ -329,9 +345,9 @@ export function BlackFridayPage({
                 ...campaign,
                 pageAppearances: {},
                 pageArtworks: {
-                  product:
-                    product.productArtworks ||
-                    blackFridayProductArtworks(frame, product),
+                  product: sharedDefaults
+                    ? productArtworks.filter((artwork) => !usesProductArtworkLayer(artwork))
+                    : productArtworks,
                 },
               }}
               pageKey="product"
@@ -339,10 +355,7 @@ export function BlackFridayPage({
                 onProductChange
                   ? (id, artwork) =>
                       onProductChange(product, {
-                        productArtworks: (
-                          product.productArtworks ||
-                          blackFridayProductArtworks(frame, product)
-                        ).map((item) => (item.id === id ? artwork : item)),
+                        productArtworks: productArtworks.map((item) => (item.id === id ? artwork : item)),
                       })
                   : undefined
               }
@@ -350,10 +363,7 @@ export function BlackFridayPage({
                 onProductChange
                   ? (id) =>
                       onProductChange(product, {
-                        productArtworks: (
-                          product.productArtworks ||
-                          blackFridayProductArtworks(frame, product)
-                        ).filter((item) => item.id !== id),
+                        productArtworks: productArtworks.filter((item) => item.id !== id),
                       })
                   : undefined
               }

@@ -231,7 +231,7 @@ function ArtworkItem({
       | React.PointerEvent<HTMLButtonElement>,
     kind: "move" | "resize",
   ) {
-    if (!onChange) return;
+    if (!onChange || event.button !== 0) return;
     onSelect();
     event.preventDefault();
     event.stopPropagation();
@@ -270,16 +270,8 @@ function ArtworkItem({
       action.kind === "move"
         ? {
             ...action.original,
-            x: clamp(
-              action.original.x + dx,
-              0,
-              isBanner ? Math.max(0, 100 - action.original.width) : 95,
-            ),
-            y: clamp(
-              action.original.y + dy,
-              0,
-              isBanner ? Math.max(0, 100 - (action.original.height || 7)) : 95,
-            ),
+            x: action.original.x + dx,
+            y: action.original.y + dy,
           }
         : (() => {
             const next = resizeFromCorner(
@@ -435,7 +427,8 @@ function ArtworkItem({
         onChange
           ? (event) => {
               onSelect();
-              if (!isText) start(event, "move");
+              if (!isText || event.currentTarget.closest(".cs-brochure-rotate-mode"))
+                start(event, "move");
             }
           : undefined
       }
@@ -490,6 +483,7 @@ function ArtworkItem({
           onPointerDown={
             onChange
               ? (event) => {
+                  if (event.currentTarget.closest(".cs-brochure-rotate-mode")) return;
                   event.stopPropagation();
                   onSelect();
                 }
