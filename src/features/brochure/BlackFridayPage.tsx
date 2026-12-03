@@ -3,7 +3,7 @@ import React from "react";
 import type { Box, Campaign, Product } from "../../domain/models";
 import type { BrochurePage } from "./campaignPages";
 import { CoverElement } from "./CoverElement";
-import { PageArtwork, type PageArtworkProps } from "./PageArtwork";
+import { CoverBackgroundArtwork, PageArtwork, type PageArtworkProps } from "./PageArtwork";
 import { defaultProductArtworks, usesProductArtworkLayer } from "./productArtwork";
 import { isBundleOffer } from "./productBundles";
 import {
@@ -222,6 +222,7 @@ export function BlackFridayPage({
         page={page}
         id={id}
       />
+      {kind === "cover" && <CoverBackgroundArtwork campaign={campaign} />}
       <ApplePageBranding
         campaign={campaign}
         products={products}

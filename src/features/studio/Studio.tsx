@@ -27,6 +27,7 @@ import { BrochureProductLayoutTool } from "../brochure/BrochureProductLayoutTool
 import { productPdfLinks } from "../brochure/pdfProductLinks";
 import { PageBannerMenu } from "../brochure/PageBannerMenu";
 import { EditPageBanner } from "../brochure/PageArtwork";
+import { CoverBackgroundEditor } from "../brochure/CoverBackgroundEditor";
 import { importProductBanners } from "../brochure/pageBanners";
 import { chooseApplianceGalleryPhotos, hasCatalogDefaultPhoto } from "../brochure/applianceCatalogPhotos";
 import { CampaignDatesMenu } from "../brochure/CampaignDatesMenu";
@@ -2331,6 +2332,7 @@ export function BrochureEditor({
   const [productLayoutMode, setProductLayoutMode] = useState(false);
   const [showGuides, setShowGuides] = useState(false);
   const [showCoverImage, setShowCoverImage] = useState(false);
+  const [showCoverBackground, setShowCoverBackground] = useState(false);
   const [showLogoPicker, setShowLogoPicker] = useState(false);
   const [showLayers, setShowLayers] = useState(false);
   const [showLayerPicker, setShowLayerPicker] = useState(false);
@@ -3170,6 +3172,14 @@ export function BrochureEditor({
           onClose={() => setShowCoverImage(false)}
         />
       )}
+      {showCoverBackground && (
+        <CoverBackgroundEditor
+          campaign={campaign}
+          settings={settings}
+          onUpdate={onUpdate}
+          onClose={() => setShowCoverBackground(false)}
+        />
+      )}
       {showLogoPicker && (
         <CoverLogoPicker
           settings={settings}
@@ -3243,6 +3253,11 @@ export function BrochureEditor({
             </aside>
           </div>
           <div className="cs-modal-actions">
+            {selected === -1 && (
+              <Button onClick={() => { setShowLayers(false); setShowCoverBackground(true); }}>
+                {t("Cover background image")}
+              </Button>
+            )}
             <Button onClick={() => setShowLayers(false)}>{t("Done")}</Button>
           </div>
         </Modal>
@@ -3443,6 +3458,11 @@ export function BrochureEditor({
                       campaign={campaign}
                       onOpen={() => setShowCoverImage(true)}
                     />
+                  )}
+                  {selected === -1 && (
+                    <button type="button" onClick={() => setShowCoverBackground(true)}>
+                      <EditorIcon name="image" /> {t("Cover background image")}
+                    </button>
                   )}
                   {selected === -1 && (
                     <button

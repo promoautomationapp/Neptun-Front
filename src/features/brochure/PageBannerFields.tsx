@@ -43,9 +43,11 @@ export function BannerImage({ artwork }: { artwork: Artwork }) {
 export function BannerImageFields({
   artwork,
   onChange,
+  coverBackground = false,
 }: {
   artwork: Artwork;
   onChange: (change: Partial<Artwork>) => void;
+  coverBackground?: boolean;
 }) {
   const overlay = artwork.bannerOverlay;
   function update(change: Partial<NonNullable<Artwork["bannerOverlay"]>>) {
@@ -62,11 +64,13 @@ export function BannerImageFields({
   return (
     <fieldset className="banner-image-settings">
       <legend>
-        <EditorIcon name="layers" /> {t("Banner image overlay")}
+        <EditorIcon name="layers" /> {t(coverBackground ? "Cover image overlay" : "Banner image overlay")}
       </legend>
-      <div className="banner-image-settings-preview">
-        <BannerImage artwork={artwork} />
-      </div>
+      {!coverBackground && (
+        <div className="banner-image-settings-preview">
+          <BannerImage artwork={artwork} />
+        </div>
+      )}
       <div
         className="banner-overlay-types"
         role="group"
@@ -173,11 +177,9 @@ export function BannerImageFields({
             value={overlay.opacity ?? 0.4}
             onChange={(opacity) => update({ opacity })}
           />
-          <p>
-            {t(
-              "The overlay changes only this banner. The original image is preserved.",
-            )}
-          </p>
+          {!coverBackground && (
+            <p>{t("The overlay changes only this banner. The original image is preserved.")}</p>
+          )}
         </>
       )}
     </fieldset>

@@ -18,10 +18,14 @@ import { preferredTextFonts, textFontCss } from "./textFonts";
 import { BannerImage, PageBannerFields } from "./PageBannerFields";
 import { productBannerHasContent } from "./pageBanners";
 import { artworkRotationTarget } from "./brochureRotation";
+import { COVER_BACKGROUND_LAYER_ID, coverBackgroundLayer } from "./coverBackgroundLayer";
 import "../../styles/page-banners.css";
 
 export const EditPageBanner = React.createContext<
   ((id: string) => void) | undefined
+>(undefined);
+export const EditCoverBackgroundLayer = React.createContext<
+  ((placement: Pick<Artwork, "x" | "y" | "width" | "height">) => void) | undefined
 >(undefined);
 
 const clamp = (value: number, min: number, max: number) =>
@@ -85,6 +89,7 @@ export function PageArtwork({
       {artworks
         .filter(
           (artwork) =>
+            artwork.id !== COVER_BACKGROUND_LAYER_ID &&
             !artwork.hidden &&
             (!artwork.productBanner || productBannerHasContent(artwork)) &&
             (artwork.id !== MONTHLY_COVER_MESSAGE_ID ||
@@ -113,6 +118,22 @@ export function PageArtwork({
           />
         ))}
     </div>
+  );
+}
+
+export function CoverBackgroundArtwork({ campaign }: { campaign: Campaign }) {
+  const onChange = React.useContext(EditCoverBackgroundLayer);
+  const artwork = coverBackgroundLayer(campaign);
+  if (!artwork?.image || artwork.hidden) return null;
+  return (
+    <ArtworkItem
+      artwork={artwork}
+      preferredFonts={[]}
+      resolveColor={() => ""}
+      selected={Boolean(onChange)}
+      onSelect={() => {}}
+      onChange={onChange && ((_id, { x, y, width, height }) => onChange({ x, y, width, height }))}
+    />
   );
 }
 
@@ -171,6 +192,7 @@ function ArtworkItem({
   const [textRevision, setTextRevision] = useState(0);
   const isText = artwork.type === "text";
   const isBanner = artwork.layoutRole === "banner";
+  const isCoverBackground = artwork.id === COVER_BACKGROUND_LAYER_ID;
   const editBanner = isBanner || artwork.productBanner ? openBanner : undefined;
   const bannerButtonLabel = t(
     artwork.productBanner?.offer ? "Edit product banner" : "Edit banner",
@@ -286,23 +308,28 @@ function ArtworkItem({
             y: action.original.y + dy,
           }
         : (() => {
+            const angle = isCoverBackground ? ((action.original.rotation || 0) * Math.PI) / 180 : 0;
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+            const aspect = action.page.width / action.page.height;
+            const height = action.original.height ?? action.renderedHeight;
             const next = resizeFromCorner(
               {
                 x: action.original.x,
                 y: action.original.y,
                 width: action.original.width,
-                height: action.original.height ?? action.renderedHeight,
+                height,
               },
-              dx,
-              dy,
+              dx * cos + (dy * sin) / aspect,
+              dy * cos - dx * sin * aspect,
               action.corner,
               {
                 minWidth: 3,
                 minHeight: 2,
-                maxWidth: 100,
+                maxWidth: isCoverBackground ? Infinity : 100,
                 maxHeight: isBanner
                   ? Math.max(2, 100 - action.original.y)
-                  : 100,
+                  : isCoverBackground ? Infinity : 100,
                 lockAspect:
                   (isText && !isBanner) ||
                   (action.original.height == null &&
@@ -310,10 +337,13 @@ function ArtworkItem({
                     !isShape),
               },
             );
+            // Rotate the center displacement so the opposite corner stays anchored.
+            const centerX = next.x - action.original.x + (next.width - action.original.width) / 2;
+            const centerY = next.y - action.original.y + (next.height - height) / 2;
             return {
               ...action.original,
-              x: next.x,
-              y: next.y,
+              x: next.x + centerX * (cos - 1) - (centerY * sin) / aspect,
+              y: next.y + centerY * (cos - 1) + centerX * sin * aspect,
               width: next.width,
               ...(isText && !isBanner
                 ? {
@@ -352,6 +382,39 @@ function ArtworkItem({
     document
       .querySelectorAll(".cs-page-preview.dragging-guides")
       .forEach((preview) => preview.classList.remove("dragging-guides"));
+  }
+  if (isCoverBackground) {
+    const frame = {
+      left: `${position.x}%`,
+      top: `${position.y}%`,
+      width: `${position.width}%`,
+      height: `${position.height ?? 100}%`,
+      transform: `rotate(${position.rotation || 0}deg)`,
+    };
+    return (
+      <>
+        <div className="brochure-cover-background-layer" style={{ ...frame, opacity: position.opacity }} aria-hidden="true">
+          <BannerImage artwork={position} />
+        </div>
+        {onChange && (
+          <div
+            className="brochure-floating-artwork cover-background-handles is-selected"
+            data-export-hide="true"
+            style={frame}
+            onPointerDown={(event) => start(event, "move")}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={cancel}
+            onLostPointerCapture={cancel}
+          >
+            <CornerHandles
+              label={t("Cover background image")}
+              onStart={(event) => start(event, "resize")}
+            />
+          </div>
+        )}
+      </>
+    );
   }
   const color =
     isBanner &&

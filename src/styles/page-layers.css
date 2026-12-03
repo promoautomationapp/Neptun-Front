@@ -1,6 +1,24 @@
 .brochure-page .brochure-floating-artworks {
   display: contents;
 }
+.brochure-page > .brochure-cover-background-layer {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.brochure-page .brochure-floating-artwork.cover-background-handles {
+  z-index: 30;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  outline: 1px dashed #33b6f7;
+  outline-offset: -1px;
+}
+.brochure-page .brochure-floating-artwork.cover-background-handles:active { cursor: grabbing; }
+.brochure-page .cover-background-handles > .resize-corner {
+  opacity: 1;
+  pointer-events: auto;
+}
 .brochure-page .brochure-floating-artwork {
   pointer-events: none;
   min-width: 0;

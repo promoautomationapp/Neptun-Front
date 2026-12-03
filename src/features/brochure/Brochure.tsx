@@ -126,7 +126,8 @@ import {
   backgroundReadabilityStyle,
 } from "./backgroundContrast";
 import { NeptunWordmark } from "./NeptunWordmark";
-import { PageArtwork } from "./PageArtwork";
+import { CoverBackgroundArtwork, PageArtwork } from "./PageArtwork";
+import { coverBackgroundLayer } from "./coverBackgroundLayer";
 import { CoverElement } from "./CoverElement";
 import {
   coverElementPlacement,
@@ -3316,6 +3317,7 @@ function CoverPageContent({
   const drilonin = Boolean(driloninDesign(campaign));
   const monthly = campaign.brochureReferenceDesign === "drilonin-shtator";
   const coverArtworks = campaign.pageArtworks?.cover;
+  const backgroundLayer = coverBackgroundLayer(campaign);
   const coverArtworkCampaign = drilonin && coverArtworks
     ? { ...campaign, pageArtworks: { ...campaign.pageArtworks, cover: coverArtworks.map(driloninCoverArtwork) } }
     : campaign;
@@ -3464,6 +3466,7 @@ function CoverPageContent({
           aria-hidden="true"
         />
       )}
+      <CoverBackgroundArtwork campaign={campaign} />
       {october ? (
         <CoverElement
           campaign={campaign}
@@ -3559,10 +3562,12 @@ function CoverPageContent({
               />
             </svg>
           </CoverElement>
-          <div
-            className={`october-cover-body ${defaultRibbon ? "october-cover-body-default" : ""}`}
-            style={{ background: backgroundFill }}
-          />
+          {(!backgroundLayer?.image || backgroundLayer.hidden || backgroundLayer.opacity === 0) && (
+            <div
+              className={`october-cover-body ${defaultRibbon ? "october-cover-body-default" : ""}`}
+              style={{ background: backgroundFill }}
+            />
+          )}
         </>
       )}
       <PageArtwork

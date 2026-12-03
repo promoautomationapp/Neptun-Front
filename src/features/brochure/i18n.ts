@@ -1,4 +1,8 @@
 const translations: Record<string, string> = {
+  "Cover background image": "Imazhi i sfondit të kopertinës",
+  "Upload cover background image": "Ngarko imazhin e sfondit të kopertinës",
+  "Cover image overlay": "Shtresa mbi imazhin e sfondit",
+  "Drag the image to move it or use the corners to resize it.": "Tërhiqe imazhin për ta lëvizur ose përdor qoshet për t’ia ndryshuar madhësinë.",
   "Text case": "Shkronjat e tekstit",
   "Uppercase": "Shkronja të mëdha",
   "Lowercase": "Shkronja të vogla",

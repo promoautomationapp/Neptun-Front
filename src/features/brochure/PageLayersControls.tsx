@@ -10,6 +10,7 @@ import type { PageArtworkLayer } from "./PageArtwork";
 import React from "react";
 import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { pageBackgroundContrastColor } from "./pageBackground";
+import { COVER_BACKGROUND_LAYER_ID } from "./coverBackgroundLayer";
 import "../../styles/page-layers.css";
 import {
   blackCollectionPageArtworks,
@@ -31,7 +32,7 @@ export function PageLayersControls({
   const layers: PageArtworkLayer[] = blackCollectionPageArtworks(
     campaign,
     pageKey,
-  );
+  ).filter((layer) => layer.id !== COVER_BACKGROUND_LAYER_ID);
   const [selectedId, setSelectedId] = React.useState("");
   const selected =
     layers.find((item: { id: string }) => item.id === selectedId) ||
