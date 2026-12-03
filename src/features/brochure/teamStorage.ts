@@ -7,6 +7,7 @@ import { campaignEditSignature } from "./campaignEditHistory";
 import {
   campaignDraft,
   campaignDraftsReady,
+  disabledCampaignDraftMessage,
   pendingCampaignDrafts,
   campaignSaveOwner,
   forgetCampaignDraft,
@@ -76,11 +77,26 @@ interface PendingSave {
 const pendingSaves = new Map<string, PendingSave>();
 const acknowledgedVersions = new Map<string, number>();
 const uploadedDraftImages = new Map<string, string>();
+const checkedConflicts = new Map<string, string>();
+let draftSyncTimer: ReturnType<typeof setTimeout> | undefined;
+const draftRevision = (draft: CampaignDraft) =>
+  `${draft.latest.version || 0}:${draft.latest.updatedAt || ""}`;
 subscribeCampaignSaveOwner(() => {
   for (const pending of pendingSaves.values()) pending.controller.abort();
   pendingSaves.clear();
   acknowledgedVersions.clear();
   uploadedDraftImages.clear();
+  checkedConflicts.clear();
+  clearTimeout(draftSyncTimer);
+  const owner = campaignSaveOwner();
+  if (owner) {
+    // The owner notification runs before IndexedDB hydration starts.
+    queueMicrotask(() => {
+      void campaignDraftsReady().then(() => {
+        if (owner === campaignSaveOwner()) syncCampaignDrafts();
+      });
+    });
+  }
 });
 export function hasAcknowledgedCampaign(id: string): boolean {
   return acknowledgedVersions.has(id);
@@ -152,9 +168,13 @@ function waitUntilOnline(signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const cleanup = () => {
       window.removeEventListener("online", resume);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("pageshow", resume);
+      document.removeEventListener("visibilitychange", resume);
       signal.removeEventListener("abort", abort);
     };
     const resume = () => {
+      if (isOffline()) return;
       cleanup();
       resolve();
     };
@@ -162,7 +182,10 @@ function waitUntilOnline(signal: AbortSignal) {
       cleanup();
       reject(signal.reason);
     };
-    window.addEventListener("online", resume, { once: true });
+    window.addEventListener("online", resume);
+    window.addEventListener("focus", resume);
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("visibilitychange", resume);
     signal.addEventListener("abort", abort, { once: true });
     if (signal.aborted) abort();
     else if (!isOffline()) resume();
@@ -182,16 +205,21 @@ export async function saveCampaignChanges(id: string) {
 }
 
 function syncCampaignDrafts() {
-  if (isOffline()) return;
+  if (isOffline() || !campaignSaveOwner()) return;
   for (const draft of pendingCampaignDrafts()) {
     const id = draft.latest.id;
-    if (!draft.conflict && !pendingSaves.has(id) &&
-        (!draft.retryAt || draft.retryAt <= Date.now()))
-      void retryCampaignSave(id).catch(() => {});
+    if (pendingSaves.has(id) || draft.message === disabledCampaignDraftMessage ||
+        (draft.retryAt && draft.retryAt > Date.now())) continue;
+    if (draft.conflict) {
+      // Recheck a recovered conflict once after sign-in. The server can now
+      // accept the same draft across review-only version changes.
+      if (checkedConflicts.get(id) === draftRevision(draft)) continue;
+      checkedConflicts.set(id, draftRevision(draft));
+    }
+    void retryCampaignSave(id).catch(() => {});
   }
   scheduleDraftSync();
 }
-let draftSyncTimer: ReturnType<typeof setTimeout> | undefined;
 function scheduleDraftSync() {
   clearTimeout(draftSyncTimer);
   if (isOffline()) return;
@@ -204,6 +232,10 @@ function scheduleDraftSync() {
 if (typeof window !== "undefined") {
   window.addEventListener("online", syncCampaignDrafts);
   window.addEventListener("focus", syncCampaignDrafts);
+  window.addEventListener("pageshow", syncCampaignDrafts);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncCampaignDrafts();
+  });
 }
 
 export function retryCampaignSave(id: string): Promise<Campaign> {
@@ -268,7 +300,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
     await waitForRetry(300, signal);
     if (draft.retryAt && draft.retryAt > Date.now())
       await waitForRetry(draft.retryAt - Date.now(), signal);
-    if (draft.attempted) {
+    if (draft.attempted && !draft.conflict) {
       const reconciled = await reconcileSave(draft.attempted, signal);
       if (reconciled?.version)
         acknowledgedVersions.set(reconciled.id, reconciled.version);
@@ -353,6 +385,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
     }
     if (active()) {
       forgetCampaignDraft(campaign.id, draft.latest.updatedAt);
+      checkedConflicts.delete(campaign.id);
       setCampaignSaveStatus(campaign.id, {
         state: "saved",
         savedAt: saved.updatedAt,
@@ -371,6 +404,8 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
           : undefined;
         draft.conflict =
           error instanceof ApiError && error.code === "VERSION_CONFLICT";
+        if (draft.conflict)
+          checkedConflicts.set(campaign.id, draftRevision(draft));
         rememberCampaignDraft(draft);
         setCampaignSaveStatus(campaign.id, {
           state:

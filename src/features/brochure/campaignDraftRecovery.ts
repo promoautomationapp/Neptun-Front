@@ -113,6 +113,8 @@ function restoreFallbacks(storage: Storage, owner: string) {
 export const campaignSaveOwner = () => ownerKey;
 export const campaignDraftsReady = () => hydration;
 export const pendingCampaignDrafts = () => [...drafts.values()];
+export const disabledCampaignDraftMessage =
+  "This brochure was disabled. Your unsaved draft is kept for recovery.";
 export function subscribeCampaignSaveOwner(listener: () => void) {
   ownerListeners.add(listener);
   return () => {
@@ -243,8 +245,7 @@ export function recoverCampaignDrafts(remote: Campaign[]): Campaign[] {
     if (!draft) return saved;
     if (saved.disabledAt) {
       draft.conflict = true;
-      draft.message =
-        "This brochure was disabled. Your unsaved draft is kept for recovery.";
+      draft.message = disabledCampaignDraftMessage;
       rememberCampaignDraft(draft);
       setCampaignSaveStatus(saved.id, {
         state: "conflict",
