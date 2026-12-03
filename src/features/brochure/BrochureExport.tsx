@@ -236,32 +236,34 @@ export async function readyImages(root: HTMLElement) {
   const unavailable: HTMLImageElement[] = [];
   await Promise.all(
     images.map(async (image) => {
-      if (!image.complete) {
-        await new Promise<void>((resolve) => {
-          const finish = () => {
-            clearTimeout(timer);
-            image.removeEventListener("load", finish);
-            image.removeEventListener("error", finish);
-            resolve();
-          };
-          const timer = setTimeout(finish, 10_000);
-          image.addEventListener("load", finish, { once: true });
-          image.addEventListener("error", finish, { once: true });
-          if (image.complete) finish();
-        });
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline) {
+        // Product photos can swap to a transparent cutout after the first load.
+        // A decode aborted by that swap belongs to the old source.
+        const source = image.src;
+        if (!image.complete) {
+          await new Promise<void>((resolve) => {
+            const finish = () => {
+              clearTimeout(timer);
+              image.removeEventListener("load", finish);
+              image.removeEventListener("error", finish);
+              resolve();
+            };
+            const timer = setTimeout(finish, Math.max(0, deadline - Date.now()));
+            image.addEventListener("load", finish, { once: true });
+            image.addEventListener("error", finish, { once: true });
+            if (image.complete) finish();
+          });
+        }
+        if (image.complete && image.naturalWidth && image.decode)
+          await image.decode().catch(() => {});
+        await nextFrame();
+        if (image.src !== source) continue;
+        if (image.complete && image.naturalWidth) return;
+        break;
       }
-      if (!image.complete || !image.naturalWidth) {
-        unavailable.push(image);
-        blankUnavailableImage(image);
-        return;
-      }
-      // The load event establishes readiness. A browser decode rejection must
-      // not prevent the other products and prices from being downloaded.
-      if (image.decode)
-        await image.decode().catch(() => {
-          unavailable.push(image);
-          blankUnavailableImage(image);
-        });
+      unavailable.push(image);
+      blankUnavailableImage(image);
     }),
   );
   await nextFrame();
