@@ -21,6 +21,9 @@
   font-family: TSTAR, Arial, sans-serif;
   font-kerning: none;
 }
+.brochure-page .brochure-product.has-tv-inch-ribbon > .brochure-product-bottom > .red-reference-price {
+  z-index: 2;
+}
 .red-reference-price-svg .red-price-label,
 .red-reference-price-svg .red-installment-label {
   font-family: SkolaSans, Arial, sans-serif;

@@ -1,6 +1,6 @@
 import {expect, it, vi} from "vitest";
 import type {Campaign, Product} from "../../src/domain/models";
-import {clearProductPhotoPrice, productImageFit} from "../../src/features/brochure/productImageFit";
+import {productImageFit} from "../../src/features/brochure/productImageFit";
 import {otherScreenAnnotationBaseBox} from "../../src/features/brochure/screenAnnotationGeometry";
 import {occupiedProductRows} from "../../src/features/brochure/brochureLayout";
 import {brochureVisibleDetailEntries, editDisplayedDetail} from "../../src/features/brochure/detailRows";
@@ -8,22 +8,6 @@ import {applyPreparedProductPhoto, createProductImagePreparationQueue, productIm
 
 const product: Product = {code: "qa", name: "WASHER", image: "/original.png", brochureImagePlacement: {x: 43, y: 52, scale: .91}};
 const campaign: Campaign = {id: "qa", name: "QA", theme: "blue", products: [product]};
-
-it("clears the regular-price band's overhang while keeping a manual TV photo at its requested size", () => {
-  const placement = { x: 50, y: 60, scale: 1.28 };
-  const slot = { x: 0, y: 0, width: 460, height: 280 };
-  const anchor = { x: 230, y: 168 };
-  const photo = { x: 20, y: 45, width: 420, height: 230 };
-  const bands = [
-    { x: 352, y: 261, width: 108, height: 31 },
-    { x: 300, y: 292, width: 160, height: 48 },
-  ];
-  const cleared = clearProductPhotoPrice(placement, photo, anchor, slot, bands, 4);
-  expect(cleared.x).toBe(placement.x);
-  expect(cleared.scale).toBe(placement.scale);
-  expect(photo.y + photo.height + (cleared.y - placement.y) * slot.height / 100).toBeCloseTo(257);
-  expect(clearProductPhotoPrice(placement, { ...photo, x: -100 }, anchor, slot, bands, 4)).toBe(placement);
-});
 
 it("fits the visible cutout uniformly instead of sizing its transparent margins", () => {
   const fit = productImageFit({naturalWidth: 1000, naturalHeight: 1000, imageBoxWidth: 400, imageBoxHeight: 300, wrapWidth: 400, wrapHeight: 300, bounds: {left: .25, top: .1, right: .75, bottom: .9}});
