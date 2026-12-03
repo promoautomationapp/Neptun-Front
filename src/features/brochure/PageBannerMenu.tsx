@@ -21,6 +21,7 @@ import { BannerImageFields, PageBannerFields } from "./PageBannerFields";
 import { LifestyleImageEditor } from "./LifestyleImageEditor";
 import { Button, Field, Modal } from "./Modals";
 import { confirmDialog } from "../../components/dialogs";
+import { neptunProductUrl } from "../products/productUrls";
 import {
   blackCollectionHeadingInset,
   materializeBlackCollectionPageArtworks,
@@ -467,6 +468,49 @@ function ProductBannerEditor({
           </Field>
         )}
         <PageBannerFields artwork={artwork} onChange={change} />
+        {artwork.image && artwork.type !== "text" && (
+          <>
+            <Field label={t("Banner product link")}>
+              <input
+                key={artwork.bannerProductLink?.url}
+                type="url"
+                defaultValue={artwork.bannerProductLink?.url ?? ""}
+                onInput={(event) => event.currentTarget.setCustomValidity("")}
+                onBlur={(event) => {
+                  const input = event.currentTarget;
+                  const url = neptunProductUrl(input.value);
+                  if (input.value.trim() && !url) {
+                    input.setCustomValidity(t("Enter a valid Neptun product link."));
+                    input.reportValidity();
+                    return;
+                  }
+                  if (url !== (artwork.bannerProductLink?.url ?? null)) {
+                    change({ bannerProductLink: url ? { ...artwork.bannerProductLink, url } : undefined });
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                }}
+              />
+            </Field>
+            {artwork.bannerProductLink && (
+              <Field label={t("Clickable area")}>
+                <select
+                  value={artwork.bannerProductLink.area ?? "whole"}
+                  onChange={(event) => change({
+                    bannerProductLink: {
+                      url: artwork.bannerProductLink!.url,
+                      area: event.target.value === "right" ? "right" : "whole",
+                    },
+                  })}
+                >
+                  <option value="whole">{t("Whole banner")}</option>
+                  <option value="right">{t("Right side of the banner")}</option>
+                </select>
+              </Field>
+            )}
+          </>
+        )}
         {artwork.image && (
           <BannerImageFields artwork={artwork} onChange={change} />
         )}

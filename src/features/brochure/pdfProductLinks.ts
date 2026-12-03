@@ -162,5 +162,8 @@ export function productPdfLinks(
         : undefined;
     if (product) add(member, defaultPdfUrl(product));
   }
+  for (const banner of page.querySelectorAll("a[data-banner-product-link]")) {
+    add(banner, neptunProductPdfUrl(banner.getAttribute("href") || undefined));
+  }
   return links;
 }

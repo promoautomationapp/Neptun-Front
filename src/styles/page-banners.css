@@ -320,6 +320,14 @@
   display: block;
   max-width: none;
 }
+.page-banner-product-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: auto;
+}
+.page-banner-product-link[data-banner-product-link="right"] { left: 58%; }
+.page-banner-product-link:focus-visible { outline: 2px solid white; outline-offset: -3px; }
 .page-banner-image-overlay {
   position: absolute;
   inset: 0;

@@ -7,9 +7,14 @@ import { EditorIcon } from "./EditorIcon";
 import { LayerOpacityControl } from "./LayerOpacityControl";
 import { bannerImageOverlayStyle } from "./pageBanners";
 import { readBrochureImage as readImage } from "./brochureDraftImages";
+import { neptunProductUrl } from "../products/productUrls";
 import "../../styles/page-banners.css";
 
-export function BannerImage({ artwork }: { artwork: Artwork }) {
+export function BannerImage({ artwork, enableProductLink = false }: {
+  artwork: Artwork;
+  enableProductLink?: boolean;
+}) {
+  const link = enableProductLink && neptunProductUrl(artwork.bannerProductLink?.url);
   return (
     <span className="page-banner-image">
       <img
@@ -34,6 +39,16 @@ export function BannerImage({ artwork }: { artwork: Artwork }) {
               <img src={artwork.bannerOverlay.image} alt="" draggable={false} />
             )}
         </span>
+      )}
+      {link && (
+        <a
+          className="page-banner-product-link"
+          data-banner-product-link={artwork.bannerProductLink?.area || "whole"}
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t("View banner product at Neptun")}
+        />
       )}
     </span>
   );

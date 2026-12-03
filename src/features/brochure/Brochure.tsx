@@ -1093,7 +1093,7 @@ export function ProductBannerArtwork({
   const banner = artwork.productBanner;
   const offer = banner?.offer;
   if (!offer || banner.layout === "image-only")
-    return artwork.image ? <BannerImage artwork={artwork} /> : null;
+    return artwork.image ? <BannerImage artwork={artwork} enableProductLink={!onChange} /> : null;
   const product: Product = { ...offer, source: "import" };
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
@@ -1103,7 +1103,7 @@ export function ProductBannerArtwork({
   const model = tefal
     ? name.match(/\s+((?:DUETTO\+\s+)?(?=[A-Z0-9-]{5,}$)(?=[A-Z0-9-]*\d)[A-Z0-9-]+)$/i)
     : null;
-  const image = artwork.image && <BannerImage artwork={artwork} />;
+  const image = artwork.image && <BannerImage artwork={artwork} enableProductLink={!onChange} />;
   return (
     <div
       className="brochure-product-banner"

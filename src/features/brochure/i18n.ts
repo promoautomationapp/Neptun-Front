@@ -1,4 +1,10 @@
 const translations: Record<string, string> = {
+  "Banner product link": "Lidhja e produktit në baner",
+  "View banner product at Neptun": "Shiko produktin e banerit në Neptun",
+  "Clickable area": "Zona e klikueshme",
+  "Whole banner": "I gjithë baneri",
+  "Right side of the banner": "Ana e djathtë e banerit",
+  "Enter a valid Neptun product link.": "Shënoni një lidhje të vlefshme të produktit në Neptun.",
   "Cover background image": "Imazhi i sfondit të kopertinës",
   "Upload cover background image": "Ngarko imazhin e sfondit të kopertinës",
   "Cover image overlay": "Shtresa mbi imazhin e sfondit",

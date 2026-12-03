@@ -689,7 +689,7 @@ function ArtworkItem({
       ) : artwork.productBanner && renderProductBanner ? (
         renderProductBanner(position, onChange ? change : undefined)
       ) : isBanner ? (
-        <BannerImage artwork={position} />
+        <BannerImage artwork={position} enableProductLink={!onChange} />
       ) : (
         <PageImage artwork={position} />
       )}
