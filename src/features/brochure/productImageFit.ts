@@ -1,4 +1,10 @@
 import { otherScreenAnnotationBaseBox } from "./screenAnnotationGeometry";
+import {
+  fitPhotoAroundArtwork,
+  rectsOverlap,
+  unionArtworkRects,
+  type ArtworkRect,
+} from "./applePhotoGeometry";
 
 export interface ImageFitPlacement {
   x: number;
@@ -6,6 +12,41 @@ export interface ImageFitPlacement {
   scale: number;
 }
 const positive = (value: number) => Number.isFinite(value) && value > 0;
+
+export function clearProductPhotoPrice(
+  placement: ImageFitPlacement,
+  photo: ArtworkRect,
+  anchor: { x: number; y: number },
+  slot: ArtworkRect,
+  priceBands: ArtworkRect[],
+  gap: number,
+): ImageFitPlacement {
+  const collides = priceBands.some((band) =>
+    rectsOverlap(photo, {
+      x: band.x - gap,
+      y: band.y - gap,
+      width: band.width + gap * 2,
+      height: band.height + gap * 2,
+    }),
+  );
+  if (!collides) return placement;
+  // The saved position may extend beyond the slot. Only pull it back when
+  // that is necessary to clear the price, and keep the aspect ratio.
+  const room = unionArtworkRects([slot, photo]);
+  const fit = room && fitPhotoAroundArtwork(photo, room, priceBands, gap);
+  if (!fit) return placement;
+  return {
+    x:
+      placement.x +
+      ((fit.rect.x - anchor.x - (photo.x - anchor.x) * fit.scale) * 100) /
+        slot.width,
+    y:
+      placement.y +
+      ((fit.rect.y - anchor.y - (photo.y - anchor.y) * fit.scale) * 100) /
+        slot.height,
+    scale: placement.scale * fit.scale,
+  };
+}
 
 // Fit the visible product to its existing contain rectangle. Transparent canvas
 // margins belong to the image, not the design: positions and saved scales stay
@@ -110,26 +151,28 @@ export function productImageFit({
     ? Math.max(0, annotation.left + annotation.width - nativeWidth)
     : 0;
   const extraTop = annotation ? Math.max(0, -annotation.top) : 0;
-  const maxScale = preservePlacement || fitAvailableFrame
-    ? Math.min(
-        (wrapWidth * (1 - inset * 2)) / (nativeWidth + extraRight),
-        (wrapHeight * (1 - inset * 2)) / (nativeHeight + extraTop),
-      )
-    : Math.min(
-        ((centerX - inset) * wrapWidth) / (nativeWidth / 2),
-        ((1 - inset - centerX) * wrapWidth) / (nativeWidth / 2 + extraRight),
-        ((centerY - inset) * wrapHeight) / (nativeHeight / 2 + extraTop),
-        ((1 - inset - centerY) * wrapHeight) / (nativeHeight / 2),
-      );
-  const scale = Math.min(
-    base.scale * factor,
-    maxScale > 0
-      ? maxScale
+  const maxScale =
+    preservePlacement || fitAvailableFrame
+      ? Math.min(
+          (wrapWidth * (1 - inset * 2)) / (nativeWidth + extraRight),
+          (wrapHeight * (1 - inset * 2)) / (nativeHeight + extraTop),
+        )
       : Math.min(
-          wrapWidth / (nativeWidth + extraRight),
-          wrapHeight / (nativeHeight + extraTop),
-        ),
-  ) * sizeRatio;
+          ((centerX - inset) * wrapWidth) / (nativeWidth / 2),
+          ((1 - inset - centerX) * wrapWidth) / (nativeWidth / 2 + extraRight),
+          ((centerY - inset) * wrapHeight) / (nativeHeight / 2 + extraTop),
+          ((1 - inset - centerY) * wrapHeight) / (nativeHeight / 2),
+        );
+  const scale =
+    Math.min(
+      base.scale * factor,
+      maxScale > 0
+        ? maxScale
+        : Math.min(
+            wrapWidth / (nativeWidth + extraRight),
+            wrapHeight / (nativeHeight + extraTop),
+          ),
+    ) * sizeRatio;
   const offsetX = ((left + right) / 2 - 0.5) * naturalWidth * contain * scale;
   const offsetY = ((top + bottom) / 2 - 0.5) * naturalHeight * contain * scale;
   const halfWidth = (visibleWidth * contain * scale) / 2;

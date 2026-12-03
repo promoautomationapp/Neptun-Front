@@ -1830,6 +1830,7 @@ function StandardProductCard({
   const fittedImagePlacement = useProductImageFit({
     imageRef,
     wrapRef,
+    priceRowRef: !hasApplePhotos(product) || allowPhotoOverflow ? priceRowRef : undefined,
     source: displayedPhoto,
     ready: imageReady,
     placement: placement

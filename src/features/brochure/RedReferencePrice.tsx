@@ -215,7 +215,7 @@ export function RedReferencePrice({
           />
         </g>
       )}
-      <path d={parts.saleBand.path} fill="var(--brochure-price-red, #ef4023)" />
+      <path data-offer-sale-band="true" d={parts.saleBand.path} fill="var(--brochure-price-red, #ef4023)" />
       <text
         className="red-price-label"
         x={parts.priceLabel.x + parts.priceLabel.width / 2}
