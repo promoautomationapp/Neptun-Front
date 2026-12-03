@@ -387,6 +387,52 @@ export function preserveExportTypography(page: HTMLElement) {
   };
 }
 
+async function embedLoadedPageImages(page: HTMLElement, signal: AbortSignal) {
+  const origin = page.ownerDocument.location.origin;
+  const original = new Map<HTMLImageElement, string>();
+  const cache = new Map<string, Promise<string | undefined>>();
+  await Promise.all([...page.querySelectorAll("img")].map(async (image) => {
+    const source = image.src;
+    if (!image.complete || !image.naturalWidth || !source.startsWith(`${origin}/api/`) || image.srcset) return;
+    let data = cache.get(source);
+    if (!data) {
+      data = (async () => {
+        try {
+          const response = await fetch(source, { cache: "force-cache", signal });
+          if (!response.ok || !response.headers.get("Content-Type")?.startsWith("image/")) return;
+          const blob = await response.blob();
+          return await new Promise<string | undefined>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => resolve(undefined);
+            reader.readAsDataURL(blob);
+          });
+        } catch { return undefined; }
+      })();
+      cache.set(source, data);
+    }
+    let embedded = await data;
+    if (image.src !== source) return;
+    if (!embedded && image.complete && image.naturalWidth) {
+      const canvas = page.ownerDocument.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      try {
+        const context = canvas.getContext("2d");
+        if (context) {
+          context.drawImage(image, 0, 0);
+          embedded = canvas.toDataURL("image/png");
+        }
+      } catch { /* The rasterizer can retry the original source. */ }
+      finally { canvas.width = canvas.height = 0; }
+    }
+    if (!embedded) return;
+    original.set(image, image.getAttribute("src") || source);
+    image.src = embedded;
+  }));
+  return () => original.forEach((source, image) => image.setAttribute("src", source));
+}
+
 export async function captureBrochurePage(
   page: HTMLElement,
   geometry: ReturnType<typeof brochureExportGeometry>,
@@ -413,11 +459,11 @@ export async function captureBrochurePage(
     );
   const restoreTypography = preserveExportTypography(page);
   const resources = new AbortController();
-  const timeout = setTimeout(() => {
-    resources.abort();
-    onUnavailableImage?.();
-  }, 15_000);
+  const timeout = setTimeout(() => resources.abort(), 30_000);
+  let restoreImages: (() => void) | undefined;
   try {
+    // Preserve assets that were already visible before the rasterizer clones the page.
+    restoreImages = await embedLoadedPageImages(page, resources.signal);
     const canvas = await toCanvas(page, {
       width: rect.width,
       height: rect.height,
@@ -453,6 +499,7 @@ export async function captureBrochurePage(
   } finally {
     clearTimeout(timeout);
     resources.abort();
+    restoreImages?.();
     restoreTypography();
   }
 }
