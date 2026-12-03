@@ -350,7 +350,7 @@ export function ReferencePriceCard({
             <text
               x={parts.installment.bounds[0]}
               y={parts.installment.baseline}
-              fontSize={9}
+              fontSize={count.length > 2 ? fittedArtworkFont(`${count}x`, 9, 23, "bold") : 9}
               fontFamily="TSTAR"
               letterSpacing="0.04em"
             >

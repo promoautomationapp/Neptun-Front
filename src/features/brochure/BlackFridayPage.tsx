@@ -3,6 +3,7 @@ import React from "react";
 import type { Box, Campaign, Product } from "../../domain/models";
 import type { BrochurePage } from "./campaignPages";
 import { CoverElement } from "./CoverElement";
+import { coverProductPlacements } from "./coverElements";
 import { CoverBackgroundArtwork, PageArtwork, type PageArtworkProps } from "./PageArtwork";
 import { defaultProductArtworks, usesProductArtworkLayer } from "./productArtwork";
 import { isBundleOffer } from "./productBundles";
@@ -156,7 +157,24 @@ export function BlackFridayPage({
   const id = `bf-brand-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const color = pageBackgroundContrastColor(campaign, kind, page);
   const readability = pageBackgroundReadability(campaign, kind, page);
-  const frames = blackFridayFrames(number, products, campaign, page?.layout);
+  const sourceFrames = blackFridayFrames(number, products, campaign, page?.layout);
+  const chosenCoverFrames = kind === "cover" &&
+    campaign.brochureWorkflowVersion === 1 &&
+    campaign.coverProductLayoutManual === true
+      ? coverProductPlacements(campaign, products.length)
+      : [];
+  const chosenTop = Math.min(...chosenCoverFrames.map(({ y }) => y));
+  const coverTop = Math.max(48.5, chosenTop);
+  const coverScale = coverTop > chosenTop ? (95 - coverTop) / (95 - chosenTop) : 1;
+  const frames = sourceFrames.map((source, index) => {
+    const chosen = chosenCoverFrames[index];
+    return chosen ? {
+      ...source,
+      ...chosen,
+      y: coverTop + (chosen.y - chosenTop) * coverScale,
+      height: chosen.height * coverScale,
+    } : source;
+  });
   const appleOnly = allAppleProducts(products);
   const top = Math.min(100, ...frames.map((frame) => frame.y));
   const bottom = Math.max(95, ...frames.map((frame) => frame.y + frame.height));

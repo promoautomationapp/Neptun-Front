@@ -972,6 +972,7 @@ html[data-theme="dark"] body .cs-inline-price-editor input[type="number"] {
 }
 .cover-product-frame:has(> .cover-element-tools:hover) > .resize-corner,
 .cover-product-frame:has(> .cover-element-tools:focus-within) > .resize-corner,
+.cover-product-fit.is-selected > .resize-corner,
 .show-guides .cover-product-frame > .resize-corner {
   opacity: 1;
   pointer-events: auto;

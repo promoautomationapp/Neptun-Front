@@ -34,7 +34,7 @@ export function brochureEditingAccess(
     canEdit:
       !managed ||
       ((!isPm || campaign.pmCanEditBrochure === true) && (!lock || ownsLock)),
-    canLock: managed && !lock && !isPm && user.role === "staff",
+    canLock: managed && !lock && !isPm && (isAdmin || user.role === "staff"),
     canUnlock: Boolean(lock && (ownsLock || isAdmin)),
     canChangePmAccess: managed && isAdmin,
   };

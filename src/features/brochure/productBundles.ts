@@ -5,6 +5,7 @@ import { blackFridaySourceImage, blackFridaySourceOfferCode } from "./blackFrida
 import {
   defaultLargeBundleImages,
   isLargeBundleOffer,
+  largeBundleLayout,
 } from "./largeBundleLayout";
 
 export function importCode(value: unknown) {
@@ -205,23 +206,28 @@ export function defaultBundleImages(product: Partial<Product>) {
       height: 100,
       zIndex: 3,
     }];
-  if (isLargeBundleOffer(product)) return defaultLargeBundleImages(product);
+  if (isLargeBundleOffer(product) && !product.brochureSharedBundleDetails)
+    return defaultLargeBundleImages(product);
   const members = product.bundleProducts ?? [];
+  const layout = largeBundleLayout(members.length);
+  const columns = layout?.columns ?? members.length;
+  const rows = layout?.rows ?? 1;
   return members.map((member, index) => {
-    const count = members.length;
     const front = index === 0;
-    const rowWidth = Math.min(61, 112 / count);
-    const layout =
-      count === 2
-        ? front
-          ? { x: 7, y: 30, width: 61, height: 70 }
-          : { x: 36, y: 1, width: 61, height: 69 }
-        : {
-            x: 4 + (index * (92 - rowWidth)) / (count - 1),
-            y: front ? 24 : 4,
-            width: rowWidth,
-            height: front ? 76 : 69,
-          };
+    const row = Math.floor(index / columns);
+    const rowCount = Math.min(columns, members.length - row * columns);
+    const width = 94 / columns;
+    const height = 94 / rows;
+    const position = layout
+      ? {
+          x: 4 + ((columns - rowCount) / 2 + index % columns) * width,
+          y: 4 + row * height,
+          width: width - 2,
+          height: height - 2,
+        }
+      : front
+        ? { x: 7, y: 30, width: 61, height: 70 }
+        : { x: 36, y: 1, width: 61, height: 69 };
     return {
       id: `bundle-image-${member.code}`,
       type: "bundle-product",
@@ -233,7 +239,7 @@ export function defaultBundleImages(product: Partial<Product>) {
       usesPrimaryImage: front,
       relativeTo: "photo-area",
       zIndex: front ? 3 : 2,
-      ...layout,
+      ...position,
     };
   });
 }

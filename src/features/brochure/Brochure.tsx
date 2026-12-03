@@ -18,7 +18,8 @@ import {
   ApplePageBranding,
   allAppleProducts,
 } from "./ApplePageBranding";
-import { fitCoverBelowBanners, pageBannerProductStyle } from "./pageBanners";
+import { bannerOfferPlacement, bannerOffers, fitCoverBelowBanners, pageBannerProductStyle } from "./pageBanners";
+import { neptunProductUrl } from "../products/productUrls";
 import { BannerImage } from "./PageBannerFields";
 import {
   campaignForPageAppearance,
@@ -34,7 +35,11 @@ import { PageDecorations, type PageDecorationChange } from "./PageDecorations";
 import { isOctoberBrochure, OCTOBER_ASSETS } from "./octoberDesign";
 import { ActionMenu } from "./ActionMenu";
 import { ImageCornerHandles } from "./ImageCornerHandles";
-import { productInstallmentAmount } from "./productInstallment";
+import {
+  normalizeLegacyInstallmentCount,
+  productInstallmentAmount,
+  productInstallmentCount,
+} from "./productInstallment";
 import {
   CornerHandles,
   resizeFromCorner,
@@ -297,10 +302,7 @@ export const validOffer = (item: Partial<Product>) =>
     : validSale(item) || confirmedHigherPrice(item) || hasExcelOfferPrice(item);
 export const DEFAULT_PAYMENT_TEXT = "Paguan deri në 12 këste me 0% interes.";
 export const installmentCount = (campaign: Pick<Campaign, "installments">) =>
-  Math.min(
-    60,
-    Math.max(1, Number.parseInt(String(campaign.installments), 10) || 12),
-  );
+  normalizeLegacyInstallmentCount(campaign.installments);
 export const paymentTextFor = (
   campaign: Pick<Campaign, "paymentText" | "installments" | "brochureFooter">,
 ) =>
@@ -883,7 +885,7 @@ function Price({
   product,
   light,
   priceLogo,
-  installments,
+  installments: campaignInstallments,
   style,
   savingMode,
   placement,
@@ -896,6 +898,9 @@ function Price({
 }: PriceProps) {
   const rotate = useBrochureRotation("product", product.code);
   const explicitEditing = campaign.brochureWorkflowVersion === 1;
+  const installments = explicitEditing
+    ? productInstallmentCount(product, campaign)
+    : campaignInstallments;
   const editPriceFromArtwork = explicitEditing ? undefined : onEditPrice;
   if (!validOffer(product))
     return (
@@ -1120,14 +1125,62 @@ export function ProductBannerArtwork({
   campaign: Campaign;
   onChange?: (changes: Partial<Artwork>) => void;
 }) {
+  const entries = campaign.brochureWorkflowVersion === 1 ? bannerOffers(artwork) : [];
+  const banner = artwork.productBanner;
+  if (entries.length < 2 || !banner || banner.layout === "image-only") {
+    return <ProductBannerOfferArtwork artwork={artwork} campaign={campaign} onChange={onChange} />;
+  }
+  return (
+    <div className="brochure-banner-multiple" data-banner-background={artwork.image ? banner.layout : undefined}>
+      {artwork.image && (
+        <div className="brochure-banner-multiple-background">
+          <ProductBannerOfferArtwork artwork={{ ...artwork, productBanner: { layout: "image-only" } }} campaign={campaign} onChange={onChange} />
+        </div>
+      )}
+      <div className="brochure-banner-offer-slots" style={{ gridTemplateColumns: `repeat(${entries.length}, minmax(0, 1fr))` }}>
+        {entries.map(({ offer, placement }, index) => (
+          <div className="brochure-banner-offer-slot" key={offer.code}>
+            <ProductBannerOfferArtwork
+              artwork={{
+                ...artwork,
+                ...bannerOfferPlacement({}),
+                ...placement,
+                bannerSavingsOffset: index === 0 ? artwork.bannerSavingsOffset : undefined,
+                image: undefined,
+                productBanner: { ...banner, offer, additionalOffers: undefined },
+              }}
+              campaign={campaign}
+              onChange={onChange ? (changes) => {
+                if (index === 0) onChange({ ...changes, ...(changes.productBanner && {
+                  productBanner: { ...banner, offer: changes.productBanner.offer },
+                }) });
+                else onChange({ productBanner: { ...banner, additionalOffers: banner.additionalOffers?.map((item) =>
+                  item.offer.code === offer.code ? {
+                    ...item,
+                    placement: bannerOfferPlacement({ ...item.placement, ...changes }),
+                    offer: changes.productBanner?.offer ?? item.offer,
+                  } : item,
+                ) } });
+              } : undefined}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
+  artwork: Artwork;
+  campaign: Campaign;
+  onChange?: (changes: Partial<Artwork>) => void;
+}) {
   const offerRef = React.useRef<HTMLDivElement>(null);
   const photoRef = React.useRef<HTMLDivElement>(null);
   const placement = useBannerPlacement(artwork, onChange);
   const banner = artwork.productBanner;
   const offer = banner?.offer;
   const layerEditing = campaign.brochureWorkflowVersion === 1;
-  const [cutout, setCutout] = React.useState<{ source: string; image: string }>();
-  const productPhoto = cutout?.source === offer?.image ? cutout?.image : offer?.image;
   const region = (field: Parameters<typeof placement.current>[0], label: string) => ({
     style: { transform: bannerPlacementTransform(placement.current(field)) },
     title: onChange ? label : undefined,
@@ -1156,12 +1209,16 @@ export function ProductBannerArtwork({
   const colors = productColors(product);
   const name = brochureProductName(product, undefined, campaign);
   const tefal = /^TEFAL$/i.test(product.brand?.trim() || "");
-  const model = tefal
+  const model = tefal && !product.excelSource?.preserveWorksheet
     ? name.match(/\s+((?:DUETTO\+\s+)?(?=[A-Z0-9-]{5,}$)(?=[A-Z0-9-]*\d)[A-Z0-9-]+)$/i)
     : null;
-  const details = layerEditing ? Object.entries(product.specs || {}).filter(([label, value]) => value && !isWarrantyDetail(label, value)).slice(0, 4) : [];
+  const details = layerEditing
+    ? (savedDetailEntries(product) ?? Object.entries(product.specs || {}))
+      .filter(([label, value]) => value && !isWarrantyDetail(label, value)).slice(0, 4)
+    : [];
   const warranty = layerEditing ? productWarranty(product) : null;
   const hasDetails = details.length > 0 || Boolean(warranty);
+  const singleLink = layerEditing && !onChange && !offer.bundlePhotos ? neptunProductUrl(product.url) : null;
   const price = <Price
     campaign={campaign}
     product={product}
@@ -1189,21 +1246,29 @@ export function ProductBannerArtwork({
         ref={offerRef}
         style={{ transform: bannerPlacementTransform(placement.offer) }}
       >
-        {product.image && (
+        {(offer.bundlePhotos ? offer.bundlePhotos.some(({ image }) => image) : offer.image) && (
           <div className="brochure-banner-photo-frame">
-            <div className="brochure-banner-photo-positioned" ref={photoRef} style={{ transform: bannerPlacementTransform(placement.photo) }}>
-              <img
-                className="brochure-banner-product-photo"
-                src={layerEditing ? productPhoto : product.image}
-                onLoad={layerEditing && productPhoto === offer.image && offer.image ? (event) => {
-                  const image = productPhotoWithoutPlainBackdrop(event.currentTarget);
-                  if (image) setCutout({ source: offer.image!, image });
-                } : undefined}
-                alt={product.name}
-                title={onChange ? t("Drag banner product photo") : undefined}
-                onPointerDown={onChange ? (event) => placement.start(event, "bannerPhotoPlacement", photoRef.current) : undefined}
-                draggable={false}
-              />
+            <div className="brochure-banner-photo-positioned" data-bundle-photos={offer.bundlePhotos ? true : undefined} ref={photoRef} style={{ transform: bannerPlacementTransform(placement.photo) }}>
+              {offer.bundlePhotos ? offer.bundlePhotos.map((photo) => photo.image && (
+                <BannerBundlePhoto
+                  key={photo.code}
+                  name={photo.name}
+                  source={photo.image}
+                  url={photo.url}
+                  artwork={{
+                    ...artwork,
+                    bannerPhotoPlacement: photo.placement,
+                    bannerOfferPlacement: { x: 0, y: 0, scale: (placement.offer?.scale ?? 1) * (placement.photo?.scale ?? 1) },
+                  }}
+                  onChange={onChange ? (changes) => onChange({ productBanner: { ...banner, offer: { ...offer,
+                    bundlePhotos: offer.bundlePhotos?.map((item) => item.code === photo.code ? { ...item, placement: changes.bannerPhotoPlacement } : item),
+                  } } }) : undefined}
+                />
+              )) : offer.image && (
+                <BannerOfferPhoto source={offer.image} name={offer.name} cutout={layerEditing}
+                  onPointerDown={onChange ? (event) => placement.start(event, "bannerPhotoPlacement", photoRef.current) : undefined}
+                />
+              )}
               {onChange && (
                 <CornerHandles label={t("Banner product photo")} className="banner-photo-resize" onStart={(event, corner) => placement.start(event, "bannerPhotoPlacement", photoRef.current, corner)} />
               )}
@@ -1269,6 +1334,7 @@ export function ProductBannerArtwork({
         {tefal && (
           <ProductNameDivider rowRef={offerRef} copySelector=".brochure-banner-product-copy" firstLine keepCopyInFrame />
         )}
+        {singleLink && <a className="brochure-banner-offer-link" href={singleLink} data-banner-product-link="product" aria-label={product.name} target="_blank" rel="noreferrer" />}
         {onChange && (
           <>
             <button
@@ -1286,6 +1352,46 @@ export function ProductBannerArtwork({
       </div>
     </div>
   );
+}
+
+function BannerBundlePhoto({ source, name, url, artwork, onChange }: {
+  source: string;
+  name: string;
+  url?: string;
+  artwork: Artwork;
+  onChange?: (changes: Partial<Artwork>) => void;
+}) {
+  const placement = useBannerPlacement(artwork, onChange);
+  const frame = React.useRef<HTMLDivElement>(null);
+  const link = !onChange && neptunProductUrl(url);
+  const image = <BannerOfferPhoto source={source} name={name} cutout
+    onPointerDown={onChange ? (event) => placement.start(event, "bannerPhotoPlacement", frame.current) : undefined} />;
+  return <div className="brochure-banner-bundle-member" ref={frame}
+    style={{ transform: bannerPlacementTransform(placement.photo) }}
+    onPointerMove={placement.move}
+    onPointerUp={(event) => placement.finish(event, true)}
+    onPointerCancel={(event) => placement.finish(event, false)}
+    onLostPointerCapture={(event) => placement.finish(event, false)}>
+    {link ? <a href={link} data-banner-product-link="product" aria-label={name} target="_blank" rel="noreferrer">{image}</a> : image}
+    {onChange && <CornerHandles label={name} className="banner-part-resize" onStart={(event, corner) => placement.start(event, "bannerPhotoPlacement", frame.current, corner)} />}
+  </div>;
+}
+
+function BannerOfferPhoto({ source, name, cutout, onPointerDown }: {
+  source: string;
+  name: string;
+  cutout: boolean;
+  onPointerDown?: React.PointerEventHandler<HTMLImageElement>;
+}) {
+  const [prepared, setPrepared] = React.useState<{ source: string; image: string }>();
+  const src = cutout && prepared?.source === source ? prepared.image : source;
+  return <img className="brochure-banner-product-photo" src={src} alt={name} draggable={false}
+    title={onPointerDown ? t("Drag banner product photo") : undefined} onPointerDown={onPointerDown}
+    onLoad={cutout && src === source ? (event) => {
+      const image = productPhotoWithoutPlainBackdrop(event.currentTarget);
+      if (image && image !== source) setPrepared({ source, image });
+    } : undefined}
+  />;
 }
 
 export interface ProductEditingProps {
@@ -1426,7 +1532,7 @@ export function ProductCard(props: ProductCardProps) {
       : undefined,
     onEditImage: props.onEditImage,
   });
-  return isLargeBundleOffer(props.product) ? (
+  return isLargeBundleOffer(props.product) && !props.product.brochureSharedBundleDetails ? (
     <LargeBundleProductCard {...props} quickEdit={quickEdit} />
   ) : (
     <StandardProductCard {...props} quickEdit={quickEdit} />
@@ -2436,6 +2542,7 @@ function StandardProductCard({
         }
       >
         {!photoReplaced &&
+          !(campaign.brochureWorkflowVersion === 1 && product.showImage === false) &&
           !isBundleOffer(product) &&
           (product.image ? (
             <div
@@ -2635,7 +2742,8 @@ function StandardProductCard({
           </button>
         )}
       </div>
-      {onPlaceImage && product.image && !photoReplaced && !isBundleOffer(product) && (
+      {onPlaceImage && product.image && !photoReplaced && !isBundleOffer(product) &&
+        !(campaign.brochureWorkflowVersion === 1 && product.showImage === false) && (
         <ImageCornerHandles
           imageRef={imageRef}
           areaRef={wrapRef}
@@ -3399,6 +3507,20 @@ function CoverPageContent({
   const products = coverProducts(campaign);
   const productPlacements = coverProductPlacements(campaign, products.length);
   const firstProductTop = Math.min(...productPlacements.map(({ y }) => y));
+  const fitCoverCards = campaign.brochureWorkflowVersion === 1;
+  const coverFrames = products.map((product, index) => {
+    const manual = campaign.coverElementPlacements?.[`product-${product.code}`];
+    const placement = fitCoverBelowBanners(
+      productPlacements[index]!,
+      campaign,
+      "cover",
+      firstProductTop,
+    );
+    const density = fitCoverCards
+      ? coverProductDensity(campaign, index, products.length, { ...placement, ...manual })
+      : manual ? 1 : coverProductDensity(campaign, index, products.length);
+    return { manual, placement, density };
+  });
   const drilonin = Boolean(driloninDesign(campaign));
   const monthly = campaign.brochureReferenceDesign === "drilonin-shtator";
   const coverArtworks = campaign.pageArtworks?.cover;
@@ -3950,24 +4072,11 @@ function CoverPageContent({
               key={product.code}
               campaign={campaign}
               kind={`product-${product.code}`}
-              className={`cover-product-frame ${isFeaturedCoverProduct(campaign, product.code, productIndex, products.length) ? "cover-featured-product" : ""} ${!october && campaign.showCoverBand !== true && !campaign.coverElementPlacements?.[`product-${product.code}`] && (!product.brochureImagePlacement || product.brochureImagePlacement.fittedFrame) && productPlacements[productIndex]!.width >= 88 ? "cover-product-wide-default" : ""}`}
-              defaultPlacement={fitCoverBelowBanners(
-                productPlacements[productIndex]!,
-                campaign,
-                "cover",
-                firstProductTop,
-              )}
+              className={`cover-product-frame ${fitCoverCards ? "cover-product-fit" : ""} ${isFeaturedCoverProduct(campaign, product.code, productIndex, products.length) ? "cover-featured-product" : ""} ${!october && campaign.showCoverBand !== true && !coverFrames[productIndex]!.manual && (!product.brochureImagePlacement || product.brochureImagePlacement.fittedFrame) && productPlacements[productIndex]!.width >= 88 ? "cover-product-wide-default" : ""}`}
+              defaultPlacement={coverFrames[productIndex]!.placement}
               style={
                 {
-                  "--cover-card-scale": campaign.coverElementPlacements?.[
-                    `product-${product.code}`
-                  ]
-                    ? 1
-                    : coverProductDensity(
-                        campaign,
-                        productIndex,
-                        products.length,
-                      ),
+                  "--cover-card-scale": coverFrames[productIndex]!.density,
                 } as React.CSSProperties
               }
               onChange={onCoverElementChange}

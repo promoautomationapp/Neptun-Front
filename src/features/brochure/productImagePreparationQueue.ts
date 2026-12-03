@@ -236,6 +236,7 @@ export function productImagePreparationTargets(
     ).flatMap((product) => {
       if (
         !imagePreparationSource(product) ||
+        (campaign.brochureWorkflowVersion === 1 && product.showImage === false) ||
         (usesSharedProductDefaults(campaign) && !options.force && isDishwasher(product)) ||
         !needsImagePreparation(product, backgroundContext, options)
       )
@@ -298,6 +299,7 @@ export function currentProductPhotoTarget(
   if (
     !offer ||
     !product ||
+    (campaign.brochureWorkflowVersion === 1 && product.showImage === false) ||
     product.image !== target.expectedImage ||
     (!target.force && (product.skipAiCutout ||
       (usesSharedProductDefaults(campaign) && isDishwasher(product))))

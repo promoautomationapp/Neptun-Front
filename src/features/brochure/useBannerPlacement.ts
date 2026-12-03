@@ -52,7 +52,7 @@ export function useBannerPlacement(
     corner?: ResizeCorner,
   ) {
     if (!onChange || event.button !== 0 || !element || drag.current) return;
-    const page = element.closest<HTMLElement>(".brochure-page");
+    const page = element.closest<HTMLElement>(".brochure-banner-offer-slot, .brochure-page");
     const pageWidth = page?.offsetWidth;
     const visualWidth = page?.getBoundingClientRect().width;
     if (!pageWidth || !visualWidth) return;

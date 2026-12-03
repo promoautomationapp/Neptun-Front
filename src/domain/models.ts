@@ -440,6 +440,7 @@ export interface Product {
     sale: number;
   };
   brochureInstallment?: { amount: number; count: number; sale: number };
+  brochureInstallmentCount?: number;
   brochureCode?: string;
   /** Imported offers remain editable even when their code is absent from the catalog. */
   catalogMissing?: boolean;
@@ -456,6 +457,8 @@ export interface Product {
   imageSearch?: ProductImageSearch;
   bundleCodes?: string[];
   bundleProducts?: Product[];
+  /** A worksheet position groups the members beneath the standard offer details. */
+  brochureSharedBundleDetails?: true;
   brochureDetails?: Array<string | { key: string; text: string; manual?: boolean }>;
   brochureDetailOrderManual?: boolean;
   /** Campaign-only wording overrides; original Excel/catalog facts stay intact. */
@@ -604,6 +607,7 @@ export type BannerProduct = Pick<
   | "sale"
   | "confirmedAboveRegular"
   | "brochureInstallment"
+  | "brochureInstallmentCount"
   | "brochureVariants"
   | "catalogMissing"
   | "category"
@@ -611,8 +615,26 @@ export type BannerProduct = Pick<
   | "hideBrandLogo"
   | "warranty"
   | "specs"
->;
+  | "brochureDetails"
+  | "url"
+> & {
+  bundlePhotos?: {
+    code: string;
+    name: string;
+    image?: string;
+    url?: string;
+    placement?: BannerContentPlacement;
+  }[];
+};
 export type BannerContentPlacement = Required<Pick<Placement, "x" | "y" | "scale">>;
+export type BannerOfferPlacement = Partial<Pick<Artwork,
+  | "bannerOfferPlacement"
+  | "bannerPhotoPlacement"
+  | "bannerCopyPlacement"
+  | "bannerPricePlacement"
+  | "bannerDetailsPlacement"
+  | "bannerSavingsPlacement"
+>>;
 
 export interface Artwork {
   /** A page banner reserves the product grid beneath its visible frame. */
@@ -629,6 +651,7 @@ export interface Artwork {
   productBanner?: {
     layout: "image-left" | "image-right" | "image-only";
     offer?: BannerProduct;
+    additionalOffers?: { offer: BannerProduct; placement?: BannerOfferPlacement }[];
     manualOffer?: boolean;
   };
   /** A decorative overlay clipped to an image banner; opacity leaves its photo intact. */

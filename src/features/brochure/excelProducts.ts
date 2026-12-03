@@ -13,6 +13,7 @@ import {
   blackFridaySourceOfferCode,
 } from "./blackFridaySourceImages";
 import { discardPreparedProductPhoto } from "./imageReview";
+import { parseProductInstallmentCount } from "./productInstallment";
 import {
   createCatalogProductUrlResolver,
   type ProductUrlResolver,
@@ -50,6 +51,7 @@ export interface ExcelProductColumns {
   preserveWorksheet?: boolean;
   discountCol?: number;
   savingsEuroCol?: number;
+  installmentCountCol?: number;
 }
 
 function matchedCatalogBrand(product: Product | null) {
@@ -98,6 +100,7 @@ export function inferExcelProductColumns(headers: readonly unknown[]) {
     imageCol: find(/^(?:image|image url|photo|photo url|foto|fotografia)$/),
     discountCol: find(/^(?:discount(?: \(?(?:percent|percentage|%)\)?)?|zbritj[ae] \(?(?:percent|percentage|perqindje|perqind|%)\)?)$/),
     savingsEuroCol: find(/^(?:zbritj[ae] \(?(?:euro|eur|€)\)?|kurs(?:e|im|imi|ime|eni)?(?: \(?(?:euro|eur|€)\)?)?|savings \(?(?:euro|eur|€)\)?)$/),
+    installmentCountCol: find(/^(?:(?:(?:no|nr)\.?|number)\s+(?:of\s+)?installments?|installments?(?: count| months)?|numri i kesteve|nr\.? i kesteve|keste)$/),
     headers,
   };
 }
@@ -106,6 +109,12 @@ function cell(row: ImportRow, column: number | undefined) {
   return column !== undefined && column >= 0
     ? String(row[column] ?? "").trim()
     : "";
+}
+
+function worksheetInstallmentCount(row: ImportRow, columns: ExcelProductColumns) {
+  const column = columns.installmentCountCol ??
+    inferExcelProductColumns(columns.headers ?? []).installmentCountCol;
+  return parseProductInstallmentCount(cell(row, column));
 }
 
 export function worksheetSavings(
@@ -215,6 +224,9 @@ export function excelRowProduct(
   if (columns.preserveWorksheet) {
     product.brand = sheetBrand;
     product.warranty = warranty;
+    const installmentCount = worksheetInstallmentCount(row, columns);
+    if (installmentCount === undefined) delete product.brochureInstallmentCount;
+    else product.brochureInstallmentCount = installmentCount;
     if (!sheetBrand || normalize(sheetBrand) !== normalize(catalogBrand || "")) {
       delete product.brandLogo;
       delete product.brandImageUrl;
@@ -287,5 +299,9 @@ export function resolveExcelOffer(
   if (name) product.name = name;
   const source = members.find((member) => member?.excelSource)?.excelSource;
   if (source) product.excelSource = source;
+  if (columns.preserveWorksheet) {
+    const installmentCount = worksheetInstallmentCount(row, columns);
+    if (installmentCount !== undefined) product.brochureInstallmentCount = installmentCount;
+  }
   return { ...resolved, product, missingCodes: [] };
 }

@@ -5264,6 +5264,14 @@ export default function App({
   const imageEditProduct = campaign?.products.find(
     (product) => product.code === imageEditCode,
   );
+  function openProductPhotoEditor(product: Product) {
+    if (campaign?.brochureWorkflowVersion === 1 && product.bundleProducts && product.bundleProducts.length > 1) {
+      setDetail({ product, editable: true, focusDetailKey: "__artwork" });
+      return;
+    }
+    setDetail(null);
+    setImageEditCode(String(product.code));
+  }
   const screenEditProduct =
     campaign &&
     (campaignTelevisionPhotos(campaign).find(
@@ -7110,9 +7118,7 @@ export default function App({
                     onDetails={(product: Product) =>
                       setDetail({ product, editable: true })
                     }
-                    onImageEdit={(product: Product) =>
-                      setImageEditCode(String(product.code))
-                    }
+                    onImageEdit={openProductPhotoEditor}
                   />
                 ) : (
                   <BrochureEditor
@@ -7142,9 +7148,7 @@ export default function App({
                     onReCut={() => setModal("repair-photos")}
                     onAddProducts={() => setModal("manual")}
                     onImportProducts={() => setModal("import")}
-                    onEditImage={(product: Product) =>
-                      setImageEditCode(String(product.code))
-                    }
+                    onEditImage={openProductPhotoEditor}
                     onEditScreen={(product: Product) =>
                       openScreenEditor(product)
                     }
@@ -7424,10 +7428,7 @@ export default function App({
           }
           onImageEdit={
             detail.editable
-              ? () => {
-                  setImageEditCode(String(detail.product.code));
-                  setDetail(null);
-                }
+              ? () => openProductPhotoEditor(detail.product)
               : undefined
           }
           onRemoveProduct={detail.editable ? async () => {

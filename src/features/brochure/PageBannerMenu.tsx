@@ -11,6 +11,8 @@ import { BannerProductPicker } from "./BannerProductPicker";
 import { EditorIcon } from "./EditorIcon";
 import { useImagePicker } from "./ImagePickerProvider";
 import {
+  bannerOfferChanges,
+  bannerOffers,
   bannerProductOffer,
   createPageBanner,
   createProductBanner,
@@ -24,6 +26,7 @@ import { Button, Field, Modal } from "./Modals";
 import { confirmDialog } from "../../components/dialogs";
 import { FileUpload } from "../../components/FileUpload";
 import { neptunProductUrl } from "../products/productUrls";
+import { savingModeFor } from "./offerStyles";
 import {
   blackCollectionHeadingInset,
   materializeBlackCollectionPageArtworks,
@@ -33,6 +36,11 @@ import {
   defaultBannerPlacement,
   minimumBannerScale,
 } from "./useBannerPlacement";
+import {
+  parseProductInstallmentCount,
+  productInstallmentAmount,
+  productInstallmentCount,
+} from "./productInstallment";
 import { t } from "./i18n";
 import "../../styles/page-banners.css";
 
@@ -98,11 +106,18 @@ export function PageBannerMenu({
       });
     else input.current?.click();
   };
-  function addProductBanner(product: Product) {
+  function addProductBanner(products: Product[]) {
+    const [product, ...additional] = products;
+    if (!product) return;
     const id = crypto.randomUUID();
     onUpdate((draft) => {
       materializeBlackCollectionPageArtworks(draft, pageKey);
       const layer = createProductBanner(draft, pageKey, id, product);
+      if (additional.length && layer.productBanner) {
+        layer.productBanner.additionalOffers = additional.map((offer) => ({
+          offer: bannerProductOffer(offer, true),
+        }));
+      }
       const artworks = (draft.pageArtworks ??= {});
       (artworks[pageKey] ??= []).push(layer);
     });
@@ -224,10 +239,14 @@ export function PageBannerMenu({
           }}
           previous={pageIndex > 0 ? pageKeys[pageIndex - 1] : undefined}
           next={pageIndex >= 0 ? pageKeys[pageIndex + 1] : undefined}
+          pageKey={pageKey}
+          pageKeys={pageKeys}
           move={(to) => {
-            onUpdate((draft) =>
-              moveProductBanner(draft, pageKey, to, banner.id),
-            );
+            onUpdate((draft) => {
+              if (draft.brochureWorkflowVersion === 1)
+                materializeBlackCollectionPageArtworks(draft, to);
+              moveProductBanner(draft, pageKey, to, banner.id);
+            });
             setEditing("");
             onSelectPage?.(to);
           }}
@@ -268,6 +287,8 @@ function ProductBannerEditor({
   remove,
   previous,
   next,
+  pageKey,
+  pageKeys,
   move,
 }: {
   artwork: Artwork;
@@ -279,6 +300,8 @@ function ProductBannerEditor({
   remove: () => void;
   previous?: string;
   next?: string;
+  pageKey: string;
+  pageKeys: string[];
   move: (pageKey: string) => void;
 }) {
   const [imageMode, setImageMode] = useState<"lifestyle" | "layout" | null>(
@@ -288,14 +311,71 @@ function ProductBannerEditor({
   const chooseImage = useImagePicker();
   const productImageInput = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState("");
-  const [editingProductPhoto, setEditingProductPhoto] = useState(false);
+  const [editingProductPhoto, setEditingProductPhoto] = useState<string | null>(
+    null,
+  );
+  const [selectedOffer, setSelectedOffer] = useState<string>();
   const layerEditor = campaign.brochureWorkflowVersion === 1;
   const banner: NonNullable<Artwork["productBanner"]> =
     artwork.productBanner ?? { layout: "image-left" };
-  const offer = banner.offer;
-  function setProductPhoto(image?: string) {
+  const offers = bannerOffers(artwork);
+  const entry =
+    offers.find(({ offer }) => offer.code === selectedOffer) ?? offers[0];
+  const offer = entry?.offer;
+  function updateOffer(value: Partial<NonNullable<typeof offer>>) {
+    if (!offer) return;
+    if (entry === offers[0])
+      change({
+        productBanner: {
+          ...banner,
+          offer: { ...offer, ...value },
+          manualOffer: layerEditor || banner.manualOffer,
+        },
+      });
+    else
+      change({
+        productBanner: {
+          ...banner,
+          manualOffer: true,
+          additionalOffers: banner.additionalOffers?.map((item) =>
+            item.offer.code === offer.code
+              ? { ...item, offer: { ...offer, ...value } }
+              : item,
+          ),
+        },
+      });
+  }
+  function updateOfferPlacement(
+    placement: NonNullable<typeof entry>["placement"],
+  ) {
+    if (!entry) return;
+    if (entry === offers[0]) change(placement ?? {});
+    else
+      change({
+        productBanner: {
+          ...banner,
+          additionalOffers: banner.additionalOffers?.map((item) =>
+            item.offer.code === offer?.code
+              ? { ...item, placement: { ...item.placement, ...placement } }
+              : item,
+          ),
+        },
+      });
+  }
+  const installments = offer
+    ? productInstallmentCount(offer, campaign)
+    : undefined;
+  function setProductPhoto(image?: string, code?: string) {
     if (offer)
-      change({ productBanner: { ...banner, offer: { ...offer, image } } });
+      updateOffer(
+        offer.bundlePhotos && code
+          ? {
+              bundlePhotos: offer.bundlePhotos.map((photo) =>
+                photo.code === code ? { ...photo, image } : photo,
+              ),
+            }
+          : { image },
+      );
     setImageError("");
   }
   function setBackgroundPhoto(image?: string) {
@@ -313,17 +393,33 @@ function ProductBannerEditor({
         campaign={campaign}
         catalog={catalog}
         catalogLoading={catalogLoading}
+        selectedProducts={offers.map(({ offer }) => offer)}
         onClose={() => setChoosingProduct(false)}
-        onChoose={(product) => {
-          change({
-            productBanner: {
-              ...banner,
-              layout:
-                banner.layout === "image-only" ? "image-left" : banner.layout,
-              offer: bannerProductOffer(product),
-              manualOffer: true,
-            },
-          });
+        onChoose={(products) => {
+          if (layerEditor)
+            change(
+              bannerOfferChanges(
+                artwork,
+                products.map((product) => {
+                  const existing = offers.find(
+                    ({ offer }) => offer.code === product.code,
+                  );
+                  return existing && !product.bundleProducts
+                    ? existing
+                    : { offer: bannerProductOffer(product, true) };
+                }),
+              ),
+            );
+          else
+            change({
+              productBanner: {
+                ...banner,
+                layout:
+                  banner.layout === "image-only" ? "image-left" : banner.layout,
+                offer: bannerProductOffer(products[0]!),
+                manualOffer: true,
+              },
+            });
           setChoosingProduct(false);
           setImageError("");
         }}
@@ -333,7 +429,7 @@ function ProductBannerEditor({
     return (
       <LifestyleImageEditor
         source={artwork.image}
-        products={offer ? [offer] : []}
+        products={offers.map(({ offer }) => offer)}
         context="brochure"
         orientation="landscape"
         initialMode={layerEditor && imageMode === "lifestyle" ? "ai" : "upload"}
@@ -366,19 +462,25 @@ function ProductBannerEditor({
         }}
       />
     );
-  if (editingProductPhoto && offer)
+  if (editingProductPhoto && offer) {
+    const photo = offer.bundlePhotos?.find(
+      ({ code }) => code === editingProductPhoto,
+    );
     return (
       <ProductImageEditor
-        product={{ ...offer, source: "import" }}
-        catalogProduct={catalog?.find(({ code }) => code === offer.code)}
+        product={{ ...offer, ...photo, source: "import" }}
+        catalogProduct={catalog?.find(
+          ({ code }) => code === editingProductPhoto,
+        )}
         readUpload={readImage}
-        onClose={() => setEditingProductPhoto(false)}
+        onClose={() => setEditingProductPhoto(null)}
         onSave={({ image, showImage }) => {
-          if (showImage === false) setProductPhoto();
-          else if (image) setProductPhoto(image);
+          if (showImage === false) setProductPhoto(undefined, photo?.code);
+          else if (image) setProductPhoto(image, photo?.code);
         }}
       />
     );
+  }
   return (
     <Modal
       title={t(offer ? "Edit product banner" : "Edit banner")}
@@ -388,14 +490,118 @@ function ProductBannerEditor({
       <div className="cs-product-banner-editor">
         <div className="cs-actions">
           <Button tone="primary" onClick={() => setChoosingProduct(true)}>
-            {t(offer ? "Change banner product" : "Add product to banner")}
+            {t(
+              layerEditor
+                ? "Choose banner products"
+                : offer
+                  ? "Change banner product"
+                  : "Add product to banner",
+            )}
           </Button>
-          {offer && (
+          {offer && !layerEditor && (
             <span>
               {offer.name} · {offer.code}
             </span>
           )}
         </div>
+        {layerEditor && offer && (
+          <div className="cs-actions">
+            <Field label={t("Banner product")}>
+              <select
+                value={offer.code}
+                onChange={(event) =>
+                  setSelectedOffer(event.currentTarget.value)
+                }
+              >
+                {offers.map(({ offer }) => (
+                  <option value={offer.code} key={offer.code}>
+                    {offer.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Button
+              onClick={() =>
+                change(
+                  bannerOfferChanges(
+                    artwork,
+                    offers.filter((item) => item !== entry),
+                  ),
+                )
+              }
+            >
+              {t("Remove product from banner")}
+            </Button>
+          </div>
+        )}
+        {layerEditor && (
+          <Field label={t("Move banner to page")}>
+            <select
+              value={pageKey}
+              onChange={(event) => move(event.currentTarget.value)}
+            >
+              {pageKeys.map((key, index) => (
+                <option key={key} value={key}>
+                  {key === "cover" ? t("Cover") : `${t("Page")} ${index + 1}`}
+                </option>
+              ))}
+              {!pageKeys.includes(pageKey) && (
+                <option value={pageKey}>{t("Current page")}</option>
+              )}
+            </select>
+          </Field>
+        )}
+        {layerEditor && offer && banner.layout !== "image-only" && (
+          <Field label={t("Number of installments")}>
+            <input
+              key={`${offer.code}-${installments}`}
+              type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              defaultValue={installments}
+              onBlur={(event) => {
+                const input = event.currentTarget;
+                const count = parseProductInstallmentCount(input.value);
+                if (count === undefined) input.value = String(installments);
+                else if (count !== installments)
+                  updateOffer({ brochureInstallmentCount: count });
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
+            />
+            {Number(offer.sale) > 0 && (
+              <small aria-live="polite">
+                {productInstallmentAmount(offer, installments).toFixed(2)} € /{" "}
+                {t("month")}
+              </small>
+            )}
+          </Field>
+        )}
+        {layerEditor &&
+          offer &&
+          Number(offer.regular) > Number(offer.sale) &&
+          Number(offer.sale) > 0 && (
+            <Field label={t("Show savings as")}>
+              <select
+                value={savingModeFor(campaign, offer)}
+                onChange={(event) => {
+                  const savingMode = event.target.value;
+                  if (savingMode === "amount" || savingMode === "percentage")
+                    updateOffer({ savingMode, brochureSavings: undefined });
+                }}
+              >
+                {savingModeFor(campaign, offer) === "none" && (
+                  <option value="none" disabled>
+                    {t("None")}
+                  </option>
+                )}
+                <option value="percentage">{t("Discount %")}</option>
+                <option value="amount">{t("Save €")}</option>
+              </select>
+            </Field>
+          )}
         {layerEditor && artwork.type !== "text" && (
           <>
             <div className="cs-actions">
@@ -482,9 +688,15 @@ function ProductBannerEditor({
             )}
             {offer &&
               (layerEditor ? (
-                <Button onClick={() => setEditingProductPhoto(true)}>
-                  {t("Edit banner product photo")}
-                </Button>
+                (offer.bundlePhotos ?? [offer]).map((photo) => (
+                  <Button
+                    key={photo.code}
+                    onClick={() => setEditingProductPhoto(photo.code)}
+                  >
+                    {t("Edit banner product photo")}
+                    {offer.bundlePhotos ? ` · ${photo.name}` : ""}
+                  </Button>
+                ))
               ) : (
                 <Button
                   onClick={() =>
@@ -549,14 +761,19 @@ function ProductBannerEditor({
               <>
                 <BannerPositionFields
                   label={t("Banner product group")}
-                  value={artwork.bannerOfferPlacement}
-                  change={(value) => change({ bannerOfferPlacement: value })}
+                  value={entry?.placement?.bannerOfferPlacement}
+                  change={(value) =>
+                    updateOfferPlacement({ bannerOfferPlacement: value })
+                  }
                 />
-                {offer.image && (
+                {(offer.image ||
+                  offer.bundlePhotos?.some(({ image }) => image)) && (
                   <BannerPositionFields
                     label={t("Banner product photo")}
-                    value={artwork.bannerPhotoPlacement}
-                    change={(value) => change({ bannerPhotoPlacement: value })}
+                    value={entry?.placement?.bannerPhotoPlacement}
+                    change={(value) =>
+                      updateOfferPlacement({ bannerPhotoPlacement: value })
+                    }
                   />
                 )}
                 {layerEditor &&
@@ -571,8 +788,8 @@ function ProductBannerEditor({
                     <BannerPositionFields
                       key={key}
                       label={t(label)}
-                      value={artwork[key]}
-                      change={(value) => change({ [key]: value })}
+                      value={entry?.placement?.[key]}
+                      change={(value) => updateOfferPlacement({ [key]: value })}
                     />
                   ))}
               </>
@@ -660,20 +877,22 @@ function ProductBannerEditor({
           ) : (
             <BannerImageFields artwork={artwork} onChange={change} />
           ))}
-        <div className="cs-actions">
-          <Button
-            disabled={!previous}
-            onClick={() => previous && move(previous)}
-          >
-            {t("Move banner to previous page")}
-          </Button>
-          <Button disabled={!next} onClick={() => next && move(next)}>
-            {t("Move banner to next page")}
-          </Button>
-        </div>
+        {!layerEditor && (
+          <div className="cs-actions">
+            <Button
+              disabled={!previous}
+              onClick={() => previous && move(previous)}
+            >
+              {t("Move banner to previous page")}
+            </Button>
+            <Button disabled={!next} onClick={() => next && move(next)}>
+              {t("Move banner to next page")}
+            </Button>
+          </div>
+        )}
       </div>
       <div className="cs-modal-actions">
-        {offer && (
+        {!layerEditor && offer && (
           <Button
             onClick={() =>
               change({

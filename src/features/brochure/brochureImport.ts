@@ -28,6 +28,7 @@ import {
   sameColorVariantModel,
 } from "./importedColorVariants";
 import type { ImportedColor } from "./importedColorVariants";
+import { commonProductInstallmentCount } from "./productInstallment";
 
 export interface BrochureImportColumns extends ExcelProductColumns {
   codeCol: number;
@@ -220,7 +221,7 @@ function groupPositionOffers(
       ) || group.sources[0];
     if (!source || !String(source.row[columns.codeCol] ?? "").trim()) continue;
     const position = parseBrochurePosition(source.row[columns.positionCol]);
-    if (position && !position.banner)
+    if (position && (!position.banner || columns.preserveWorksheet))
       positions.set(position.label, [
         ...(positions.get(position.label) || []),
         group,
@@ -249,6 +250,13 @@ function groupPositionOffers(
     .map((group) => replacements.get(group) || group);
 }
 
+function sumPrices(prices: readonly number[]) {
+  return prices.reduce(
+    (cents, price) => cents + Math.round((price + Number.EPSILON) * 100),
+    0,
+  ) / 100;
+}
+
 export function analyzeBrochureRows(
   rows: readonly ImportRow[],
   columns: BrochureImportColumns,
@@ -274,15 +282,11 @@ export function analyzeBrochureRows(
       const exactPosition = sourcePositions.every(
         (position) => position && position.label === sourcePositions[0]?.label,
       );
-      const distinctRegular = new Set(
-        group.sources
-          .map((source) => parsePrice(source.row[columns.regularCol]))
-          .filter((value) => value > 0),
-      );
-      const individualRegular =
-        (group.positionGrouped || exactPosition) && distinctRegular.size > 1;
+      const worksheetPositionSet =
+        columns.preserveWorksheet === true &&
+        sourcePositions.some(Boolean);
       const sourceCodes = new Set<string>();
-      const memberGroup = group.positionGrouped
+      const memberGroup = group.positionGrouped || worksheetPositionSet
         ? {
             ...group,
             sources: group.sources.filter(({ row }) => {
@@ -293,6 +297,23 @@ export function analyzeBrochureRows(
             }),
           }
         : group;
+      // A filled price on every distinct source row describes the member.
+      // Blank member cells can instead inherit a shared total from the sheet.
+      const sumMemberPrices =
+        worksheetPositionSet &&
+        memberGroup.sources.every(({ row }) => parsePrice(row[columns.priceCol]) > 0);
+      const sumRegularPrices =
+        worksheetPositionSet &&
+        (sumMemberPrices ||
+          memberGroup.sources.every(({ row }) => parsePrice(row[columns.regularCol]) > 0));
+      const distinctRegular = new Set(
+        group.sources
+          .map((source) => parsePrice(source.row[columns.regularCol]))
+          .filter((value) => value > 0),
+      );
+      const individualRegular =
+        sumRegularPrices ||
+        ((group.positionGrouped || exactPosition) && distinctRegular.size > 1);
       const resolved = resolveSetMembers(
         memberGroup,
         columns.codeCol,
@@ -310,7 +331,13 @@ export function analyzeBrochureRows(
             rowOffset + source.index,
           ),
       );
-      const sharedSale = sharedSetPrice(group, columns.priceCol, rowOffset);
+      const sharedSale = sumMemberPrices
+        ? null
+        : sharedSetPrice(
+            worksheetPositionSet ? memberGroup : group,
+            columns.priceCol,
+            rowOffset,
+          );
       const hasRegular =
         !individualRegular &&
         columns.regularCol >= 0 &&
@@ -320,21 +347,18 @@ export function analyzeBrochureRows(
       const sharedRegular = hasRegular
         ? sharedSetPrice(group, columns.regularCol, rowOffset, "regular")
         : null;
-      // Position inference may be wrong when rows have different or missing
-      // prices. Preserve those rows as individual offers or editable incomplete
-      // products; only an explicitly marked Set requires one shared price.
       const explicitSet = group.sources.some(
         ({ row }) =>
           (columns.setCol ?? -1) >= 0 &&
           normalize(String(row[columns.setCol!] ?? "")) === "set",
       );
-      if (group.positionGrouped && !explicitSet && sharedSale.error) {
+      if (group.positionGrouped && !explicitSet && sharedSale?.error) {
         group.sources.forEach((source) =>
           importGroup({ set: false, sources: [source] }),
         );
         return;
       }
-      const reason = resolved.error || sharedSale.error || sharedRegular?.error;
+      const reason = resolved.error || sharedSale?.error || sharedRegular?.error;
       const skipSet = (message: string) =>
         group.sources.forEach(({ row, index }) =>
           skipped.push({
@@ -348,12 +372,17 @@ export function analyzeBrochureRows(
         skipSet(reason);
         return;
       }
+      const sourceByMember = new Map(
+        resolved.resolvedRows.flatMap((entry) => {
+          const products = entry.bundle
+            ? entry.product.bundleProducts || []
+            : [entry.product];
+          return products.map((product) => [importCode(product.code), entry] as const);
+        }),
+      );
       const candidates = resolved.members.map((member) => {
-        const source = resolved.resolvedRows.find(
-          ({ product, bundle }) =>
-            !bundle && importCode(product.code) === importCode(member.code),
-        );
-        const imported = source?.source.row;
+        const source = sourceByMember.get(importCode(member.code));
+        const imported = source?.bundle ? undefined : source?.source.row;
         const importedName = String(imported?.[columns.nameCol] ?? "").trim();
         const importedProduct = {
           ...member,
@@ -379,10 +408,12 @@ export function analyzeBrochureRows(
           // A positioned Set may describe color choices too. The slot plus
           // model/spec/price agreement is the evidence; the Set label alone
           // must not force interchangeable finishes into separate products.
-          eligible: exactPosition && !source?.bundle,
+          eligible: exactPosition && (!worksheetPositionSet || !source?.bundle),
           regular:
             parsePrice(imported?.[columns.regularCol]) || product.regular,
-          sale: sharedSale.value,
+          sale: sumMemberPrices
+            ? parsePrice(source?.source.row[columns.priceCol])
+            : sharedSale?.value,
         };
       });
       const collapsed = collapseImportedColorVariants(candidates, exactPosition);
@@ -398,6 +429,21 @@ export function analyzeBrochureRows(
             rowNumber,
             group.sources.map(({ index }) => rowOffset + index),
           );
+      const pricedRows = [...new Set(
+        members.flatMap((member) => {
+          const source = sourceByMember.get(importCode(member.code));
+          return source ? [source] : [];
+        }),
+      )];
+      const sale = sumMemberPrices
+        ? sumPrices(pricedRows.map(({ source }) => parsePrice(source.row[columns.priceCol])))
+        : sharedSale?.value;
+      if (sumRegularPrices) {
+        const regularPrices = pricedRows.map(({ product }) => Number(product.regular));
+        product.regular = regularPrices.every((price) => price > 0)
+          ? sumPrices(regularPrices)
+          : null;
+      }
       if (product.bundleProducts?.length) {
         product.bundleCodes = members.flatMap((member) =>
           member.brochureVariants?.length
@@ -408,10 +454,14 @@ export function analyzeBrochureRows(
         );
       }
       if (sharedRegular?.value) product.regular = sharedRegular.value;
+      if (columns.preserveWorksheet)
+        product.brochureInstallmentCount = commonProductInstallmentCount(resolved.members);
       if (columns.preserveWorksheet && !onlyColorChoices && members[0]?.excelSource) {
         product.excelSource = { ...members[0].excelSource, sheetBrand: product.brand || "", catalogBrand: undefined };
         product.brochureDetails ??= [];
       }
+      if (worksheetPositionSet && members.length > 1)
+        product.brochureSharedBundleDetails = true;
       if (product.catalogMissing && !(Number(product.regular) > 0))
         product.regular = null;
       if (!(Number(product.regular) > 0) && !product.catalogMissing) {
@@ -444,6 +494,25 @@ export function analyzeBrochureRows(
           ),
         ),
       ];
+      const savings = worksheetSavings(row, columns, product.regular, sale ?? null);
+      if (sumMemberPrices && members.length > 1) {
+        const sources = pricedRows.map(({ source, product }) =>
+          worksheetSavings(source.row, columns, product.regular, parsePrice(source.row[columns.priceCol])).brochureSavings,
+        );
+        const type = sources.some((savings) => savings?.type === "amount")
+          ? "amount"
+          : sources.find(Boolean)?.type;
+        const regular = Number(product.regular);
+        const value = sale || 0;
+        savings.brochureSavings = type && value > 0 && regular > value
+          ? {
+              type,
+              regular,
+              sale: value,
+              value: type === "amount" ? sumPrices([regular, -value]) : Math.round((1 - value / regular) * 100),
+            }
+          : undefined;
+      }
       entries.push({
         row: rowNumber,
         position,
@@ -451,12 +520,12 @@ export function analyzeBrochureRows(
         sourceRows: group.sources.length,
         product: {
           ...product,
-          ...worksheetSavings(row, columns, product.regular, sharedSale.value),
-          sale: String(sharedSale.value),
+          ...savings,
+          sale: String(sale),
           source: "import",
           confirmedAboveRegular:
             Number(product.regular) > 0 &&
-            Number(sharedSale.value) > Number(product.regular),
+            Number(sale) > Number(product.regular),
           ...(position
             ? { brochurePage: position.page, brochureOrder: position.order, brochureBanner: position.banner }
             : {}),

@@ -15,7 +15,8 @@ type Props = {
 };
 export function BundleOfferControls({ product, campaign, onChange }: Props) {
   const [error, setError] = useState("");
-  if ((product.bundleProducts?.length || 0) < 3) return null;
+  if (product.brochureSharedBundleDetails || (product.bundleProducts?.length || 0) < 3)
+    return null;
   const page = campaign
     ? splitPages(campaign).find((item) =>
         item.products.some((entry) => entry.code === product.code),

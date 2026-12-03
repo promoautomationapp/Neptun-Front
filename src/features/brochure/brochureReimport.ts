@@ -5,6 +5,7 @@ import { retainPreparedProductPhoto } from "./productImagePreparationQueue";
 const importFields = [
   "bundleProducts",
   "bundleCodes",
+  "brochureSharedBundleDetails",
   "brochureVariants",
   "setSourceRows",
   "brochureCode",

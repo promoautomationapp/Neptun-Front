@@ -3,6 +3,10 @@ import type { Campaign, Product } from "../../domain/models";
 import { money, validOffer } from "./Brochure";
 import { Button, Field, Modal, ProductImage } from "./Modals";
 import { searchProducts } from "./productSearch";
+import { bannerOffers } from "./pageBanners";
+import { createBundleOffer, importCode } from "./productBundles";
+import { commonProductInstallmentCount } from "./productInstallment";
+import { parsePrice } from "./utils";
 import { t } from "./i18n";
 
 const pageSize = 40;
@@ -11,13 +15,15 @@ export function BannerProductPicker({
   campaign,
   catalog,
   catalogLoading,
+  selectedProducts = [],
   onChoose,
   onClose,
 }: {
   campaign: Campaign;
   catalog?: Product[];
   catalogLoading?: boolean;
-  onChoose: (product: Product) => void;
+  selectedProducts?: Product[];
+  onChoose: (products: Product[]) => void;
   onClose: () => void;
 }) {
   const brochureProducts = useMemo(() => {
@@ -25,10 +31,11 @@ export function BannerProductPicker({
     const codes = new Set(products.map(({ code }) => code));
     for (const layers of Object.values(campaign.pageArtworks ?? {})) {
       for (const layer of layers) {
-        const offer = layer.productBanner?.offer;
-        if (!offer || codes.has(offer.code)) continue;
-        products.push(offer);
-        codes.add(offer.code);
+        for (const { offer } of bannerOffers(layer)) {
+          if (codes.has(offer.code)) continue;
+          products.push(offer);
+          codes.add(offer.code);
+        }
       }
     }
     return products;
@@ -38,6 +45,33 @@ export function BannerProductPicker({
   );
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(pageSize);
+  const [selected, setSelected] = useState(selectedProducts);
+  const [collaboration, setCollaboration] = useState(false);
+  const [price, setPrice] = useState("");
+  const [savingMode, setSavingMode] = useState<"amount" | "percentage">(
+    "percentage",
+  );
+  const multi = campaign.brochureWorkflowVersion === 1;
+  const members =
+    collaboration && selected.length > 1
+      ? [
+          ...new Map(
+            selected
+              .flatMap((product) =>
+                product.bundleProducts?.length
+                  ? product.bundleProducts
+                  : [product],
+              )
+              .map((product) => [importCode(product.code), product]),
+          ).values(),
+        ]
+      : [];
+  const bundle = members.length > 1 ? createBundleOffer(members) : undefined;
+  const sale = parsePrice(price);
+  const validBundle =
+    bundle &&
+    sale > 0 &&
+    (Number(bundle.regular) <= 0 || sale <= Number(bundle.regular));
   const deferredQuery = useDeferredValue(query);
   const products = source === "catalog" && catalog ? catalog : brochureProducts;
   const results = useMemo(
@@ -47,7 +81,10 @@ export function BannerProductPicker({
   const loading = source === "catalog" && catalogLoading;
 
   return (
-    <Modal title={t("Choose banner product")} onClose={onClose}>
+    <Modal
+      title={t(multi ? "Choose banner products" : "Choose banner product")}
+      onClose={onClose}
+    >
       <div className="cs-banner-product-picker">
         {catalog && (
           <div
@@ -91,12 +128,22 @@ export function BannerProductPicker({
         <div className="cs-picker-results cs-banner-product-results">
           {results.slice(0, visible).map((product, index) => {
             const price = validOffer(product) ? product.sale : product.regular;
+            const checked = selected.some(({ code }) => code === product.code);
             return (
               <button
                 key={`${product.id || product.code}:${index}`}
                 className="cs-picker-result"
                 type="button"
-                onClick={() => onChoose(product)}
+                aria-pressed={multi ? checked : undefined}
+                onClick={() =>
+                  multi
+                    ? setSelected((items) =>
+                        checked
+                          ? items.filter(({ code }) => code !== product.code)
+                          : [...items, product],
+                      )
+                    : onChoose([product])
+                }
               >
                 <div className="cs-mini-image">
                   <ProductImage product={product} />
@@ -108,7 +155,7 @@ export function BannerProductPicker({
                   </small>
                 </div>
                 <b>{price && Number(price) > 0 ? `${money(price)} €` : ""}</b>
-                <i aria-hidden="true">+</i>
+                <i aria-hidden="true">{checked ? "✓" : "+"}</i>
               </button>
             );
           })}
@@ -126,6 +173,96 @@ export function BannerProductPicker({
           <Button onClick={() => setVisible((count) => count + pageSize)}>
             {t("Show more products")}
           </Button>
+        )}
+        {multi && (
+          <div className="cs-banner-selection">
+            {selected.length > 0 && (
+              <ul aria-label={t("Selected products")}>
+                {selected.map((product) => (
+                  <li key={product.code}>
+                    <span>{product.name}</span>
+                    <Button
+                      onClick={() =>
+                        setSelected((items) =>
+                          items.filter(({ code }) => code !== product.code),
+                        )
+                      }
+                    >
+                      {t("Remove")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {selected.length > 1 && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={collaboration}
+                  onChange={(event) => setCollaboration(event.target.checked)}
+                />{" "}
+                {t("Combine into one offer")}
+              </label>
+            )}
+            {bundle && (
+              <>
+                <Field label={t("New offer price")}>
+                  <input
+                    type="number"
+                    min="0.01"
+                    max={Number(bundle.regular) || undefined}
+                    step="0.01"
+                    value={price}
+                    onChange={(event) => setPrice(event.target.value)}
+                  />
+                  {Number(bundle.regular) > 0 && (
+                    <small>
+                      {t("Regular price")} {money(bundle.regular)} €
+                    </small>
+                  )}
+                </Field>
+                <Field label={t("Show savings as")}>
+                  <select
+                    value={savingMode}
+                    onChange={(event) =>
+                      setSavingMode(
+                        event.target.value === "amount"
+                          ? "amount"
+                          : "percentage",
+                      )
+                    }
+                  >
+                    <option value="percentage">{t("Discount %")}</option>
+                    <option value="amount">{t("Save €")}</option>
+                  </select>
+                </Field>
+              </>
+            )}
+            <Button
+              tone="primary"
+              disabled={
+                !selected.length ||
+                (selected.length > 1 && collaboration && !validBundle)
+              }
+              onClick={() =>
+                onChoose(
+                  bundle
+                    ? [
+                        {
+                          ...bundle,
+                          sale,
+                          savingMode,
+                          brochureInstallmentCount:
+                            commonProductInstallmentCount(members),
+                        },
+                      ]
+                    : selected,
+                )
+              }
+            >
+              {t("Use selected products")}
+            </Button>
+          </div>
         )}
       </div>
     </Modal>

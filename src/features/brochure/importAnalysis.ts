@@ -15,6 +15,7 @@ import {
 import type { ImportRow } from "./importRowGroups";
 import { resolveExcelOffer, worksheetSavings } from "./excelProducts";
 import type { ExcelProductColumns } from "./excelProducts";
+import { commonProductInstallmentCount } from "./productInstallment";
 export { catalogByCode, importCode } from "./productBundles";
 
 export interface ImportSheet {
@@ -126,7 +127,10 @@ export function inferImportColumns(
   let validPrices = 0;
   let changedPrices = 0;
   headers.forEach((header, column) => {
-    if (column === codeCol) return;
+    if (
+      column === codeCol ||
+      /\b(?:installments?|kest(?:e|eve|it|i))\b/.test(normalize(String(header ?? "")))
+    ) return;
     let plausible = 0;
     let changed = 0;
     let valid = 0;
@@ -358,6 +362,8 @@ export function analyzeImportRows(
         group.sources.map(({ index }) => rowOffset + index),
       );
       if (regular?.value) product.regular = regular.value;
+      if (excelColumns.preserveWorksheet)
+        product.brochureInstallmentCount = commonProductInstallmentCount(resolved.members);
       if (excelColumns.preserveWorksheet && resolved.members[0]?.excelSource) {
         product.excelSource = { ...resolved.members[0].excelSource, sheetBrand: product.brand || "", catalogBrand: undefined };
         product.brochureDetails ??= [];

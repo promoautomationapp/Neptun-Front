@@ -69,6 +69,7 @@ export function CoverElement({
   const ref = React.useRef<HTMLDivElement>(null);
   const [selected, setSelected] = React.useState(false);
   const canManageImage = Boolean(onChooseImage || onReplaceFile);
+  const canSelectFrame = canManageImage || (explicitEditing && Boolean(onChange) && kind.startsWith("product-"));
   React.useEffect(() => {
     const clear = (event: PointerEvent) => {
       if (!ref.current?.contains(event.target as Node)) setSelected(false);
@@ -162,7 +163,8 @@ export function CoverElement({
               minHeight: 1,
               maxWidth: 100,
               maxHeight: 100,
-              lockAspect: state.original.height == null,
+              lockAspect: state.original.height == null ||
+                (explicitEditing && kind.startsWith("product-")),
             });
             return {
               ...state.original,
@@ -260,9 +262,9 @@ export function CoverElement({
     <div
       ref={ref}
       className={`cover-editable-element cover-element-${kind} ${onChange ? "editable" : ""}${selected ? " is-selected" : ""} ${className}`}
-      tabIndex={canManageImage ? 0 : undefined}
-      onFocus={canManageImage ? () => setSelected(true) : undefined}
-      onClick={canManageImage ? () => setSelected(true) : undefined}
+      tabIndex={canSelectFrame ? 0 : undefined}
+      onFocus={canSelectFrame ? () => setSelected(true) : undefined}
+      onClick={canSelectFrame ? () => setSelected(true) : undefined}
       {...rotate(
         kind,
         displayName || t(kind === "campaign-photo" ? "Cover photograph" : kind.replace(/[-_]+/g, " ")),
@@ -310,7 +312,7 @@ export function CoverElement({
       onPointerDown={
         onChange && kind !== "gradient"
           ? (event) => {
-              if (canManageImage) setSelected(true);
+              if (canSelectFrame) setSelected(true);
               if (
                 (event.target as Element).closest(
                   "button, input, textarea, select, summary, .cs-product-tools, [role='button'], [contenteditable='true']",

@@ -60,11 +60,14 @@ export function setCoverProductLayout(campaign: Campaign, layout: string) {
   campaign.coverProductLayout = layout;
   campaign.coverProductLayoutManual = true;
   resetCoverProductPositions(campaign);
-  if (layout === "bottom-row") campaign.coverBannerProductCode = "";
+  if (layout === "bottom-row" || (campaign.brochureWorkflowVersion === 1 && layout !== "hero"))
+    campaign.coverBannerProductCode = "";
   const codes = new Set(coverProducts(campaign).map((product) => String(product.code)));
   for (const product of campaign.products) {
-    if (codes.has(String(product.code)) && product.brochureContentPlacement)
-      delete product.brochureContentPlacement.card;
+    if (!codes.has(String(product.code)) || !product.brochureContentPlacement) continue;
+    delete product.brochureContentPlacement.card;
+    if (campaign.brochureWorkflowVersion === 1)
+      delete product.brochureContentPlacement.frame;
   }
 }
 export function featureCoverProduct(campaign: Campaign, code: string) {
@@ -76,7 +79,10 @@ export function featureCoverProduct(campaign: Campaign, code: string) {
   )
     return;
   campaign.coverBannerProductCode = code;
-  if (code) campaign.showCoverBand = false;
+  if (code) {
+    campaign.showCoverBand = false;
+    if (campaign.brochureWorkflowVersion === 1) setCoverProductLayout(campaign, "hero");
+  }
   resetCoverProductPositions(campaign);
 }
 export function makeCoverImageLayer(campaign: Campaign, id: string) {
@@ -130,7 +136,13 @@ export function usesAutomaticCollectionCoverLayout(campaign: Campaign) {
   );
 }
 
-export function resolvedCoverProductLayout(campaign: Campaign, _count: number) {
+export function resolvedCoverProductLayout(campaign: Campaign, count: number) {
+  if (
+    campaign.brochureWorkflowVersion === 1 &&
+    (count === 2 || count === 3) &&
+    campaign.coverProductLayoutManual !== true &&
+    !campaign.coverBannerProductCode
+  ) return "bottom-row";
   // These collection designs always start with one offer above the rest.
   // Older snapshots copied the former pair default without an explicit choice.
   if (usesAutomaticCollectionCoverLayout(campaign)) return "hero";

@@ -146,6 +146,27 @@ function defaultCoverProductPlacement(
   index: number,
   count: number,
 ) {
+  const mode = resolvedCoverProductLayout(campaign, count);
+  const october = isOctoberBrochure(campaign);
+  const band = october || campaign.showCoverBand === true;
+  if (
+    campaign.brochureWorkflowVersion === 1 &&
+    (mode === "bottom-row" || campaign.coverProductLayoutManual === true)
+  ) {
+    const bottomTop = october ? 56.8 : 54;
+    const top = mode === "bottom-row" || band
+      ? bottomTop
+      : mode === "row" ? 44 : coverMessageVisible(campaign) ? 35 : 28;
+    const area = { x: 4, y: top, width: 92, height: 91 - top };
+    if (mode === "hero" && count > 1) {
+      const featuredIndex = coverProducts(campaign).findIndex(
+        ({ code }) => String(code) === String(campaign.coverBannerProductCode),
+      );
+      return featuredPlacement(area, index, count, Math.max(0, featuredIndex));
+    }
+    const columns = mode === "pair" ? Math.min(2, count) : count;
+    return gridPlacement(area, index, count, columns);
+  }
   const referenceSlots = driloninDesign(campaign)?.coverSlots;
   if (
     referenceSlots &&
@@ -172,9 +193,7 @@ function defaultCoverProductPlacement(
     if (index < referenceSlots.length && count <= referenceSlots.length)
       return { ...referenceSlots[index]! };
   }
-  const band = isOctoberBrochure(campaign) || campaign.showCoverBand === true;
   const featuredCollection = !band && isFeaturedProductCollection(campaign);
-  const mode = resolvedCoverProductLayout(campaign, count);
   if (mode === "bottom-row")
     return gridPlacement({ x: 4, y: 54, width: 92, height: 37 }, index, count, count);
   const belowBand = campaign.showCoverBand === true;
@@ -354,6 +373,7 @@ export function resetDefaultCoverProductPositions(campaign: Campaign) {
 export function repairAutomaticCollectionCoverLayout(
   campaign: Campaign,
 ): Campaign {
+  if (campaign.brochureWorkflowVersion === 1) return campaign;
   if (
     campaign.brochureReferenceDesign === "drilonin-shtator" &&
     campaign.coverProductLayoutManual !== true &&
@@ -582,6 +602,10 @@ export function applyCoverProductPlacement(
   );
   if (editedIndex < 0) return false;
   campaign.coverElementPlacements ||= {};
+  if (campaign.brochureWorkflowVersion === 1) {
+    campaign.coverElementPlacements[kind] = { ...requested };
+    return true;
+  }
   const frameFor = (product: (typeof covers)[number], index: number) => {
     const key = `product-${product.code}`;
     return clearCoverBand(
@@ -620,6 +644,7 @@ export function applyCoverProductPlacement(
 // Repair old saved frames on load without changing valid custom arrangements.
 // The returned campaign is a copy, ready for editor preview and export.
 export function repairCoverProductLayout(campaign: Campaign): Campaign {
+  if (campaign.brochureWorkflowVersion === 1) return campaign;
   campaign = repairAutomaticCollectionCoverLayout(campaign);
   const covers = coverProducts(campaign);
   if (!covers.length) return campaign;
@@ -678,7 +703,16 @@ export function coverProductDensity(
   campaign: Campaign,
   index: number,
   count: number,
+  fittedFrame?: CoverFrame,
 ) {
+  if (campaign.brochureWorkflowVersion === 1) {
+    const frame = fittedFrame ?? coverProductPlacement(campaign, index, count);
+    const featured = resolvedCoverProductLayout(campaign, count) === "hero" &&
+      (campaign.coverBannerProductCode
+        ? String(coverProducts(campaign)[index]?.code) === String(campaign.coverBannerProductCode)
+        : index === 0);
+    return Math.min(1, frame.width / (featured ? 90 : 44.5), frame.height / 31);
+  }
   if (
     count <=
     (isOctoberBrochure(campaign) || campaign.showCoverBand === true ? 2 : 3)

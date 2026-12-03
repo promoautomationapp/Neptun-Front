@@ -32,8 +32,12 @@ export function ProductArtworkControls({
     value?: Product[keyof Product],
   ) => void;
 }) {
-  const artworks: Artwork[] = effectiveProductArtworks(product, campaign);
   const defaults = defaultProductArtworks(product, campaign);
+  const saved = effectiveProductArtworks(product, campaign);
+  const editableMembers = campaign.brochureWorkflowVersion === 1;
+  const artworks: Artwork[] = editableMembers
+    ? [...saved, ...defaults.filter((item) => item.type === "bundle-product" && !saved.some(({ id }) => id === item.id)).map((item) => ({ ...item, hidden: true }))]
+    : saved;
   const latest = useRef(artworks);
   latest.current = artworks;
   const [uploading, setUploading] = useState(false);
@@ -78,7 +82,7 @@ export function ProductArtworkControls({
     try {
       const image = await readImage(file);
       if (id) {
-        patch(id, { image, usesPrimaryImage: false });
+        patch(id, { image, usesPrimaryImage: false, ...(editableMembers && { hidden: false }) });
       } else {
         save([
           ...latest.current,
@@ -211,14 +215,19 @@ export function ProductArtworkControls({
                   }
                 />
               </label>
-              <button
+              {editableMembers && artwork.type === "bundle-product" && artwork.hidden ? (
+                <button type="button" onClick={() => patch(artwork.id, { hidden: false })}>
+                  {t("Restore image")}
+                </button>
+              ) : <button
                 type="button"
                 className="product-artwork-delete"
                 aria-label={`${t("Remove artwork")}: ${artwork.label || index + 1}`}
-                onClick={() => remove(artwork.id)}
+                onClick={() => editableMembers && artwork.type === "bundle-product"
+                  ? patch(artwork.id, { hidden: true }) : remove(artwork.id)}
               >
                 ×
-              </button>
+              </button>}
             </div>
             {optionalProductLabelKind(artwork) ? (
               <div className="product-label-style-fields">
@@ -270,8 +279,10 @@ export function ProductArtworkControls({
               </div>
             ) : (
               <ImageUploadButton
-                label={t("Replace product image or badge")}
-                value={artwork.image}
+                label={t(editableMembers && artwork.type === "bundle-product"
+                  ? artwork.hidden || !artwork.image ? "Upload product photo" : "Replace product photo"
+                  : "Replace product image or badge")}
+                value={artwork.hidden ? undefined : artwork.image}
                 onFile={(file) => upload(file, artwork.id)}
               />
             )}

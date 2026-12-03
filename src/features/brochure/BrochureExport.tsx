@@ -1,5 +1,5 @@
 import { SearchableSelect } from "../../components/SearchableSelect";
-import type { Campaign, Product, Settings } from "../../domain/models";
+import type { BannerProduct, Campaign, Product, Settings } from "../../domain/models";
 import { resolveAsset } from "../../api/client";
 import { jsPDF } from "jspdf";
 import JSZip from "jszip";
@@ -123,16 +123,25 @@ export function exportCampaignImages(campaign: Campaign): Campaign {
           ...(item.productBanner?.offer && {
             productBanner: {
               ...item.productBanner,
-              offer: {
-                ...item.productBanner.offer,
-                image: exportImageUrl(item.productBanner.offer.image),
-                brandLogo: exportImageUrl(item.productBanner.offer.brandLogo),
-              },
+              offer: exportBannerOffer(item.productBanner.offer),
+              additionalOffers: item.productBanner.additionalOffers?.map((entry) => ({
+                ...entry,
+                offer: exportBannerOffer(entry.offer),
+              })),
             },
           }),
         })),
       ]),
     ),
+  };
+}
+
+function exportBannerOffer(offer: BannerProduct) {
+  return {
+    ...offer,
+    image: exportImageUrl(offer.image),
+    brandLogo: exportImageUrl(offer.brandLogo),
+    bundlePhotos: offer.bundlePhotos?.map((photo) => ({ ...photo, image: exportImageUrl(photo.image) })),
   };
 }
 
@@ -273,12 +282,15 @@ export async function readyImages(root: HTMLElement) {
 export function missingExportPhotos(
   products: readonly Product[],
   page: string,
+  respectHiddenLayers = false,
 ): string[] {
   return products.flatMap((offer) =>
     (offer.bundleProducts?.length ? offer.bundleProducts : [offer])
       .filter(
         (product) =>
           product.showImage !== false &&
+          (!respectHiddenLayers || !offer.bundleProducts?.length || !Array.isArray(offer.productArtworks) ||
+            offer.productArtworks.some((layer) => layer.type === "bundle-product" && layer.memberCode === product.code && !layer.hidden)) &&
           !(product.image || product.localImage || product.imageUrl),
       )
       .map((product) => `${page} · ${product.name} (${product.code})`),
@@ -585,6 +597,7 @@ export function BrochureExport({
     missingExportPhotos(
       index === 0 ? coverProducts(campaign) : pages[index - 1]?.products || [],
       labels[index] || `${t("Page")} ${index + 1}`,
+      campaign.brochureWorkflowVersion === 1,
     ),
   );
   const currentDesign = useMemo(() => campaignEditSignature(campaign), [campaign]);
@@ -632,6 +645,7 @@ export function BrochureExport({
       const knownMissing = indexes.flatMap((index) => missingExportPhotos(
         index === 0 ? coverProducts(latest) : pages[index - 1]?.products || [],
         labels[index] || `${t("Page")} ${index + 1}`,
+        latest.brochureWorkflowVersion === 1,
       ));
       const unavailable = new Set(knownMissing);
       let file: { blob: Blob; filename: string } | undefined;

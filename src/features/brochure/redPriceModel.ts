@@ -2,6 +2,7 @@ import metrics from "./tstarFontMetrics.json" with { type: "json" };
 import geometry from "./redPriceGeometry.json" with { type: "json" };
 import glyphInk from "./tstarGlyphInk.json" with { type: "json" };
 import { artworkPrice } from "./priceCardModel";
+import { normalizeLegacyInstallmentCount, parseProductInstallmentCount } from "./productInstallment";
 
 export type RedFontWeight = keyof typeof metrics;
 
@@ -78,10 +79,8 @@ export function redInstallmentRuns(
   runs: readonly RedGeometryRun[] = geometry.parts.installment.runs,
   monthlyAmount?: number,
 ): RedPriceRun[] {
-  const count = Math.min(
-    60,
-    Math.max(1, Number.parseInt(String(installments), 10) || 12),
-  );
+  const count = (monthlyAmount !== undefined ? parseProductInstallmentCount(installments) : undefined)
+    ?? normalizeLegacyInstallmentCount(installments);
   const [whole, decimal] = (monthlyAmount ?? Number(sale) / count)
     .toFixed(2)
     .split(".");

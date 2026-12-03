@@ -3,6 +3,7 @@ interface FontMetrics{advances:Record<string,number>;kerning?:Record<string,numb
 export interface PriceRun{text:string;superscript?:boolean}
 import fontMetrics from "./priceCardFontMetrics.json" with { type: "json" };
 import type { Product } from "../../domain/models";
+import { normalizeLegacyInstallmentCount, parseProductInstallmentCount } from "./productInstallment";
 
 // Prices in the supplied InDesign artwork use decimal dots and no thousands separators.
 export function artworkPrice(value:unknown) {
@@ -13,7 +14,8 @@ export function artworkPrice(value:unknown) {
 }
 
 export function artworkInstallment(sale:unknown, installments:number|string = 12, monthlyAmount?:number) {
-  const count = Math.min(60, Math.max(1, Number.parseInt(String(installments), 10) || 12));
+  const count = (monthlyAmount !== undefined ? parseProductInstallmentCount(installments) : undefined)
+    ?? normalizeLegacyInstallmentCount(installments);
   return `${count} x muaj: ${(monthlyAmount ?? Number(sale) / count).toFixed(2)} €`;
 }
 

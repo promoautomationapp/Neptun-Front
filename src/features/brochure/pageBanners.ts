@@ -1,5 +1,6 @@
 import type {
   Artwork,
+  BannerOfferPlacement,
   BannerProduct,
   Box,
   Campaign,
@@ -11,6 +12,7 @@ import { CAMPAIGN_DATE_LAYER } from "./brochureDates";
 import { coverProducts } from "./campaignPages";
 import { coverProductPlacements } from "./coverElements";
 import { blackCollectionHeadingInset } from "./blackFridayDesign";
+import { isBundleOffer } from "./productBundles";
 import type { CSSProperties } from "react";
 
 export type PageBannerKind = "color" | "text" | "image";
@@ -26,18 +28,30 @@ export function productBannerHasContent(artwork: Artwork) {
   );
 }
 
-export function bannerProductOffer(product: Product): BannerProduct {
+export function bannerProductOffer(
+  product: Product & Pick<BannerProduct, "bundlePhotos">,
+  layered = false,
+): BannerProduct {
   return {
     code: product.code,
     name: product.name,
-    excelSource: product.excelSource?.preserveWorksheet ? product.excelSource : undefined,
-    brochureSavings: product.excelSource?.preserveWorksheet ? product.brochureSavings : undefined,
-    savingMode: product.excelSource?.preserveWorksheet ? product.savingMode : undefined,
+    excelSource: product.excelSource?.preserveWorksheet
+      ? product.excelSource
+      : undefined,
+    brochureSavings: product.excelSource?.preserveWorksheet
+      ? product.brochureSavings
+      : undefined,
+    savingMode:
+      layered || product.excelSource?.preserveWorksheet
+        ? product.savingMode
+        : undefined,
     image:
-      product.image ||
-      product.localImage ||
-      product.imageUrl ||
-      product.thumbnail,
+      layered && product.showImage === false
+        ? undefined
+        : product.image ||
+          product.localImage ||
+          product.imageUrl ||
+          product.thumbnail,
     brand: product.brand,
     brandLogo: product.brandLogo,
     hideBrandLogo: product.hideBrandLogo,
@@ -45,12 +59,105 @@ export function bannerProductOffer(product: Product): BannerProduct {
     sale: product.sale,
     confirmedAboveRegular: product.confirmedAboveRegular,
     brochureInstallment: product.brochureInstallment,
+    brochureInstallmentCount: product.brochureInstallmentCount,
     brochureVariants: product.brochureVariants,
     catalogMissing: product.catalogMissing,
     category: product.category,
     categoryPath: product.categoryPath,
     warranty: product.warranty,
     specs: product.specs,
+    ...(layered && {
+      brochureDetails: product.brochureDetails,
+      url: product.url,
+      bundlePhotos:
+        product.bundlePhotos ??
+        (isBundleOffer(product)
+          ? product.bundleProducts?.map((member, index) => {
+              const artwork = product.productArtworks?.find(
+                (layer) =>
+                  layer.type === "bundle-product" &&
+                  layer.memberCode === member.code,
+              );
+              const image =
+                (Array.isArray(product.productArtworks) && !artwork) ||
+                artwork?.hidden ||
+                member.showImage === false
+                  ? undefined
+                  : artwork && !artwork.usesPrimaryImage
+                    ? artwork.image
+                    : (index === 0 &&
+                        product.showImage !== false &&
+                        product.image) ||
+                      member.image ||
+                      member.localImage ||
+                      member.imageUrl;
+              return {
+                code: member.code,
+                name: member.name,
+                image,
+                url: member.url,
+              };
+            })
+          : undefined),
+    }),
+  };
+}
+
+type BannerOfferEntry = {
+  offer: BannerProduct;
+  placement?: BannerOfferPlacement;
+};
+const blankOfferPlacement: BannerOfferPlacement = {
+  bannerOfferPlacement: undefined,
+  bannerPhotoPlacement: undefined,
+  bannerCopyPlacement: undefined,
+  bannerPricePlacement: undefined,
+  bannerDetailsPlacement: undefined,
+  bannerSavingsPlacement: undefined,
+};
+
+export function bannerOfferPlacement(
+  artwork: Partial<Artwork>,
+): BannerOfferPlacement {
+  return Object.fromEntries(
+    Object.keys(blankOfferPlacement).map((key) => [
+      key,
+      artwork[key as keyof BannerOfferPlacement],
+    ]),
+  );
+}
+
+export function bannerOffers(artwork: Artwork): BannerOfferEntry[] {
+  const banner = artwork.productBanner;
+  if (!banner?.offer) return [];
+  return [
+    { offer: banner.offer, placement: bannerOfferPlacement(artwork) },
+    ...(banner.additionalOffers ?? []),
+  ];
+}
+
+export function bannerOfferChanges(
+  artwork: Artwork,
+  entries: BannerOfferEntry[],
+): Partial<Artwork> {
+  const [first, ...additional] = entries;
+  return {
+    ...blankOfferPlacement,
+    ...first?.placement,
+    bannerSavingsOffset:
+      first?.offer.code === artwork.productBanner?.offer?.code
+        ? artwork.bannerSavingsOffset
+        : undefined,
+    productBanner: {
+      ...artwork.productBanner,
+      layout:
+        artwork.productBanner?.layout === "image-right"
+          ? "image-right"
+          : "image-left",
+      manualOffer: true,
+      offer: first?.offer,
+      additionalOffers: additional.length ? additional : undefined,
+    },
   };
 }
 
@@ -195,7 +302,13 @@ export function createProductBanner(
     y: productBannerY(campaign, pageKey, 16),
     backgroundColor: "#5996ba",
     color: "#ffffff",
-    productBanner: { layout: "image-left", offer: bannerProductOffer(product) },
+    productBanner: {
+      layout: "image-left",
+      offer: bannerProductOffer(
+        product,
+        campaign.brochureWorkflowVersion === 1,
+      ),
+    },
   };
 }
 
@@ -242,7 +355,10 @@ export function importProductBanners(
         !existing.productBanner.manualOffer &&
         (replace || existing.productBanner.offer)
       ) {
-        const offer = bannerProductOffer(product);
+        const offer = bannerProductOffer(
+          product,
+          campaign.brochureWorkflowVersion === 1,
+        );
         existing.productBanner.offer = {
           ...offer,
           image: existing.productBanner.offer?.image || offer.image,
@@ -260,6 +376,7 @@ function productBannerY(campaign: Campaign, pageKey: string, height: number) {
   const heading =
     pageKey === "cover"
       ? Math.min(
+          ...(campaign.brochureWorkflowVersion === 1 ? [30] : []),
           ...coverProductPlacements(
             campaign,
             Math.max(1, coverProducts(campaign).length),
@@ -286,5 +403,14 @@ export function moveProductBanner(
   if (!banner || !campaign.pageArtworks || from === to) return;
   const y = productBannerY(campaign, to, banner.height || 16);
   campaign.pageArtworks[from] = layers!.filter((layer) => layer.id !== id);
-  (campaign.pageArtworks[to] ??= []).push({ ...banner, y });
+  const placed =
+    campaign.brochureWorkflowVersion === 1
+      ? {
+          ...banner,
+          x: Math.max(0, Math.min(banner.x, 100 - Math.min(banner.width, 100))),
+          width: Math.min(100, banner.width),
+          y,
+        }
+      : { ...banner, y };
+  (campaign.pageArtworks[to] ??= []).push(placed);
 }

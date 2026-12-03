@@ -128,6 +128,7 @@ function legacyColorChoice(product: Product): Product {
   };
   delete result.bundleProducts;
   delete result.bundleCodes;
+  delete result.brochureSharedBundleDetails;
   delete result.bundleMemberDetails;
   delete result.setSourceRows;
   // Keep editable extra artwork, but remove the generated duplicate photos.
