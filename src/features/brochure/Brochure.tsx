@@ -2087,8 +2087,13 @@ function StandardProductCard({
         const visiblePhoto = containedPhotoBox(
           canvas, image.naturalWidth, image.naturalHeight, visibleImageBounds(image),
         );
-        const annotationBox = monitor ? monitorAnnotationBaseBox : phoneCorner ? phoneAnnotationBaseBox : otherScreenAnnotationBaseBox;
-        setScreenCorner(annotationBox(visiblePhoto));
+        if (monitor) {
+          const page = area.closest(".brochure-page")?.getBoundingClientRect();
+          const top = page ? (page.top - wrap.top + page.width * 0.01) / scaleY : undefined;
+          setScreenCorner(monitorAnnotationBaseBox(visiblePhoto, top, Math.max(1, product.screenAnnotationPlacement?.scale || 1)));
+        } else {
+          setScreenCorner((phoneCorner ? phoneAnnotationBaseBox : otherScreenAnnotationBaseBox)(visiblePhoto));
+        }
       }
     };
     const card = area.closest(".brochure-product");
@@ -2111,6 +2116,7 @@ function StandardProductCard({
     screenInches,
     phoneCorner,
     monitor,
+    product.screenAnnotationPlacement?.scale,
     product.screenArtwork,
     displayedPhoto,
     imageReady,

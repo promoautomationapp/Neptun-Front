@@ -315,6 +315,21 @@ export function preserveExportTypography(page: HTMLElement) {
       const value = computed.getPropertyValue(property);
       if (value) typography.setProperty(property, value, "important");
     }
+    if (node.matches([
+      ".brochure-apple-page-branding",
+      ".brochure-apple-page-branding .campaign-asset-artwork",
+      ".brochure-apple-page-branding img",
+      ".brochure-apple-offer-branding",
+      ".brochure-apple-offer-branding .campaign-asset-artwork",
+      ".brochure-apple-offer-branding img",
+      ".brochure-inch-label",
+    ].join(","))) {
+      // Keep the measured artwork boxes when the rasterizer clones the page into an SVG.
+      for (const property of ["width", "height", "top", "left", "transform", "transform-origin"]) {
+        const value = computed.getPropertyValue(property);
+        if (value && value !== "auto") typography.setProperty(property, value, "important");
+      }
+    }
     rules.push(`[${attribute}="${id}"]{${typography.cssText}}`);
   });
   const style = document.createElement("style");

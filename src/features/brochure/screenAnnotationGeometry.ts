@@ -153,12 +153,20 @@ export function otherScreenAnnotationBaseBox(
 }
 
 /** The guide meets the upper-right bezel on monitors, including resized photos. */
-export function monitorAnnotationBaseBox(photo: AnnotationBox): AnnotationBox {
+export function monitorAnnotationBaseBox(
+  photo: AnnotationBox,
+  minimumTop = -Infinity,
+  scale = 1,
+): AnnotationBox {
   const base = otherScreenAnnotationBaseBox(photo);
   return {
     ...base,
     left: base.left - base.width * 3 / 85.88052,
-    top: photo.top - base.height * horizontalGuideY - base.width * otherAnnotationVerticalGapRatio,
+    top: Math.max(
+      photo.top - base.height * horizontalGuideY - base.width * otherAnnotationVerticalGapRatio,
+      // The label grows around its horizontal guide, so its upper edge moves with scale.
+      minimumTop + base.height * horizontalGuideY * (scale - 1),
+    ),
   };
 }
 
