@@ -11,6 +11,10 @@ export interface CampaignFilters {
   format: string;
   from: string;
   to: string;
+  createdFrom: string;
+  createdTo: string;
+  modifiedFrom: string;
+  modifiedTo: string;
   sort: string;
 }
 export const emptyCampaignFilters: CampaignFilters = {
@@ -22,6 +26,10 @@ export const emptyCampaignFilters: CampaignFilters = {
   format: "all",
   from: "",
   to: "",
+  createdFrom: "",
+  createdTo: "",
+  modifiedFrom: "",
+  modifiedTo: "",
   sort: "updated_desc",
 };
 const statuses = [
@@ -36,6 +44,8 @@ const periods = ["all", "past", "current", "upcoming", "one_day"];
 const sorts = [
   "updated_desc",
   "updated_asc",
+  "created_desc",
+  "created_asc",
   "start_desc",
   "start_asc",
   "name",
@@ -49,6 +59,20 @@ function date(value: unknown) {
     ? value
     : "";
 }
+
+function dateRange(first: unknown, last: unknown) {
+  const from = date(first);
+  const to = date(last);
+  return from && to && from > to
+    ? ([to, from] as const)
+    : ([from, to] as const);
+}
+
+export function campaignTimestamp(value?: string) {
+  if (!value) return null;
+  const time = new Date(value);
+  return Number.isFinite(time.getTime()) ? time : null;
+}
 /** Browser preferences are untrusted and may come from an older build. */
 export function normalizeCampaignFilters(value: unknown): CampaignFilters {
   const input =
@@ -61,9 +85,15 @@ export function normalizeCampaignFilters(value: unknown): CampaignFilters {
       : fallback;
   const text = (key: string, fallback: string, max: number) =>
     typeof input[key] === "string" ? input[key].slice(0, max) : fallback;
-  let from = date(input.from),
-    to = date(input.to);
-  if (from && to && from > to) [from, to] = [to, from];
+  const [from, to] = dateRange(input.from, input.to);
+  const [createdFrom, createdTo] = dateRange(
+    input.createdFrom,
+    input.createdTo,
+  );
+  const [modifiedFrom, modifiedTo] = dateRange(
+    input.modifiedFrom,
+    input.modifiedTo,
+  );
   return {
     query: text("query", "", 500),
     visibility: choice("visibility", ["active", "disabled", "all"], "active"),
@@ -73,19 +103,48 @@ export function normalizeCampaignFilters(value: unknown): CampaignFilters {
     format: text("format", "all", 200),
     from,
     to,
+    createdFrom,
+    createdTo,
+    modifiedFrom,
+    modifiedTo,
     sort: choice("sort", sorts, "updated_desc"),
   };
 }
+export const campaignTimeZone = "Europe/Belgrade";
+const campaignDayFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: campaignTimeZone,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 export function campaignToday(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Belgrade",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
+  const parts = campaignDayFormatter.formatToParts(now);
   return ["year", "month", "day"]
     .map((type) => parts.find((part) => part.type === type)?.value)
     .join("-");
+}
+
+function matchesTimestampRange(
+  timestamp: Date | null,
+  from: string,
+  to: string,
+) {
+  if (!from && !to) return true;
+  if (!timestamp) return false;
+  const day = campaignToday(timestamp);
+  return (!from || day >= from) && (!to || day <= to);
+}
+
+function compareTimestamps(
+  first: Date | null,
+  second: Date | null,
+  ascending: boolean,
+) {
+  if (!first || !second) return first ? -1 : second ? 1 : 0;
+  return ascending
+    ? first.getTime() - second.getTime()
+    : second.getTime() - first.getTime();
 }
 function searchProduct(product: Product): unknown[] {
   return [
@@ -154,12 +213,25 @@ export function filterCampaigns(
       if (filters.period === "current" && !(start <= today && end >= today))
         return false;
       if (filters.period === "upcoming" && start <= today) return false;
+      if (
+        !matchesTimestampRange(
+          campaignTimestamp(item.createdAt),
+          filters.createdFrom,
+          filters.createdTo,
+        )
+      )
+        return false;
+      if (
+        !matchesTimestampRange(
+          campaignTimestamp(item.updatedAt),
+          filters.modifiedFrom,
+          filters.modifiedTo,
+        )
+      )
+        return false;
       return true;
     })
     .sort((a, b) => {
-      const time = (item: Campaign) =>
-        Date.parse(item.updatedAt || item.createdAt || "") || 0;
-      if (filters.sort === "updated_asc") return time(a) - time(b);
       if (filters.sort === "name") return a.name.localeCompare(b.name);
       if (filters.sort === "start_asc" || filters.sort === "start_desc") {
         const first = interval(a).start,
@@ -169,6 +241,19 @@ export function filterCampaigns(
           ? first.localeCompare(last)
           : last.localeCompare(first);
       }
-      return time(b) - time(a);
+      if (filters.sort.startsWith("created_")) {
+        return compareTimestamps(
+          campaignTimestamp(a.createdAt),
+          campaignTimestamp(b.createdAt),
+          filters.sort === "created_asc",
+        );
+      }
+      const modified = (item: Campaign) =>
+        (
+          campaignTimestamp(item.updatedAt) ?? campaignTimestamp(item.createdAt)
+        )?.getTime() ?? 0;
+      return filters.sort === "updated_asc"
+        ? modified(a) - modified(b)
+        : modified(b) - modified(a);
     });
 }

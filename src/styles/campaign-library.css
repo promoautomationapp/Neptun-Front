@@ -120,6 +120,32 @@
   margin-top: 12px;
   border-top: 1px solid #e7eef5;
 }
+.cs-campaign-date-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.cs-campaign-date-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 5px 10px 10px;
+  border: 1px solid var(--np-border, #dce6ef);
+  border-radius: 9px;
+}
+.cs-campaign-date-range legend {
+  padding-inline: 4px;
+  color: var(--np-text, #29445d);
+  font-size: 11px;
+  font-weight: 750;
+}
+.cs-campaign-date-range .cs-filter-date:last-child .cs-calendar {
+  right: 0;
+  left: auto;
+}
 .cs-library .cs-campaign-filter-footer {
   margin-top: 9px;
   min-height: 24px;
@@ -224,10 +250,30 @@
   align-items: start;
   align-content: start;
   gap: 5px 14px;
-  padding: 5px 16px 14px;
+  padding: 5px 16px 8px;
   color: #687f95;
   font-size: 11px;
   line-height: 1.5;
+}
+.cs-campaign-card-timestamps {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0 16px 14px;
+  color: var(--np-text, #45627b);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.cs-campaign-card-timestamps > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+.cs-campaign-card-timestamps dt { font-weight: 650; }
+.cs-campaign-card-timestamps dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 .cs-campaign-card-actions {
   display: grid;
@@ -296,7 +342,7 @@
 @supports (grid-template-rows: subgrid) {
   .cs-library .cs-campaign-card {
     display: grid;
-    grid-row: span 5;
+    grid-row: span 6;
     grid-template-rows: subgrid;
     row-gap: 0;
   }

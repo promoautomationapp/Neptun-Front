@@ -66,6 +66,8 @@ import {
 } from "../settings/ReusableImages";
 import type { LogoAsset } from "../settings/settings.schema";
 import {
+  campaignTimestamp,
+  campaignTimeZone,
   emptyCampaignFilters,
   filterCampaigns,
   normalizeCampaignFilters,
@@ -521,6 +523,38 @@ export function CampaignCoverThumbnail({ campaign }: { campaign: Campaign }) {
   );
 }
 
+const brochureDateRanges = [
+  { label: "Date added", from: "createdFrom", to: "createdTo" },
+  { label: "Last modified", from: "modifiedFrom", to: "modifiedTo" },
+] as const;
+
+function CampaignTimestamps({ campaign, dateFormatter, timestampFormatter }: {
+  campaign: Campaign;
+  dateFormatter: Intl.DateTimeFormat;
+  timestampFormatter: Intl.DateTimeFormat;
+}) {
+  return (
+    <dl className="cs-campaign-card-timestamps">
+      {([["Date added", campaign.createdAt], ["Last modified", campaign.updatedAt]] as const).map(([label, value]) => {
+        const time = campaignTimestamp(value);
+        const dateOnly = value && /^\d{4}-\d{2}-\d{2}$/.test(value);
+        return (
+          <div key={label}>
+            <dt>{t(label)}</dt>
+            <dd>
+              {time ? (
+                <time dateTime={dateOnly ? value : time.toISOString()}>
+                  {(dateOnly ? dateFormatter : timestampFormatter).format(time)}
+                </time>
+              ) : "—"}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 export function CampaignLibrary({
   campaigns,
   settings,
@@ -588,6 +622,17 @@ export function CampaignLibrary({
       : "all",
   };
   const filtered = filterCampaigns(visibleCampaigns, effectiveFilters, now);
+  const locale = getLanguage() === "sq" ? "sq-AL" : "en-GB";
+  const dateOptions = {
+    timeZone: campaignTimeZone,
+    dateStyle: "medium",
+  } as const;
+  const dateFormatter = new Intl.DateTimeFormat(locale, dateOptions);
+  const timestampFormatter = new Intl.DateTimeFormat(locale, {
+    ...dateOptions,
+    timeStyle: "short",
+    hourCycle: "h23",
+  });
   const filterActive = Object.entries(filters).some(
     ([key, value]) => value !== emptyFilters[key as keyof CampaignFilters],
   );
@@ -728,13 +773,34 @@ export function CampaignLibrary({
               value={filters.sort}
               onChange={(value: string) => setFilter("sort", value)}
               options={[
-                { value: "updated_desc", label: t("Recently edited") },
-                { value: "updated_asc", label: t("Oldest edited") },
+                { value: "updated_desc", label: t("Last modified · newest first") },
+                { value: "updated_asc", label: t("Last modified · oldest first") },
+                { value: "created_desc", label: t("Date added · newest first") },
+                { value: "created_asc", label: t("Date added · oldest first") },
                 { value: "start_desc", label: t("Newest campaign date") },
                 { value: "start_asc", label: t("Oldest campaign date") },
                 { value: "name", label: t("Name A–Z") },
               ]}
             />
+          </div>
+          <div className="cs-campaign-date-filters">
+            {brochureDateRanges.map(({ label, from, to }) => (
+              <fieldset className="cs-campaign-date-range" key={label}>
+                <legend>{t(label)}</legend>
+                <FilterDate
+                  label={t("From")}
+                  value={filters[from]}
+                  max={filters[to] || undefined}
+                  onChange={(value: string) => setFilter(from, value)}
+                />
+                <FilterDate
+                  label={t("To")}
+                  value={filters[to]}
+                  min={filters[from] || undefined}
+                  onChange={(value: string) => setFilter(to, value)}
+                />
+              </fieldset>
+            ))}
           </div>
         </div>
         <div className="cs-campaign-filter-footer" hidden={!filterActive}>
@@ -806,6 +872,7 @@ export function CampaignLibrary({
                   </span>
                 )}
               </div>
+              <CampaignTimestamps campaign={item} dateFormatter={dateFormatter} timestampFormatter={timestampFormatter} />
               <div className="cs-campaign-card-actions">
                 {item.disabledAt ? (
                   <>
