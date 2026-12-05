@@ -1,6 +1,6 @@
 import React from "react";
 import { ProductDetailBlock } from "./ProductDetailBlock";
-import { brandLogoFor, brochureBrandLogoSource } from "./brandLogos";
+import { brandLogoFor, brochureBrandLogoSource, BUILTIN_BRAND_LOGOS, normalizeBrandLogoName } from "./brandLogos";
 import { readImage } from "./utils";
 import { t } from "./i18n";
 import { useImagePicker } from "./ImagePickerProvider";
@@ -19,7 +19,13 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
   const [error, setError] = React.useState("");
   const providedLogo = product.brandLogo || brandLogoFor(campaign, product.brand);
   const [unavailable, setUnavailable] = React.useState("");
-  const source = unavailable === providedLogo ? "" : brochureBrandLogoSource(providedLogo);
+  const key = normalizeBrandLogoName(product.brand);
+  const fallback = campaign.brochureWorkflowVersion === 1
+    ? key === "PHILIPS" ? "/brochure-presets/brands/philips.png" : BUILTIN_BRAND_LOGOS[key]
+    : undefined;
+  const source = unavailable === providedLogo
+    ? (fallback && fallback !== providedLogo ? fallback : "")
+    : brochureBrandLogoSource(providedLogo);
   const defaultLogoSize = !product.detailBlockPlacements?.__brand;
   const brand = product.brand?.trim().toUpperCase();
   // Apple uses a separate page/offer Authorised Reseller mark. A saved source logo
@@ -82,6 +88,8 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
     >
       <strong
         className="brochure-brand-mark"
+        data-small-wordmark={campaign.brochureWorkflowVersion === 1 && defaultLogoSize &&
+          (brand === "KRUPS" || brand === "PHILIPS") ? brand : undefined}
         data-logo-image={source ? "true" : undefined}
         data-samsung-default-size={
           defaultLogoSize && brand === "SAMSUNG" ? "true" : undefined

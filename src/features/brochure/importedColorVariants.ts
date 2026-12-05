@@ -263,6 +263,8 @@ function matchesWorksheetModel(left: Product, right: Product) {
     ((typeof detail === "string" ? detail : detail.text).match(memory)?.length || 0) === 2,
   );
   if (!completeMemory(left) || !completeMemory(right)) return false;
+  const storage = (name: string) => name.match(/\/\s*(\d{2,4})\s*(gb|tb)?\b/)?.slice(1).join("");
+  if (storage(leftName!)?.replace(/gb$/, "") !== storage(rightName!)?.replace(/gb$/, "")) return false;
   const network = /\b[45]g\b/;
   const a = leftName!.match(network)?.[0];
   const b = rightName!.match(network)?.[0];
@@ -302,6 +304,18 @@ export function sameColorVariantModel(left: Product, right: Product, worksheet =
   const rightDetails = comparableDetails(right);
   const family = colorVariantName(left.name);
   const sameCaption = family === colorVariantName(right.name);
+  // A demo SKU is a display sample. At the same worksheet position, use
+  // the retail model's specifications and price even if demo RAM differs.
+  const slot = (product: Product) => Object.entries(product.excelSource?.cells || {})
+    .find(([name]) => /^(?:(?:brochure|leaflet|page)\s*position|position|pozicioni|renditja)$/.test(normalize(name).trim()))?.[1];
+  const sameSlot = worksheet && left.excelSource?.preserveWorksheet &&
+    right.excelSource?.preserveWorksheet &&
+    Boolean(slot(left)) && slot(left) === slot(right);
+  if (sameSlot && family && (left.brochureVariants?.length || productImportColor(left)) && (right.brochureVariants?.length || productImportColor(right))) {
+    if (sameCaption) return true;
+    const demo = /\bdemo\b/i.test(left.name) !== /\bdemo\b/i.test(right.name);
+    if (demo && matchesWorksheetModel(left, right)) return true;
+  }
   const [fewer, more] = leftDetails.size <= rightDetails.size
     ? [leftDetails, rightDetails]
     : [rightDetails, leftDetails];
@@ -349,7 +363,10 @@ export function collapseImportedColorVariants(
   worksheet = false,
 ) {
   const collapsed: ColorVariantCandidate[] = [];
-  for (const candidate of candidates) {
+  const ordered = worksheet && candidates.every(c => c.product.excelSource?.preserveWorksheet)
+    ? [...candidates].sort((a,b) => Number(/\bdemo\b/i.test(a.product.name)) - Number(/\bdemo\b/i.test(b.product.name)))
+    : candidates;
+  for (const candidate of ordered) {
     const parent = collapsed.find(
       (entry) =>
         candidate.eligible !== false &&
@@ -416,9 +433,11 @@ export function collapseImportedColorVariants(
         ]),
       ];
     }
-    if (!product.image)
+    if (!product.image) {
       product.image = candidate.product.image || candidate.product.localImage ||
         candidate.product.imageUrl || product.localImage || product.imageUrl;
+      if (product.image && candidate.product.url) product.url = candidate.product.url;
+    }
   }
   return collapsed;
 }

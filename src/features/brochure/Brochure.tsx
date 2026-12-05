@@ -186,7 +186,7 @@ import { bundleMemberText } from "./bundleMemberCopy";
 import { detailCountLabel, detailPlainText, manuallyEditedDetail, savedDetailEntries } from "./detailFacts";
 import { excelDetailCell, WORKSHEET_DETAIL_LIMIT } from "./excelDetailText";
 import { isScalarDetail } from "./detailTypography";
-import { hasApplePhotos, usesSharedProductDefaults } from "./productTypes";
+import { hasApplePhotos, isDishwasher, usesSharedProductDefaults } from "./productTypes";
 import { DetailContent, DetailText, FittedDetailValue } from "./DetailContent";
 import { formatDetailTextCase } from "./detailTextCase";
 import { ProductDetailBlock } from "./ProductDetailBlock";
@@ -1888,7 +1888,7 @@ function StandardProductCard({
   const monitor = Boolean(otherInches) && otherScreenKind(product) === "monitor";
   const phoneCorner = usesPhoneCornerAnnotation(product);
   const phonePhoto = isMobilePhone(product);
-  const photoSizeRatio = phonePhoto ? 0.98 : 1;
+  const photoSizeRatio = phonePhoto && (!allowAnchorDrag || hasApplePhotos(product)) ? 0.98 : 1;
   const allowScreenArtwork =
     !photoReplaced && !hasApplePhotos(product) && hasEditableScreen(product);
   const inches = photoReplaced ? undefined : screenInches || otherInches;
@@ -2041,6 +2041,10 @@ function StandardProductCard({
     allowOverflow: allowPhotoOverflow,
     fitAvailableFrame: sharedDefaults && !placement && !sourceFrame?.photo &&
       productDesign.photo.mode === "automatic",
+    maximize: allowAnchorDrag && !placement && !sideDetails && !sourceFrame?.photo &&
+      !hasApplePhotos(product) && productDesign.photo.mode === "automatic"
+      ? phonePhoto ? "phone" : isTelevision(product) ? "tv" : largePhoto || /rroba(?:larese|tharese)/i.test(normalize(product.name)) ? "appliance" : "standard"
+      : undefined,
     sizeRatio: photoSizeRatio,
   });
   const photoRotation = rotate("photo", `${t("Product photo")} · ${product.name}`, {
@@ -2388,6 +2392,7 @@ function StandardProductCard({
       {...quickEdit?.events}
       data-product-code={String(product.code)}
       data-manual-photo={manualPhoto ? "true" : undefined}
+      data-roomy-details={allowAnchorDrag && interior && compactDetails && !sideDetails && !contentPlacement.specs && !sourceFrame?.specs ? "true" : undefined}
       data-large-photo={largePhoto ? "true" : undefined}
       data-tall-photo={
         interior && (refrigerationPhoto || desktopMac) ? "true" : undefined
@@ -2497,6 +2502,8 @@ function StandardProductCard({
       )}
       <div
         className={`brochure-product-image-wrap ${product.showImage === false ? "brochure-photo-hidden" : ""}`}
+        data-auto-photo={allowAnchorDrag && !placement && !sideDetails && !sourceFrame?.photo &&
+          !hasApplePhotos(product) && productDesign.photo.mode === "automatic" ? "true" : undefined}
         ref={wrapRef}
         onPointerMove={onPlaceImage ? moveImageGesture : undefined}
         onPointerUp={onPlaceImage ? endImageGesture : undefined}
@@ -2586,7 +2593,7 @@ function StandardProductCard({
                 referrerPolicy="no-referrer"
                 onLoad={(event) => {
                   if (canUseLocalCutout && originalPhoto && displayedPhoto === originalPhoto) {
-                    const image = productPhotoWithoutPlainBackdrop(event.currentTarget);
+                    const image = productPhotoWithoutPlainBackdrop(event.currentTarget, allowAnchorDrag && (isDishwasher(product) || largePhoto || /\b(?:furre|furra|oven)\b/.test(normalize(product.name))));
                     if (image) setLocalCutout({ source: originalPhoto, image });
                   }
                   setImageReady((value) => value + 1);

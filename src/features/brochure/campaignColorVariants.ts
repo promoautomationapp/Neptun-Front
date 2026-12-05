@@ -4,6 +4,7 @@ import {
   displayVariantName,
   productImportColor,
 } from "./importedColorVariants";
+import { worksheetSavings } from "./excelProducts";
 import { parseBrochurePosition } from "./brochurePosition";
 import { normalize, parsePrice } from "./utils";
 
@@ -46,8 +47,8 @@ const variantColor = (product: Product) =>
 
 function sourcePrice(product: Product, field: "regular" | "sale") {
   const label = field === "regular"
-    ? /^(?:(?:retail|regular|original) price(?: before promo)?|cmimi i rregullt)$/
-    : /^(?:promo(?:tion)? price|sale price|cmimi i ofertes)$/;
+    ? /^(?:(?:retail|regular|original) price(?: before promo)?|[cq]mimi? i rregullt)$/
+    : /^(?:promo(?:tion)? price|sale price|cmimi i ofertes|[cq]mimi?\s+happy)$/;
   const cell = Object.entries(product.excelSource?.cells || {}).find(([key]) =>
     label.test(normalize(key).trim()),
   );
@@ -58,6 +59,15 @@ function sourcePrice(product: Product, field: "regular" | "sale") {
  * bundle members. A single-model group is recoverable only when the source
  * page and shared one-item price agree; a true multi-unit bundle stays intact. */
 function legacyColorChoice(product: Product): Product {
+  // Earlier imports missed the short "Cmim i rregullt" header for non-catalog SKUs.
+  const cells = product.excelSource?.cells;
+  if (product.catalogMissing && !product.bundleProducts?.length && product.regular == null &&
+      product.excelSource?.preserveWorksheet && cells && product.imageSearch?.status === "not_found" &&
+      sourcePrice(product, "sale") === Number(product.sale)) {
+    const regular = sourcePrice(product, "regular");
+    if (regular > 0) return { ...product, regular, ...worksheetSavings(Object.values(cells),
+      { headers: Object.keys(cells), preserveWorksheet: true }, regular, product.sale ?? null) };
+  }
   const members = product.bundleProducts?.map(retainedColorSlot);
   const page =
     product.brochurePage ??
@@ -68,6 +78,39 @@ function legacyColorChoice(product: Product): Product {
     members?.find((member) => Number.isInteger(member.brochureOrder))
       ?.brochureOrder;
   const positioned = Number.isInteger(page) && Number.isInteger(order);
+  // Recover only automatically summed worksheet groups. Never undo a
+  // designer's new price or turn a genuine two-model bundle into one item.
+  if (positioned && product.excelSource?.preserveWorksheet && members?.length &&
+      product.setSourceRows?.length && members.some(m => m.brochureVariants?.length) &&
+      !product.brochureImageManual && !product.brochureDetailOrderManual) {
+    const regular = sourcePrice(members[0]!, "regular");
+    const sale = sourcePrice(members[0]!, "sale");
+    if (regular > 0 && sale > 0 && Math.round(Number(product.sale)*100) === Math.round(sale*100)*members.length &&
+        (!product.regular || Math.round(Number(product.regular)*100) === Math.round(regular*100)*members.length) &&
+        members.every(m => sourcePrice(m,"regular") === regular && sourcePrice(m,"sale") === sale)) {
+      const choices = collapseImportedColorVariants(members.map(member => ({
+        product: member, regular, sale, color: variantColor(member),
+      })), true);
+      if (choices.length === 1) {
+        const primary = choices[0]!.product;
+        const fixed = { ...product, ...primary, regular, sale: String(sale),
+          brochurePage: product.brochurePage, brochureOrder: product.brochureOrder };
+        delete fixed.bundleProducts;
+        delete fixed.bundleCodes;
+        delete fixed.bundleMemberDetails;
+        delete fixed.brochureSharedBundleDetails;
+        delete fixed.setSourceRows;
+        const cells = primary.excelSource?.cells || {};
+        Object.assign(fixed, worksheetSavings(Object.values(cells), {
+          headers: Object.keys(cells), preserveWorksheet: true,
+        }, regular, String(sale)));
+        const extra = product.productArtworks?.filter(item => item.type !== "bundle-product");
+        if (extra?.length) fixed.productArtworks = extra;
+        else delete fixed.productArtworks;
+        return fixed;
+      }
+    }
+  }
   const sharedRegular = positioned && members?.some((member) =>
     sourcePrice(member, "regular") === Number(product.regular),
   );
@@ -168,6 +211,18 @@ export function brochureColorVariantProducts(
     const product = displayColorChoice(
       legacyColorChoice(retainedColorSlot(source)),
     );
+    // A previous re-import may have kept both the single offer and the
+    // erroneous set. Merge aliases only when recovery yields the same SKU.
+    if (source.bundleProducts?.length && !product.bundleProducts && source.excelSource?.preserveWorksheet) {
+      const prior = result.findIndex(item => item.code === product.code && item.brochurePage === product.brochurePage);
+      if (prior >= 0) {
+        const existing = result[prior]!;
+        result[prior] = { ...existing, brochureVariants: [...new Map([
+          ...(product.brochureVariants || []), ...(existing.brochureVariants || []),
+        ].map(v => [v.code, v])).values()] };
+        continue;
+      }
+    }
     const color = variantColor(product);
     const page = product.brochurePage;
     const canGroup = !product.bundleProducts?.length &&
@@ -228,7 +283,7 @@ export function brochureColorVariantCampaign(campaign: Campaign): Campaign {
     const first = product.bundleProducts[0]!;
     const parent = products.find(
       (candidate) =>
-        String(candidate.code) === String(first.code) &&
+        (String(candidate.code) === String(first.code) || candidate.brochureVariants?.some(v => v.code === first.code)) &&
         product.bundleProducts!.every((member) =>
           candidate.brochureVariants?.some(
             (variant) => String(variant.code) === String(member.code),

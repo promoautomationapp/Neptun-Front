@@ -121,7 +121,7 @@ export function inferBrochureColumns(
     /^(colour|color|ngjyra)$/.test(value),
   );
   const regularCol = find((value: string) =>
-    /retail price before promo|regular price|original price|cmimi i rregullt|qmimi i rregullt/.test(
+    /retail price before promo|regular price|original price|[cq]mimi? i rregullt/.test(
       value,
     ),
   );
@@ -529,7 +529,7 @@ export function analyzeBrochureRows(
           ...(position
             ? { brochurePage: position.page, brochureOrder: position.order, brochureBanner: position.banner }
             : {}),
-          ...(details.length ? { brochureDetails: details } : {}),
+          ...(details.length && !onlyColorChoices ? { brochureDetails: details } : {}),
         },
       });
       return;

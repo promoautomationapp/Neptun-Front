@@ -273,7 +273,9 @@ export function defaultProductArtworks(
         member && photo.mode === "automatic" && photo.automaticTvSizing
           ? defaultProductImageScale(member)
           : 1;
-      if (scale === 1) return artwork;
+      if (scale === 1) return campaign.brochureWorkflowVersion === 1 && member && !member.brochureImageManual
+        ? { ...artwork, fitVisiblePhoto: true, image: member.aiCutoutValidated && member.image ? member.image : artwork.image }
+        : artwork;
       const width = artwork.width || 0;
       const height = artwork.height || 0;
       return {
@@ -306,8 +308,8 @@ export function defaultProductArtworks(
   if (!sharedDefaults && !conditioner && !printer) return [];
   const source = sourceEntries(product);
   const artworks: Artwork[] = [];
-  if (sharedDefaults ? hasWifi(product, source, { printer, directNetworkFacts: true })
-    : conditioner ? hasFeature(source, "wifi") : hasWifi(product, source, { printer }))
+  if ((campaign.brochureWorkflowVersion !== 1 || conditioner || printer) && (sharedDefaults ? hasWifi(product, source, { printer, directNetworkFacts: true })
+    : conditioner ? hasFeature(source, "wifi") : hasWifi(product, source, { printer })))
     artworks.push({
       id: conditioner ? "ac-wifi" : printer ? "printer-wifi" : "product-wifi",
       type: "wifi",
@@ -316,7 +318,7 @@ export function defaultProductArtworks(
       relativeTo: "image",
       // Keep the screen-size corner clear on TVs. The badge follows the photo.
       x: sharedDefaults && isTelevision(product) ? 3 : sharedDefaults ? 87 : 90,
-      y: sharedDefaults ? (conditioner ? -20 : 3) : conditioner ? -28 : 5,
+      y: campaign.brochureWorkflowVersion === 1 && printer ? -20 : sharedDefaults ? (conditioner ? -20 : 3) : conditioner ? -28 : 5,
       width: 10,
     });
   if (conditioner && hasInverter(source))

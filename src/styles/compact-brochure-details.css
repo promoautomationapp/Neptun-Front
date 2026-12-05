@@ -270,3 +270,17 @@
   white-space: pre-wrap;
   text-transform: none;
 }
+
+.brochure-interior .brochure-product[data-roomy-details="true"]:not(.blue-reference-offer)
+  > .brochure-specs[data-compact-details="true"][data-detail-layout="strip"] {
+  --compact-detail-size: 5.55cqw;
+}
+.brochure-page .brochure-product .brochure-brand-mark[data-small-wordmark] img {
+  width: auto !important;
+  max-width: min(100%, 9.3cqw) !important;
+  max-height: 1.85cqw !important;
+  object-fit: contain;
+}
+.brochure-page .brochure-product > .brochure-product-image-wrap[data-auto-photo="true"] {
+  overflow: visible !important;
+}

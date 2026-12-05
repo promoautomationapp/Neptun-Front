@@ -28,7 +28,8 @@ import {
 } from "./screenAnnotationGeometry";
 import { bundleMemberByCode, updateBundleMember } from "./bundleMemberUpdates";
 import { t } from "./i18n";
-import { isApplePhotoArtwork, isAppleProduct } from "./productTypes";
+import { productPhotoWithoutPlainBackdrop } from "./productPhotoBackdrop";
+import { hasApplePhotos, isDishwasher, isApplePhotoArtwork, isAppleProduct } from "./productTypes";
 import { useProductImageFit } from "./useProductImageFit";
 import { screenGeometryImageUrl } from "./tvWallpaperFit";
 import { screenArtworkFit } from "./screenArtworkFit";
@@ -264,11 +265,15 @@ function ArtworkPhoto({
   const imageRef = useRef<HTMLImageElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [imageReady, setImageReady] = useState(0);
+  const [cutout, setCutout] = useState<{ source: string; image: string }>();
+  const prepare = allowAnchorDrag && member && !member.brochureImageManual &&
+    !member.aiCutoutValidated && !isTelevision(member) && !hasApplePhotos(member);
+  const photo = prepare && cutout && cutout.source === artwork.image ? cutout.image : artwork.image;
   const base = { x: 50, y: 50, scale: 1 };
   const fitted = useProductImageFit({
     imageRef,
     wrapRef,
-    source: artwork.image,
+    source: photo,
     ready: imageReady,
     base,
     placement: fitPhoto ? null : base,
@@ -345,7 +350,7 @@ function ArtworkPhoto({
         src={
           member && isTelevision(member) && artwork.image
             ? screenGeometryImageUrl(artwork.image)
-            : artwork.image
+            : photo
         }
         crossOrigin={
           member && isTelevision(member) ? "use-credentials" : undefined
@@ -354,7 +359,14 @@ function ArtworkPhoto({
         draggable={false}
         referrerPolicy="no-referrer"
         onPointerDown={onPointerDown}
-        onLoad={() => setImageReady((current) => current + 1)}
+        onLoad={(event) => {
+          if (prepare && photo && photo === artwork.image) {
+            const image = productPhotoWithoutPlainBackdrop(event.currentTarget,
+              isDishwasher(member) || /\b(?:furr[eëa]|oven)\b/i.test(member.name));
+            if (image) setCutout({ source: photo, image });
+          }
+          setImageReady((current) => current + 1);
+        }}
         style={
           fitPhoto
             ? {
@@ -546,6 +558,36 @@ export function ProductArtworkLayer({
     product.brochureCardSize,
   ]);
 
+  function placedArtwork(item: Artwork) {
+    const box = productArtworkPlacement(item, photoBox, photoArea);
+    if (!box || !photoBox || campaign.brochureWorkflowVersion !== 1 ||
+        item.id !== "printer-wifi" || item.relativeTo !== "image" || item.manualPlacement) return box;
+    const layer = layerRef.current;
+    if (!layer?.offsetHeight) return box;
+    const height = box.width * layer.offsetWidth / layer.offsetHeight * (44 / 64);
+    const above = photoBox.y - height - 1;
+    // Use the gap between rows when there is enough space above the printer.
+    const page = layer.closest(".brochure-page");
+    const card = layer.closest(".brochure-product");
+    const bounds = layer.getBoundingClientRect();
+    if (above < 0 && page && card && bounds.height) {
+      const left = bounds.left + box.x * bounds.width / 100;
+      const right = left + box.width * bounds.width / 100;
+      const top = bounds.top + above * bounds.height / 100;
+      const clear = top > page.getBoundingClientRect().top &&
+        ![...page.querySelectorAll(".brochure-product, .brochure-banner")].some(node => {
+          if (node === card || node.contains(card)) return false;
+          const rect = node.getBoundingClientRect();
+          return rect.left < right && rect.right > left && rect.top < bounds.top && rect.bottom + 2 > top;
+        });
+      if (clear) return { ...box, x: clamp(box.x, 0, 100 - box.width), y: above };
+    }
+    // Use the side gutter if the top of the printer is flush with the card.
+    if (above < 0 && photoBox.x + photoBox.width + box.width + 1 < 100)
+      return { ...box, x: photoBox.x + photoBox.width + 1, y: Math.max(0, photoBox.y) };
+    return { ...box, x: clamp(box.x, 0, 100 - box.width), y: Math.max(0, above) };
+  }
+
   function start(
     event: React.PointerEvent<HTMLElement>,
     artwork: Artwork,
@@ -553,7 +595,7 @@ export function ProductArtworkLayer({
     kind: ArtworkGesture["kind"],
   ) {
     if (!canEdit || event.button !== 0) return;
-    const original = productArtworkPlacement(artwork, photoBox, photoArea);
+    const original = placedArtwork(artwork);
     const parent = layerRef.current?.getBoundingClientRect();
     const itemNode = event.currentTarget.closest<HTMLElement>(".product-artwork-item");
     const item = measureWithoutRotation(itemNode, () => itemNode?.getBoundingClientRect());
@@ -698,11 +740,7 @@ export function ProductArtworkLayer({
       {artworks.map((artwork, index) => {
         if (photoRelativeOnly && !usesProductArtworkLayer(artwork)) return null;
         const key = artwork.id ?? index;
-        const position = productArtworkPlacement(
-          draft?.key === key ? draft.value : artwork,
-          photoBox,
-          photoArea,
-        );
+        const position = placedArtwork(draft?.key === key ? draft.value : artwork);
         const optionalLabel = optionalProductLabelKind(artwork);
         if ((!artwork.image && !optionalLabel) || !position || artwork.hidden)
           return null;

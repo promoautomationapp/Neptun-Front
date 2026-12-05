@@ -237,7 +237,7 @@ export function productImagePreparationTargets(
       if (
         !imagePreparationSource(product) ||
         (campaign.brochureWorkflowVersion === 1 && product.showImage === false) ||
-        (usesSharedProductDefaults(campaign) && !options.force && isDishwasher(product)) ||
+        (campaign.brochureWorkflowVersion !== 1 && usesSharedProductDefaults(campaign) && !options.force && isDishwasher(product)) ||
         !needsImagePreparation(product, backgroundContext, options)
       )
         return [];
@@ -302,7 +302,7 @@ export function currentProductPhotoTarget(
     (campaign.brochureWorkflowVersion === 1 && product.showImage === false) ||
     product.image !== target.expectedImage ||
     (!target.force && (product.skipAiCutout ||
-      (usesSharedProductDefaults(campaign) && isDishwasher(product))))
+      (campaign.brochureWorkflowVersion !== 1 && usesSharedProductDefaults(campaign) && isDishwasher(product))))
   )
     return null;
   if (

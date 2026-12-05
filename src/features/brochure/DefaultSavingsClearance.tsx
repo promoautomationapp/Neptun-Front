@@ -53,7 +53,7 @@ export function DefaultSavingsClearance({
         const cardBox = card.getBoundingClientRect();
         const scale = cardBox.width / (card.offsetWidth || cardBox.width);
         if (!scale || !cardBox.width) return;
-        const primary = card.closest(".brochure-interior,.bf-interior")
+        const primary = reserveScreenLabels || card.closest(".brochure-interior,.bf-interior")
           ? card.querySelector<HTMLImageElement>(".brochure-product-image")
           : null;
         const visible = productArtworkPhotoBox(primary, card);
@@ -97,7 +97,7 @@ export function DefaultSavingsClearance({
             const right = Math.min(photoBox.right, cardBox.right);
             const side = Math.min(photoRight + gap, right - badgeBox.width - gap / 4);
             const sameHeight = top < photoBottom + gap && top + badgeBox.height > photoTop - gap;
-            const shiftRight = sameHeight && side >= photoRight + gap / 4 && side > actualLeft
+            const shiftRight = sameHeight && side >= photoRight + gap / 4 && (reserveScreenLabels || side > actualLeft)
               ? (side - actualLeft) / scale
               : 0;
             const left = actualLeft + shiftRight * scale;

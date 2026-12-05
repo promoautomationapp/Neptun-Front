@@ -227,6 +227,7 @@ import {
   confirmMissingCampaign,
 } from "../brochure/mergeCampaignSnapshots";
 import { useCampaignEditHistory } from "../brochure/useCampaignEditHistory";
+import { reuseSavedPhotos } from "../brochure/savedWorksheetPhotos";
 import { brochureColorVariantCampaign, materializeCampaignColorVariants } from "../brochure/campaignColorVariants";
 import { hasExcelPageAssignments, restoreExcelPageAssignments } from "../brochure/excelPageAssignments";
 import { mergeBrochureImportProducts } from "../brochure/brochureReimport";
@@ -5239,9 +5240,9 @@ export default function App({
   const campaign = useMemo(
     () =>
       storedCampaign
-        ? withoutInheritedMonthlyDates(brochureColorVariantCampaign(storedCampaign))
+        ? withoutInheritedMonthlyDates(reuseSavedPhotos(brochureColorVariantCampaign(storedCampaign), campaigns))
         : undefined,
-    [storedCampaign],
+    [storedCampaign, campaigns],
   );
   const brochureReadOnly = Boolean(campaign && user && !brochureEditingAccess(campaign, user).canEdit);
   const accessVersions = useRef(new Map<string, number>());
@@ -5313,7 +5314,7 @@ export default function App({
     const source = cached && (cached.updatedAt || "") >= (current.updatedAt || "")
       ? cached
       : current;
-    return withoutInheritedMonthlyDates(brochureColorVariantCampaign(source));
+    return withoutInheritedMonthlyDates(reuseSavedPhotos(brochureColorVariantCampaign(source), latestCampaigns.current));
   }
   const exportCampaign = exportId ? currentExportCampaign(exportId) : undefined;
   function queuePrint(id: string, pageIndex?: number) {
@@ -6170,6 +6171,7 @@ export default function App({
       item.products = packMonthlyTvPage(item, item.products);
       materializeProductPages(item);
     }
+    item = reuseSavedPhotos(item, latestCampaigns.current, true);
     const searches = missingImageTargets(item.products).filter((target) =>
       startMissingImageSearch(item, target),
     );
@@ -6293,6 +6295,10 @@ export default function App({
     skipped = 0,
     importOptions: ImportSalesOptions | null = null,
   ) {
+    if (campaign?.brochureWorkflowVersion === 1) {
+      const snapshot = { ...campaign, products };
+      products = reuseSavedPhotos(snapshot, latestCampaigns.current, true).products;
+    }
     const bannerProducts = products.filter((product) => product.brochureBanner);
     products = products.filter((product) => !product.brochureBanner);
     const targets = missingImageTargets(products);

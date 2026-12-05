@@ -2,7 +2,7 @@ import { visibleImageBoundsFromPixels } from "./screenGeometry";
 
 type Pixels = Uint8ClampedArray;
 
-function plainBackdrop(pixels: Pixels, width: number, height: number) {
+function plainBackdrop(pixels: Pixels, width: number, height: number, cabinet = false) {
   const corners = [0, width - 1, width * (height - 1), width * height - 1];
   if (width < 3 || height < 3) return null;
   const neutralLight = (index: number) => {
@@ -25,7 +25,7 @@ function plainBackdrop(pixels: Pixels, width: number, height: number) {
     const topShade = topLeft + (topRight - topLeft) * x;
     const bottomShade = bottomLeft + (bottomRight - bottomLeft) * x;
     const matte = topShade + (bottomShade - topShade) * y;
-    return shade(index) >= matte - 25;
+    return cabinet ? Math.abs(shade(index) - matte) <= 6 : shade(index) >= matte - 25;
   };
   let top = 0;
   let bottom = 0;
@@ -53,14 +53,28 @@ export function clearPlainProductBackdrop(
   pixels: Pixels,
   width: number,
   height: number,
+  cabinet = false,
 ) {
-  const matches = plainBackdrop(pixels, width, height);
+  const matches = plainBackdrop(pixels, width, height, cabinet);
   if (!matches) return false;
   const count = width * height;
   const exterior = new Uint8Array(count);
   const queue = new Uint32Array(count);
   let tail = 0;
+  // Solid appliance fronts and the spaces between racks belong to the
+  // cabinet. Remove only margins outside the first and last edge on each row.
+  const protectedBody = new Uint8Array(count);
+  if (cabinet) {
+    for (let y = 0; y < height; y++) {
+      const start = y * width;
+      let left = start, right = start + width - 1;
+      while (left <= right && matches(left)) left++;
+      while (right > left && matches(right)) right--;
+      if (right > left) protectedBody.fill(1, left, right + 1);
+    }
+  }
   const add = (index: number) => {
+    if (protectedBody[index]) return;
     if (exterior[index] || !matches(index)) return;
     exterior[index] = 1;
     queue[tail++] = index;
@@ -81,7 +95,7 @@ export function clearPlainProductBackdrop(
     if (index >= width) add(index - width);
     if (index + width < count) add(index + width);
   }
-  if (tail < count * 0.08 || tail > count * 0.975) return false;
+  if (tail < count * (cabinet ? 0.003 : 0.08) || tail > count * 0.975) return false;
   for (let index = 0; index < tail; index++) pixels[queue[index]! * 4 + 3] = 0;
   return true;
 }
@@ -89,9 +103,9 @@ export function clearPlainProductBackdrop(
 const photoCache = new Map<string, string | null>();
 
 /** A saved photo is unchanged. The editor and export use the same local cutout. */
-export function productPhotoWithoutPlainBackdrop(image: HTMLImageElement) {
+export function productPhotoWithoutPlainBackdrop(image: HTMLImageElement, cabinet = false) {
   if (!image.naturalWidth || !image.naturalHeight) return null;
-  const source = image.currentSrc || image.src;
+  const source = (cabinet ? "cabinet:" : "") + (image.currentSrc || image.src);
   if (photoCache.has(source)) return photoCache.get(source) ?? null;
   let result: string | null = null;
   try {
@@ -127,9 +141,9 @@ export function productPhotoWithoutPlainBackdrop(image: HTMLImageElement) {
       };
     };
     const { frame: preview } = draw(160, 1);
-    if (plainBackdrop(preview.data, preview.width, preview.height)) {
+    if (cabinet || plainBackdrop(preview.data, preview.width, preview.height)) {
       const { frame, x, y } = draw(2048);
-      if (clearPlainProductBackdrop(frame.data, frame.width, frame.height)) {
+      if (clearPlainProductBackdrop(frame.data, frame.width, frame.height, cabinet)) {
         context.putImageData(frame, x, y);
         result = canvas.toDataURL("image/png");
       }

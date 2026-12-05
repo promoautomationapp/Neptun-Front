@@ -17,6 +17,7 @@ export function useProductImageFit({
   fitAvailableFrame = false,
   sizeRatio = 1,
   keepAboveCaption = false,
+  maximize,
 }: {
   imageRef: RefObject<HTMLImageElement | null>;
   wrapRef: RefObject<HTMLDivElement | null>;
@@ -29,6 +30,7 @@ export function useProductImageFit({
   fitAvailableFrame?: boolean;
   sizeRatio?: number;
   keepAboveCaption?: boolean;
+  maximize?: "phone" | "tv" | "appliance" | "standard";
 }) {
   const [fitted, setFitted] = React.useState<{
     source?: string;
@@ -53,9 +55,18 @@ export function useProductImageFit({
         (element) => element.getBoundingClientRect(),
       ).filter((rect) => rect.width && rect.height && rect.top > frame.top).map((rect) => rect.top));
       const visualScale = frame.height / fullHeight;
-      const usableHeight = visualScale > 0 && Number.isFinite(captionTop)
+      const available = visualScale > 0 && Number.isFinite(captionTop)
         ? Math.max(1, Math.min(fullHeight, (captionTop - frame.top) / visualScale - 2))
         : fullHeight;
+      // Tall, narrow subjects can use the space between the logo and price.
+      // Bound the extension by the actual baseline, not the saved photo scale.
+      const logo = caption?.querySelector(".brochure-brand-mark img")?.getBoundingClientRect();
+      const narrow = (maximize === "phone" || maximize === "appliance") && (!logo || logo.right < frame.left + frame.width * .21);
+      const captionRoom = captionTop < Infinity && visualScale > 0
+        ? (captionTop - frame.top) / visualScale - 2 : fullHeight;
+      const usableHeight = maximize
+        ? Math.min(fullHeight * (narrow ? 1.18 : 1.07), captionRoom + (narrow ? fullHeight * .065 : 0))
+        : available;
       const yRatio = usableHeight > 0 ? fullHeight / usableHeight : 1;
       const requested = placement ? { ...base, ...placement } : base;
       const value = productImageFit({
@@ -67,9 +78,9 @@ export function useProductImageFit({
         wrapWidth: parseFloat(wrapStyle.width),
         wrapHeight: usableHeight,
         bounds: visibleImageBounds(image),
-        base: { ...requested, y: placement ? requested.y * yRatio : requested.y },
+        base: { ...requested, scale: maximize ? Math.max(1.45, requested.scale) : requested.scale, y: placement ? requested.y * yRatio : requested.y },
         preservePlacement: Boolean(placement),
-        padding: 0.015,
+        padding: maximize ? .006 : .015,
         externalAnnotation,
         allowOverflow,
         fitAvailableFrame,
@@ -109,6 +120,7 @@ export function useProductImageFit({
     externalAnnotation,
     allowOverflow,
     fitAvailableFrame,
+    maximize,
     sizeRatio,
     keepAboveCaption,
     base.x,
