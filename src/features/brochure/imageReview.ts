@@ -66,6 +66,8 @@ export function buildImagePreparationRequest(
   const picturedProduct = product.bundleProducts?.[0] || product;
   return {
     provider: "openai" as const,
+    ...(picturedProduct.code && !/^EXCEL-/i.test(picturedProduct.code) && String(picturedProduct.code).length <= 160
+      ? { code: String(picturedProduct.code).trim() } : {}),
     image: image || imagePreparationSource(product),
     name: String(
       picturedProduct.brochureVariants?.[0]?.name || picturedProduct.name,

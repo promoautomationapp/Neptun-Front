@@ -6171,7 +6171,6 @@ export default function App({
       item.products = packMonthlyTvPage(item, item.products);
       materializeProductPages(item);
     }
-    item = reuseSavedPhotos(item, latestCampaigns.current, true);
     const searches = missingImageTargets(item.products).filter((target) =>
       startMissingImageSearch(item, target),
     );
@@ -6295,10 +6294,6 @@ export default function App({
     skipped = 0,
     importOptions: ImportSalesOptions | null = null,
   ) {
-    if (campaign?.brochureWorkflowVersion === 1) {
-      const snapshot = { ...campaign, products };
-      products = reuseSavedPhotos(snapshot, latestCampaigns.current, true).products;
-    }
     const bannerProducts = products.filter((product) => product.brochureBanner);
     products = products.filter((product) => !product.brochureBanner);
     const targets = missingImageTargets(products);
@@ -7384,6 +7379,7 @@ export default function App({
       )}
       {modal === "manual" && campaign && access.canViewCatalog && (
         <ManualPicker
+          reusePhotos={campaign.brochureWorkflowVersion === 1}
           catalog={catalog}
           existing={campaign.products}
           onApply={addProducts}

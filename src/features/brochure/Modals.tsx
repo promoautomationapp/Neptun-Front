@@ -1,3 +1,4 @@
+import { reuseImportedProductPhotos } from "./savedWorksheetPhotos";
 import { driloninDesign, setDriloninValidity } from "./driloninPresets";
 import { DetailsPlacementChoices } from "./DetailsPlacementChoices";
 import { defaultProductDetailPlacement } from "./mobileDetails";
@@ -768,6 +769,34 @@ export interface ImportSalesProps {
   onClose: () => void;
 }
 
+function usePhotoLookup(enabled: boolean) {
+  const pending = React.useRef<AbortController | null>(null);
+  const [checkingPhotos, setCheckingPhotos] = useState(false);
+  const [lookupError, setLookupError] = useState("");
+  useEffect(() => () => pending.current?.abort(), []);
+
+  async function lookup(products: Product[]) {
+    if (!enabled) return products;
+    if (pending.current) return null;
+    const controller = new AbortController();
+    pending.current = controller;
+    setCheckingPhotos(true);
+    setLookupError("");
+    try {
+      const result = await reuseImportedProductPhotos(products, controller.signal);
+      return controller.signal.aborted ? null : result;
+    } catch {
+      if (!controller.signal.aborted)
+        setLookupError(t("Saved photos could not be checked. Try again before preparing new versions."));
+      return null;
+    } finally {
+      pending.current = null;
+      if (!controller.signal.aborted) setCheckingPhotos(false);
+    }
+  }
+  return { checkingPhotos, lookupError, lookup };
+}
+
 export function ImportSales({
   catalog,
   initialFile,
@@ -807,6 +836,7 @@ export function ImportSales({
   const [replaceCurrentProducts, setReplaceCurrentProducts] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { checkingPhotos, lookupError, lookup } = usePhotoLookup(preserveWorksheet);
   const activeSheet = sheets.find((sheet) => sheet.name === sheetName);
   function applyTable(table: ImportTable) {
     setHeaders(table.headers);
@@ -959,7 +989,7 @@ export function ImportSales({
         </div>
         <FileUpload
           accept=".csv,.xlsx,.xls"
-          disabled={busy}
+          disabled={busy || checkingPhotos}
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
@@ -1445,6 +1475,7 @@ export function ImportSales({
         </>
       )}
       {error && <p className="cs-error">{error}</p>}
+      {lookupError && <p className="cs-error">{lookupError}</p>}
       <p className="cs-control-help">
         {t(
           "Newly imported product photos are prepared with AI. Existing prepared images are reused; new processing may use credits.",
@@ -1454,10 +1485,12 @@ export function ImportSales({
         <Button onClick={onClose}>{t("Cancel")}</Button>
         <Button
           tone="primary"
-          disabled={!ready.length}
-          onClick={() =>
+          disabled={!ready.length || busy || checkingPhotos}
+          onClick={async () => {
+            const products = await lookup(ready);
+            if (!products) return;
             onApply(
-              ready,
+              products,
               isBrochureImport
                 ? brochureAnalysis.skipped.length
                 : analysis.skipped.length +
@@ -1470,11 +1503,13 @@ export function ImportSales({
                     warnings: isBrochureImport ? brochureAnalysis.warnings : [],
                   }
                 : null,
-            )
-          }
+            );
+          }}
         >
-          {t(replaceCurrentProducts ? "Replace with" : "Add")} {ready.length}{" "}
-          {t(ready.length === 1 ? "product" : "products")} →
+          {checkingPhotos ? t("Checking saved product photos…") : <>
+            {t(replaceCurrentProducts ? "Replace with" : "Add")} {ready.length}{" "}
+            {t(ready.length === 1 ? "product" : "products")} →
+          </>}
         </Button>
       </div>
     </Modal>
@@ -1549,16 +1584,19 @@ function PickerResult({
 }
 
 export function ManualPicker({
+  reusePhotos = false,
   catalog,
   existing,
   onApply,
   onClose,
 }: {
+  reusePhotos?: boolean;
   catalog: Product[];
   existing: Product[];
   onApply: (products: Product[]) => void;
   onClose: () => void;
 }) {
+  const { checkingPhotos, lookupError, lookup } = usePhotoLookup(reusePhotos);
   const [codeSearch, setCodeSearch] = useState("");
   const [detailSearch, setDetailSearch] = useState("");
   const [category, setCategory] = useState("");
@@ -1799,6 +1837,7 @@ export function ManualPicker({
           </div>
         </aside>
       </div>
+      {lookupError && <p className="cs-error">{lookupError}</p>}
       <div className="cs-modal-actions">
         <span className="cs-modal-note">
           {ready.length} {t("priced and ready")}
@@ -1806,10 +1845,15 @@ export function ManualPicker({
         <Button onClick={onClose}>{t("Cancel")}</Button>
         <Button
           tone="primary"
-          disabled={!ready.length}
-          onClick={() => onApply(ready)}
+          disabled={!ready.length || checkingPhotos}
+          onClick={async () => {
+            const products = await lookup(ready);
+            if (products) onApply(products);
+          }}
         >
-          {t("Add")} {ready.length} {t("products")} →
+          {checkingPhotos ? t("Checking saved product photos…") : <>
+            {t("Add")} {ready.length} {t("products")} →
+          </>}
         </Button>
       </div>
     </Modal>
