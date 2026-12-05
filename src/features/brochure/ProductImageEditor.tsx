@@ -1,9 +1,14 @@
 import { isTelevision } from "./tvSpecs";
 import { requestAi } from "../ai/ai.api";
+import {
+  acceptLifestyle,
+  lifestyleQuota,
+  type LifestyleQuota,
+} from "./lifestyleImageApi";
 import { FileUpload } from "../../components/FileUpload";
 import { imageOrientation } from "../ai/image-inspection";
 import type { Product, Settings } from "../../domain/models";
-import { resolveAsset } from "../../api/client";
+import { normalizeApiDocument, resolveAsset } from "../../api/client";
 import { SavedImageChoices } from "./SavedImageChoices";
 import { EditorIcon } from "./EditorIcon";
 import "../../styles/image-editor-options.css";
@@ -31,6 +36,7 @@ export function ProductImageEditor({
   onEditScreen,
   onEditArtwork,
   canResumeSearch = false,
+  allowDefault = false,
   readUpload = readImage,
 }: {
   product: Product;
@@ -43,6 +49,7 @@ export function ProductImageEditor({
   onEditScreen?: () => void;
   onEditArtwork?: () => void;
   canResumeSearch?: boolean;
+  allowDefault?: boolean;
   readUpload?: typeof readImage;
 }) {
   const catalogPhotos = useCatalogPhotos(catalogProduct);
@@ -52,14 +59,19 @@ export function ProductImageEditor({
     search?.status === "found"
       ? product.aiOriginalImage || product.image || search.imageUrl || ""
       : "";
+  const [uploads, setUploads] = useState<string[]>([]);
   const choices = useMemo(
     () => [
       ...new Set(
         [
           product.aiOriginalImage,
           !product.aiOriginalImage && product.image,
+          ...uploads,
           foundSource,
+          product.brochurePhotoDefault?.image !== product.image &&
+            product.brochurePhotoDefault?.image,
           ...(product.imageChoices || []),
+          ...(product.images || []),
           photoProduct?.localImage,
           product.localImage,
           photoProduct?.image,
@@ -74,12 +86,43 @@ export function ProductImageEditor({
         ),
       ),
     ],
-    [product, photoProduct, foundSource],
+    [product, photoProduct, foundSource, uploads],
   );
-  const [source, setSource] = useState(choices[0] || product.image || "");
-  const [sourceMode, setSourceMode] = useState<"catalog" | "saved" | "upload">(
-    choices.length ? "catalog" : "upload",
+  const [source, setSource] = useState(
+    product.showImage === false ? "" : choices[0] || product.image || "",
   );
+  const [sourceMode, setSourceMode] = useState<"catalog" | "saved">("catalog");
+  const [loadingFile, setLoadingFile] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [remember, setRemember] = useState(!product.brochurePhotoLocalOnly);
+  const [sceneOpen, setSceneOpen] = useState(false);
+  const [prompt, setPrompt] = useState("");
+  const [quota, setQuota] = useState<LifestyleQuota>();
+  const [scene, setScene] = useState<{ image: string; id: string }>();
+  const [useScene, setUseScene] = useState(false);
+  const [rememberScene, setRememberScene] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const uploadVersion = useRef(0);
+  const exhausted =
+    quota &&
+    (quota.used >= quota.limit || quota.attempts >= quota.attemptLimit);
+  useEffect(() => {
+    if (!sceneOpen) return;
+    let active = true;
+    lifestyleQuota()
+      .then((value) => {
+        if (active) setQuota(value);
+      })
+      .catch(() => {
+        if (active)
+          setError(
+            t("Could not load the AI image limit. Upload is still available."),
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [sceneOpen, scene]);
   const [kind, setKind] = useState(
     foundSource && !product.aiOriginalImage
       ? "search"
@@ -114,6 +157,11 @@ export function ProductImageEditor({
     limit: number;
   }>();
   const [error, setError] = useState("");
+  const locked = busy || creating || loadingFile || saving;
+  const selected =
+    useScene && scene ? scene.image : cutout && prepared ? prepared : source;
+  const [loaded, setLoaded] = useState("");
+  const ready = Boolean(selected && selected === loaded);
   const [draggingUpload, setDraggingUpload] = useState(false);
   const selection = useRef("");
   const activePreparation = useRef<AbortController | null>(null);
@@ -135,19 +183,30 @@ export function ProductImageEditor({
   }
   function chooseSource(image: string, nextKind: string) {
     cancelPreparation();
+    uploadVersion.current++;
+    setLoadingFile(false);
     rejectedPreparedImage.current = "";
+    setScene(undefined);
+    setUseScene(false);
+    setRememberScene(false);
+    setRemember(image !== product.image || !product.brochurePhotoLocalOnly);
     setSource(image);
     setKind(nextKind);
-    setCutout(false);
+    setCutout(
+      Boolean(image === product.aiOriginalImage && product.aiCutoutValidated),
+    );
     setInstructions("");
     setError("");
   }
   function close() {
+    if (saving) return;
+    uploadVersion.current++;
     cancelPreparation();
     onClose();
   }
   useEffect(
     () => () => {
+      uploadVersion.current++;
       activePreparation.current?.abort();
       activePreparation.current = null;
       selection.current = "";
@@ -155,12 +214,17 @@ export function ProductImageEditor({
     [],
   );
   useEffect(() => {
-    if (!source && choices[0]) {
+    if (!source && choices[0] && product.showImage !== false) {
       cancelPreparation();
       setSource(choices[0]);
       setCutout(false);
     }
-    if (foundSource && foundSource !== lastFound.current && kind !== "upload") {
+    if (
+      foundSource &&
+      foundSource !== lastFound.current &&
+      !source &&
+      kind !== "upload"
+    ) {
       cancelPreparation();
       setSource(foundSource);
       setKind("search");
@@ -199,28 +263,30 @@ export function ProductImageEditor({
       setError(t("Choose an image under 12 MB."));
       return;
     }
+    if (locked) return;
+    const version = ++uploadVersion.current;
+    setLoadingFile(true);
     try {
-      chooseSource(await readUpload(file), "upload");
-      setSourceMode("upload");
+      const image = await readUpload(file);
+      if (version !== uploadVersion.current) return;
+      setUploads((items) => [image, ...items]);
+      chooseSource(image, "upload");
+      setSourceMode("catalog");
     } catch {
-      setError(t("Could not read this image."));
+      if (version === uploadVersion.current)
+        setError(t("Could not read this image."));
+    } finally {
+      if (version === uploadVersion.current) setLoadingFile(false);
     }
   }
 
   async function prepare() {
-    if (!source || activePreparation.current) return;
-    const regenerate = Boolean(prepared || product.aiOriginalImage || error);
-    const rejectedImage =
-      prepared ||
-      rejectedPreparedImage.current ||
-      (product.aiOriginalImage ? product.image : "");
-    if (regenerate) {
-      setPrepared("");
-      setPreparedMetadata({});
-      setCutout(false);
-      if (product.aiOriginalImage && product.image !== source)
-        onSave({ ...discardPreparedProductPhoto(product), image: source });
-    }
+    if (!source || locked || activePreparation.current) return;
+    const regenerate = Boolean(
+      prepared || rejectedPreparedImage.current || instructions.trim(),
+    );
+    // A preview is not a rejection of the photo already used by the brochure.
+    const rejectedImage = rejectedPreparedImage.current;
     const controller = new AbortController();
     activePreparation.current = controller;
     setError("");
@@ -241,24 +307,27 @@ export function ProductImageEditor({
         )
           setRetryProgress({ attempt, limit });
       };
-      const orientation = await imageOrientation(source, onRetry);
+      const orientation = await imageOrientation(resolveAsset(source), onRetry);
       if (
         controller.signal.aborted ||
         activePreparation.current !== controller ||
         selection.current !== selected
       )
         return;
+      const preparation = buildImagePreparationRequest(product, {
+        image: source,
+        backgroundContext,
+        orientation,
+        retry: regenerate,
+        regenerate,
+        rejectedImage,
+        instructions,
+      });
+      // Only committed manual choices may become future SKU defaults.
+      delete preparation.code;
       const result = await requestAi(
         "ai-remove-background",
-        buildImagePreparationRequest(product, {
-          image: source,
-          backgroundContext,
-          orientation,
-          retry: regenerate,
-          regenerate,
-          rejectedImage,
-          instructions,
-        }),
+        preparation,
         controller.signal,
         { onRetry },
       );
@@ -276,6 +345,8 @@ export function ProductImageEditor({
         throw cause;
       }
       rejectedPreparedImage.current = "";
+      setUseScene(false);
+      setRemember(true);
       setPrepared(result.image);
       setPreparedMetadata(metadata);
       setCutout(true);
@@ -297,25 +368,139 @@ export function ProductImageEditor({
     }
   }
 
-  function apply(original = false) {
-    const usePrepared = !original && cutout && Boolean(prepared);
-    const applicable = usePrepared ? prepared : source;
-    if (!applicable) return;
-    cancelPreparation();
-    onSave({
-      ...(usePrepared
-        ? preparedMetadata
-        : discardPreparedProductPhoto({
-            ...product,
-            image: source,
-            aiOriginalImage: "",
-          })),
-      image: applicable,
-      ...(product.showImage === false ? { showImage: true } : {}),
-      aiOriginalImage: usePrepared ? source : "",
-      skipAiCutout: !usePrepared,
-    });
-    onClose();
+  async function generateScene() {
+    if (
+      locked ||
+      !ready ||
+      !prompt.trim() ||
+      !quota ||
+      exhausted ||
+      activePreparation.current
+    )
+      return;
+    const controller = new AbortController();
+    activePreparation.current = controller;
+    setCreating(true);
+    setError("");
+    try {
+      const orientation = await imageOrientation(resolveAsset(selected));
+      if (controller.signal.aborted) return;
+      const result = await requestAi(
+        "ai-lifestyle",
+        {
+          image: selected,
+          prompt: prompt.trim(),
+          context: "product",
+          orientation,
+          products: [{ name: product.name, category: product.category || "" }],
+          regenerate: true,
+        },
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (!result.resultId || !result.image)
+        throw new Error(t("Could not generate the image."));
+      setScene({ image: result.image, id: result.resultId });
+      setUseScene(true);
+      setRememberScene(false);
+      setPrompt("");
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : t("Could not generate the image."),
+        );
+        lifestyleQuota()
+          .then(setQuota)
+          .catch(() => {});
+      }
+    } finally {
+      if (activePreparation.current === controller) {
+        activePreparation.current = null;
+        setCreating(false);
+      }
+    }
+  }
+
+  async function apply() {
+    if (!ready || locked) return;
+    const usePrepared = !useScene && cutout && Boolean(prepared);
+    const saveDefault = allowDefault && (useScene ? rememberScene : remember);
+    setSaving(true);
+    setError("");
+    try {
+      let image = selected;
+      // A remote catalog link can expire. Keep an approved original in the
+      // same durable store used for computer uploads and validated cutouts.
+      if (
+        saveDefault &&
+        !/^(?:data:|\/api\/assets\/[a-f0-9-]{36}$)/i.test(
+          normalizeApiDocument(image),
+        )
+      ) {
+        const url = new URL(resolveAsset(image), document.baseURI);
+        const proxy =
+          url.protocol === "https:" &&
+          /^(www\.)?neptun-ks\.com$/i.test(url.hostname);
+        const target = proxy
+          ? resolveAsset(
+              `/api/export-image?url=${encodeURIComponent(url.href)}`,
+            )
+          : url.href;
+        const api = new URL(resolveAsset("/api/"), document.baseURI);
+        const response = await fetch(target, {
+          credentials:
+            new URL(target, document.baseURI).origin === api.origin
+              ? "include"
+              : "omit",
+        });
+        const file = await response.blob();
+        if (!response.ok || !file.type.startsWith("image/"))
+          throw new Error(t("Could not save this photo as the default."));
+        image = await readUpload(
+          new File([file], "product-photo", { type: file.type }),
+        );
+      }
+      if (useScene && scene) await acceptLifestyle(scene.id);
+      const choices = [
+        ...new Set([
+          product.aiOriginalImage || product.image,
+          source,
+          ...(product.imageChoices || []),
+        ]),
+      ].filter((choice): choice is string =>
+        Boolean(choice && choice !== image),
+      );
+      onSave({
+        ...discardPreparedProductPhoto(product),
+        ...(usePrepared ? preparedMetadata : { aiReviewedImageSource: image }),
+        image,
+        showImage: true,
+        ...(choices.length ? { imageChoices: choices } : {}),
+        aiOriginalImage: usePrepared ? source : "",
+        skipAiCutout: !usePrepared,
+        ...(allowDefault
+          ? {
+              brochurePhotoLocalOnly: !saveDefault,
+              ...(saveDefault
+                ? {
+                    brochurePhotoDefault: {
+                      image,
+                      chosenAt: new Date().toISOString(),
+                    },
+                  }
+                : {}),
+            }
+          : {}),
+      });
+      onClose();
+    } catch (cause) {
+      setSaving(false);
+      setError(
+        cause instanceof Error ? cause.message : t("Could not use this image."),
+      );
+    }
   }
 
   return (
@@ -354,56 +539,10 @@ export function ProductImageEditor({
           onFindImage={onFindImage}
           canResumeSearch={canResumeSearch}
           onUploadImage={() => {
-            setSourceMode("upload");
             uploadInput.current?.click();
           }}
         />
-        <p>
-          {t(
-            "Choose a catalog photo or upload your own. Double-click the image in the brochure anytime to change it again.",
-          )}
-        </p>
-        {isTelevision(product) && onEditScreen && (
-          <button
-            type="button"
-            className="cs-tv-screen-option cs-tv-wallpaper-option"
-            aria-label={t("Change TV screen image")}
-            onClick={onEditScreen}
-          >
-            <EditorIcon name="screen" />
-            <span>
-              <strong>{t("Change the picture inside this TV")}</strong>
-              <small>
-                {t(
-                  "Upload or choose a wallpaper for this TV or all TVs. The frame and inch label stay visible.",
-                )}
-              </small>
-            </span>
-            <span aria-hidden="true">→</span>
-          </button>
-        )}
-        {onEditArtwork && (
-          <button
-            type="button"
-            className="cs-tv-screen-option cs-add-image-layer-option"
-            aria-label={t("Add image layer")}
-            onClick={onEditArtwork}
-          >
-            <EditorIcon name="image" />
-            <span>
-              <strong>{t("Add image layer")}</strong>
-              <small>
-                {t(
-                  "Place another image over this product. Move and resize it without replacing the product photo.",
-                )}
-              </small>
-            </span>
-            <span aria-hidden="true">+</span>
-          </button>
-        )}
-        <div className="cs-image-drop-hint">
-          {t("Drop an image here or choose a photo below")}
-        </div>
+
         <div className="cs-image-editor-grid">
           <div>
             <div
@@ -415,7 +554,6 @@ export function ProductImageEditor({
                 [
                   ["catalog", "Product photos"],
                   ["saved", "Saved images"],
-                  ["upload", "Upload image"],
                 ] as const
               ).map(([mode, label]) => (
                 <button
@@ -438,16 +576,7 @@ export function ProductImageEditor({
                       strokeLinejoin="round"
                       aria-hidden="true"
                     >
-                      {mode === "saved" ? (
-                        <>
-                          <rect x="3" y="3" width="7" height="7" rx="1" />
-                          <rect x="14" y="3" width="7" height="7" rx="1" />
-                          <rect x="3" y="14" width="7" height="7" rx="1" />
-                          <rect x="14" y="14" width="7" height="7" rx="1" />
-                        </>
-                      ) : (
-                        <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />
-                      )}
+                      <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
                     </svg>
                   )}
                   {t(label)}
@@ -468,10 +597,12 @@ export function ProductImageEditor({
               <div className="cs-image-choices">
                 {choices.map((choice, index) => (
                   <button
-                    key={`${choice}-${index}`}
+                    key={choice}
+                    disabled={locked}
                     type="button"
                     className={source === choice ? "selected" : ""}
                     onClick={() => {
+                      if (choice === source) return;
                       chooseSource(
                         choice,
                         choice === foundSource ? "search" : "catalog",
@@ -485,6 +616,11 @@ export function ProductImageEditor({
                       alt=""
                       referrerPolicy="no-referrer"
                     />
+                    {source === choice && (
+                      <span className="cs-photo-check">
+                        <EditorIcon name="check" />
+                      </span>
+                    )}
                   </button>
                 ))}
                 {!choices.length && (
@@ -501,44 +637,57 @@ export function ProductImageEditor({
                   settings={settings}
                   selected={source}
                   onSelect={(asset) => {
-                    chooseSource(asset.url, "library");
+                    if (!locked && asset.url !== source)
+                      chooseSource(asset.url, "library");
                   }}
                 />
               </section>
             )}
-            <div className="cs-image-upload" hidden={sourceMode !== "upload"}>
-              <span>{t("Upload another image")}</span>
+            <div className="cs-product-upload">
               <FileUpload
                 inputRef={uploadInput}
                 accept="image/*"
+                disabled={locked}
                 aria-label={t("Upload another image")}
                 onChange={(event) => selectUpload(event.target.files?.[0])}
               >
-                {t("Choose image")}
+                {t("Upload from computer")}
               </FileUpload>
+              <small>{t("Or drop a photo here")} · 12 MB</small>
             </div>
-            <p className="cs-image-processing-hint">
-              {t(
-                "Use the selected photo immediately, or remove its background to preview the result first.",
-              )}
-            </p>
+            {isTelevision(product) && onEditScreen && (
+              <Button disabled={locked} onClick={onEditScreen}>
+                <EditorIcon name="screen" />
+                {t("Change TV screen image")}
+              </Button>
+            )}
+            {onEditArtwork && (
+              <Button disabled={locked} onClick={onEditArtwork}>
+                <EditorIcon name="layers" />
+                {t("Add image layer")}
+              </Button>
+            )}
           </div>
           <div className="cs-image-preview-panel">
-            <strong>
-              {cutout && prepared ? t("Prepared image") : t("Selected image")}
-            </strong>
+            <strong>{t("Selected image")}</strong>
             <div className="cs-image-preview">
-              {(cutout && prepared) || source ? (
+              {selected ? (
                 <img
-                  src={resolveAsset((cutout && prepared) || source)}
+                  key={selected}
+                  src={resolveAsset(selected)}
                   alt={product.name}
                   referrerPolicy="no-referrer"
+                  onLoad={() => setLoaded(selected)}
+                  onError={() => {
+                    setLoaded("");
+                    setError(t("Could not read this image."));
+                  }}
                 />
               ) : (
                 <span>{t("Choose a photo")}</span>
               )}
             </div>
-            {prepared && (
+            {(prepared || scene) && (
               <div
                 className="cs-image-version-options"
                 role="group"
@@ -546,49 +695,135 @@ export function ProductImageEditor({
               >
                 <button
                   type="button"
-                  aria-pressed={!cutout}
+                  disabled={locked}
+                  aria-pressed={!useScene && !cutout}
                   onClick={() => {
-                    cancelPreparation();
+                    setUseScene(false);
                     setCutout(false);
+                    setError("");
                   }}
                 >
                   {t("Original photo")}
                 </button>
-                <button
-                  type="button"
-                  aria-pressed={cutout}
-                  onClick={() => setCutout(true)}
-                >
-                  {t("Background removed")}
-                </button>
+                {prepared && (
+                  <button
+                    type="button"
+                    disabled={locked}
+                    aria-pressed={!useScene && cutout}
+                    onClick={() => {
+                      setUseScene(false);
+                      setCutout(true);
+                      setError("");
+                    }}
+                  >
+                    {t("Background removed")}
+                  </button>
+                )}
+                {scene && (
+                  <button
+                    type="button"
+                    disabled={locked}
+                    aria-pressed={useScene}
+                    onClick={() => {
+                      setUseScene(true);
+                      setError("");
+                    }}
+                  >
+                    {t("Lifestyle image")}
+                  </button>
+                )}
               </div>
             )}
-            {cutout && (
-              <small>
-                {t(
-                  "Check that every part of the product is visible before using the image.",
-                )}
-              </small>
+            <div className="cs-product-ai">
+              <Button onClick={prepare} disabled={!ready || locked || useScene}>
+                <EditorIcon name="sparkles" />
+                {prepared
+                  ? t("Remove background again")
+                  : t("Remove background with AI")}
+              </Button>
+              <Button
+                aria-expanded={sceneOpen}
+                disabled={!ready || locked}
+                onClick={() => {
+                  setSceneOpen(!sceneOpen);
+                  setError("");
+                }}
+              >
+                <EditorIcon name="sparkles" />
+                {t("Lifestyle with AI")}
+              </Button>
+            </div>
+            {sceneOpen ? (
+              <div className="cs-product-scene">
+                <label className="cs-image-repair-note">
+                  {t("Describe the scene for the selected product")}
+                  <textarea
+                    autoFocus
+                    rows={3}
+                    maxLength={1000}
+                    disabled={locked}
+                    value={prompt}
+                    onChange={(event) => setPrompt(event.target.value)}
+                    placeholder={t(
+                      "On a kitchen counter in warm morning light",
+                    )}
+                  />
+                </label>
+                <small role="status">
+                  {exhausted
+                    ? t(
+                        "Monthly AI image limit reached. You can still upload an image.",
+                      )
+                    : quota
+                      ? `${quota.used} / ${quota.limit} ${t("AI images used this month")} · ${quota.attempts} / ${quota.attemptLimit} ${t("attempts")}`
+                      : error
+                        ? ""
+                        : t("Loading image limit…")}
+                </small>
+                <Button
+                  disabled={
+                    !ready || locked || !quota || exhausted || !prompt.trim()
+                  }
+                  onClick={generateScene}
+                >
+                  {creating ? t("Preparing image…") : t("Generate image")}
+                </Button>
+              </div>
+            ) : (
+              !useScene && (
+                <details className="cs-photo-refine">
+                  <summary>{t("Describe what needs fixing")}</summary>
+                  <label className="cs-image-repair-note">
+                    <textarea
+                      aria-label={t("Describe what needs fixing")}
+                      value={instructions}
+                      onChange={(event) => setInstructions(event.target.value)}
+                      maxLength={1000}
+                      rows={3}
+                      disabled={locked}
+                      placeholder={t(
+                        "For example: remove the white border and keep the entire product, including its stand.",
+                      )}
+                    />
+                  </label>
+                </details>
+              )
             )}
-            <label className="cs-image-repair-note">
-              <span>{t("Describe what needs fixing")}</span>
-              <textarea
-                aria-label={t("Describe what needs fixing")}
-                value={instructions}
-                onChange={(event) => setInstructions(event.target.value)}
-                maxLength={1000}
-                rows={3}
-                placeholder={t(
-                  "For example: remove the white border and keep the entire product, including its stand.",
-                )}
-                disabled={busy}
-              />
-              <small>
-                {t(
-                  "Keep the model, colors, labels and all product parts unchanged.",
-                )}
-              </small>
-            </label>
+            {allowDefault && selected && (
+              <label className="cs-photo-default">
+                <input
+                  type="checkbox"
+                  checked={useScene ? rememberScene : remember}
+                  disabled={locked}
+                  onChange={(event) =>
+                    (useScene ? setRememberScene : setRemember)(
+                      event.target.checked,
+                    )
+                  }
+                />
+                {t("Use this photo by default in new brochures")}
+              </label>
+            )}
             {error && (
               <p className="cs-image-error" role="alert">
                 {error}
@@ -606,42 +841,28 @@ export function ProductImageEditor({
         </div>
       </div>
       <div className="cs-modal-actions cs-image-editor-actions">
-        {product.image && product.showImage !== false && (
-          <Button
-            onClick={() => {
-              cancelPreparation();
-              onSave({
-                image: product.image!,
-                aiOriginalImage: product.aiOriginalImage || "",
-                skipAiCutout: Boolean(product.skipAiCutout),
-                showImage: false,
-              });
-              onClose();
-            }}
-          >
-            {t("Remove image")}
-          </Button>
-        )}
-        <Button onClick={prepare} disabled={!source || busy}>
-          {busy
-            ? t("Preparing image…")
-            : error
-              ? t("Retry background removal")
-              : prepared || product.aiOriginalImage
-                ? t("Remove background again")
-                : t("Remove background")}
+        {product.showImage !== false &&
+          (product.image || product.localImage || product.imageUrl) && (
+            <Button
+              disabled={locked}
+              onClick={() => {
+                onSave({ showImage: false });
+                onClose();
+              }}
+            >
+              <EditorIcon name="trash" />
+              {t("Remove image")}
+            </Button>
+          )}
+        <Button disabled={saving} onClick={close}>
+          {t("Cancel")}
         </Button>
-        {(busy || (prepared && cutout)) && (
-          <Button onClick={() => apply(true)} disabled={!source}>
-            {t("Use original photo")}
-          </Button>
-        )}
-        <Button
-          tone="primary"
-          disabled={!source || busy}
-          onClick={() => apply()}
-        >
-          {t("Use this image")}
+        <Button tone="primary" disabled={!ready || locked} onClick={apply}>
+          {saving
+            ? t("Saving…")
+            : useScene
+              ? t("Apply lifestyle image")
+              : t("Use this image")}
         </Button>
       </div>
     </Modal>

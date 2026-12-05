@@ -17,6 +17,7 @@
     "typecheck:settings": "tsc --noEmit -p tsconfig.settings.json"
   },
   "dependencies": {
+    "@jsquash/jpeg": "^1.6.0",
     "@tiptap/extension-color": "^3.31.3",
     "@tiptap/extension-image": "^3.31.3",
     "@tiptap/extension-link": "^3.31.3",

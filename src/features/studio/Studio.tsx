@@ -2605,6 +2605,10 @@ export function BrochureEditor({
         Object.assign(item, discardPreparedProductPhoto({ ...item, image, aiOriginalImage: "" }), {
           image,
           brochureImageManual: true,
+          ...(draft.brochureWorkflowVersion === 1 && {
+            brochurePhotoDefault: { image, chosenAt: new Date().toISOString() },
+            brochurePhotoLocalOnly: false,
+          }),
           showImage: true,
           skipAiCutout: true,
           aiReviewedImageSource: image,
@@ -5369,22 +5373,20 @@ export default function App({
     const timer = requestAnimationFrame(async () => {
       const stack = document.querySelector<HTMLElement>(".print-stack");
       if (!stack) return;
-      const unavailable = await readyImages(stack);
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      if (cancelled) return;
-      if (unavailable.length) {
-        const names = [...new Set(unavailable.map(({ alt }) => alt || t("Page artwork")))];
-        const confirmed = await confirmDialog({
-          title: t("Some photos are missing or unavailable"),
-          message: `${t("The photos listed below are missing or could not be loaded. Their spaces will stay blank; prices and other content will be included. Download anyway or return to the editor to add the photos.")}\n\n${names.join("\n")}`,
-          confirmLabel: t("Download anyway"),
-          cancelLabel: t("Cancel"),
-        });
+      try {
+        const unavailable = await readyImages(stack);
         if (cancelled) return;
-        if (!confirmed) {
-          setPendingPrint(null);
-          return;
+        if (unavailable.length) {
+          const names = [...new Set(unavailable.map(({ alt }) => alt || t("Page artwork")))];
+          throw new Error([t("An image could not be exported. Please retry."), ...names].join(" · "));
         }
+      } catch (cause) {
+        if (!cancelled) {
+          logBrochureExport(pendingPrint.audit, "failed");
+          setToast(cause instanceof Error ? cause.message : t("Could not prepare brochure pages."));
+          setPendingPrint(null);
+        }
+        return;
       }
       const pages = splitPages(printSource);
       const { pdfWidthMm, pdfHeightMm } = brochureExportGeometry(printSource);
@@ -7527,6 +7529,7 @@ export default function App({
           readUpload={readImage}
           settings={settings}
           product={imageEditProduct}
+          allowDefault={campaign.brochureWorkflowVersion === 1}
           onEditArtwork={() => {
             setImageEditCode(null);
             setDetail({
@@ -7573,6 +7576,10 @@ export default function App({
                 (product: Product) => String(product.code) === imageEditCode,
               );
               if (!current) return;
+              if (preparationMetadata.showImage === false) {
+                current.showImage = false;
+                return;
+              }
               current.screenArtwork = screenArtworkForPhotoChange(
                 current.screenArtwork,
                 current.image,

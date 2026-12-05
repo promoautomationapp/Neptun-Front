@@ -4,6 +4,9 @@ import {
   effectiveProductArtworks,
   defaultProductArtworks,
 } from "./productArtwork";
+import { createPortal } from "react-dom";
+import { ProductImageEditor } from "./ProductImageEditor";
+import { bundleMemberByCode } from "./bundleMemberUpdates";
 import { ImageUploadButton } from "./ImageUploadButton";
 import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { t } from "./i18n";
@@ -40,6 +43,9 @@ export function ProductArtworkControls({
     : saved;
   const latest = useRef(artworks);
   latest.current = artworks;
+  const [editingId, setEditingId] = useState<string>();
+  const editing = artworks.find(item => item.id === editingId);
+  const member = editing?.memberCode != null ? bundleMemberByCode(product, editing.memberCode) : null;
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [capacityDraft, setCapacityDraft] = useState<{
@@ -277,11 +283,14 @@ export function ProductArtworkControls({
                   />
                 </label>
               </div>
+            ) : editableMembers && artwork.type === "bundle-product" && artwork.memberCode != null && bundleMemberByCode(product, artwork.memberCode) ? (
+              <button type="button" className="cs-button secondary" onClick={() => setEditingId(artwork.id)}>
+                {!artwork.hidden && artwork.image && <img src={artwork.image} alt="" width="38" height="38" style={{objectFit:"contain"}} />}
+                {t(artwork.hidden || !artwork.image ? "Upload product photo" : "Change image")}
+              </button>
             ) : (
               <ImageUploadButton
-                label={t(editableMembers && artwork.type === "bundle-product"
-                  ? artwork.hidden || !artwork.image ? "Upload product photo" : "Replace product photo"
-                  : "Replace product image or badge")}
+                label={t("Replace product image or badge")}
                 value={artwork.hidden ? undefined : artwork.image}
                 onFile={(file) => upload(file, artwork.id)}
               />
@@ -327,6 +336,27 @@ export function ProductArtworkControls({
           "Additional images stay with this product. No AI preparation is required.",
         )}
       />
+      {editing && member && createPortal(
+        <ProductImageEditor
+          key={editing.id}
+          product={{...member, image: editing.image || member.image, showImage: !editing.hidden}}
+          catalogProduct={member.catalogMissing ? undefined : member}
+          readUpload={readImage}
+          allowDefault
+          onClose={() => setEditingId(undefined)}
+          onSave={changes => {
+            if (changes.showImage === false) {
+              patch(editing.id, {hidden:true});
+              return;
+            }
+            const update = patchProductArtwork(product, latest.current, editing.id, {
+              image: changes.image, hidden: false, usesPrimaryImage: false,
+            });
+            const updated = bundleMemberByCode(update, member.code);
+            if (updated) Object.assign(updated, changes);
+            onChange(update);
+          }}
+        />, document.body)}
       {uploading && <small role="status">{t("Reading image…")}</small>}
       {error && (
         <p className="product-artwork-error" role="alert">

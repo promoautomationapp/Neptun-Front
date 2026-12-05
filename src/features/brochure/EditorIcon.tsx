@@ -11,6 +11,7 @@ export function EditorIcon({
     | "layout"
     | "calendar"
     | "price"
+    | "sparkles"
     | "check"
     | "close"
     | "image"
@@ -35,7 +36,9 @@ export function EditorIcon({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {name === "page" ? (
+      {name === "sparkles" ? (
+        <path d="m10 4 2.2 6.8L19 13l-6.8 2.2L10 22l-2.2-6.8L1 13l6.8-2.2L10 4ZM19 2v6m-3-3h6m-2 12v4m-2-2h4" />
+      ) : name === "page" ? (
         <>
           <path d="M14 2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9Z" />
           <path d="M14 2v7h7M7 14h10M7 18h6" />

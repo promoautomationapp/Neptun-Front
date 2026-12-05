@@ -355,6 +355,7 @@ function ArtworkPhoto({
         crossOrigin={
           member && isTelevision(member) ? "use-credentials" : undefined
         }
+        data-brochure-photo-source={photo !== artwork.image ? artwork.image : undefined}
         alt={label}
         draggable={false}
         referrerPolicy="no-referrer"

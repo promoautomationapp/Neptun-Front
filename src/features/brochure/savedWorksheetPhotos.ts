@@ -80,7 +80,11 @@ function withPhoto(p: Product, photo: Photo): Product {
         : { aiReviewedImageSource: photo.image }),
     });
   }
-  if (photo.manual) next.skipAiCutout = true;
+  if (photo.manual) {
+    next.skipAiCutout = true;
+    next.brochureImageManual = true;
+    if (!photo.prepared) next.aiReviewedImageSource = photo.image;
+  }
   return next;
 }
 
@@ -168,6 +172,7 @@ export function reuseSavedPhotos(
           !needed.has(key) ||
           !p.image ||
           p.showImage === false ||
+          p.brochurePhotoLocalOnly ||
           p.aiCutoutValidated === false ||
           !/^\/api\/assets\/[a-f0-9-]{36}$/i.test(normalizeApiDocument(p.image))
         )
@@ -195,6 +200,8 @@ export function reuseSavedPhotos(
           photo.brand.trim().toUpperCase() === p.brand.trim().toUpperCase(),
       );
     const prior =
+      candidates?.filter(photo => photo.brochurePhotoDefault?.image === photo.image)
+        .sort((a, b) => (b.brochurePhotoDefault?.chosenAt || "").localeCompare(a.brochurePhotoDefault?.chosenAt || ""))[0] ||
       candidates?.find(
         (photo) => photo.brochureImageManual || photo.skipAiCutout,
       ) || candidates?.[0];

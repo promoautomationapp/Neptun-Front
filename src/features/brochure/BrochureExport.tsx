@@ -1,3 +1,4 @@
+import { SOCIAL_PRESETS } from "../social/postModel";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import type { Campaign, Product, Settings } from "../../domain/models";
 import { resolveAsset } from "../../api/client";
@@ -23,7 +24,6 @@ import { coverProducts } from "./campaignPages";
 import { productPdfLinkCoverage, productPdfLinks } from "./pdfProductLinks";
 import { brochureExportSnapshot, logBrochureExport } from "./brochureExportActivity";
 import { brochureIsOffline } from "./brochureDraftImages";
-import { campaignEditSignature } from "./campaignEditHistory";
 
 function neptunExportImage(source: string) {
   if (brochureIsOffline()) return;
@@ -75,16 +75,68 @@ function canvasBlob(
 
 const WEBSITE_PDF_LIMIT = 4_990_000;
 
-async function websitePageJpeg(canvas: HTMLCanvasElement, budget: number) {
+const socialSizes = SOCIAL_PRESETS.filter(({id}) => ["ig-feed", "fb-feed", "tiktok"].includes(id));
+
+function socialCanvas(source: HTMLCanvasElement, size: typeof socialSizes[number]) {
+  const output = document.createElement("canvas");
+  output.width = size.width;
+  output.height = size.height;
+  const context = output.getContext("2d");
+  if (!context) throw new Error(t("Could not create the image file."));
+  const scale = Math.min(size.width / source.width, size.height / source.height);
+  const w = Math.round(source.width * scale), h = Math.round(source.height * scale);
+  // Keep every edge of the artwork. Extend the edge color into unused space.
+  const color = source.getContext("2d")?.getImageData(1, 1, 1, 1).data;
+  context.fillStyle = color?.[3] ? `rgb(${color[0]},${color[1]},${color[2]})` : "#fff";
+  context.fillRect(0, 0, size.width, size.height);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(source, Math.floor((size.width - w) / 2), Math.floor((size.height - h) / 2), w, h);
+  return output;
+}
+
+function websiteEncoder() {
+  let worker: Worker | undefined;
+  let fallback = false;
+  const stop = () => { worker?.terminate(); worker = undefined; };
+  return {
+    stop,
+    async compress(source: HTMLCanvasElement, budget: number) {
+      if (fallback) return;
+      try {
+        const pixels = source.getContext("2d")!.getImageData(0, 0, source.width, source.height);
+        const encoder = worker ??= new Worker(new URL("./websiteJpeg.worker.ts", import.meta.url), {type: "module"});
+        const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+          const timer = setTimeout(reject, 45000);
+          encoder.onmessage = event => {
+            clearTimeout(timer);
+            if (event.data?.byteLength) resolve(event.data);
+            else reject();
+          };
+          encoder.onerror = () => { clearTimeout(timer); reject(); };
+          encoder.postMessage({ pixels, budget }, [pixels.data.buffer]);
+        });
+        return new Blob([bytes], {type: "image/jpeg"});
+      } catch {
+        stop();
+        fallback = true;
+        return;
+      }
+    },
+  };
+}
+
+async function websitePageJpeg(canvas: HTMLCanvasElement, budget: number, encoder: ReturnType<typeof websiteEncoder>) {
   const resized = canvas.ownerDocument.createElement("canvas");
   try {
     let source = canvas;
     for (;;) {
-      const highQuality = await canvasBlob(source, "image/jpeg", 0.98);
+      const optimized = await encoder.compress(source, budget);
+      if (optimized && optimized.size <= budget) return optimized;
+      const highQuality = optimized || await canvasBlob(source, "image/jpeg", 0.98);
       if (highQuality.size <= budget) return highQuality;
       let low = 0.76;
       let high = 0.98;
-      let best = await canvasBlob(source, "image/jpeg", low);
+      let best = optimized || await canvasBlob(source, "image/jpeg", low);
       if (best.size <= budget) {
         for (let pass = 0; pass < 6; pass++) {
           const quality = (low + high) / 2;
@@ -97,7 +149,7 @@ async function websitePageJpeg(canvas: HTMLCanvasElement, budget: number) {
         return best;
       }
       if (source.width <= 128) throw new Error(t("Could not fit this brochure under 4.99 MB."));
-      const factor = Math.min(0.9, Math.sqrt(budget / best.size));
+      const factor = Math.min(0.96, Math.sqrt(budget / best.size) * 0.97);
       resized.width = Math.max(128, Math.floor(source.width * factor));
       resized.height = Math.max(1, Math.round(resized.width * canvas.height / canvas.width));
       const context = resized.getContext("2d");
@@ -208,39 +260,76 @@ function useExportImage(image: HTMLImageElement, source: string) {
   image.src = source;
 }
 
+function excludedFromExport(image: Element) {
+  return Boolean(image.closest('[data-export-hide="true"], .brochure-photo-hidden'));
+}
+
+// Font completion, local cutouts, ResizeObservers and screen annotations may
+// each change the next frame. Wait for stable painted geometry at layout size.
+async function settleArtwork(root: HTMLElement) {
+  let previous = "";
+  let stable = 0;
+  for (let frame = 0; frame < 30; frame++) {
+    await nextFrame();
+    await root.ownerDocument.fonts.ready;
+    const layout = Array.from(root.querySelectorAll(
+      "img, .brochure-inch-label, .bundle-inch-label, .campaign-asset-artwork, .brochure-product, .brochure-spec, .brochure-format-content",
+    ), node => {
+      const {x,y,width,height} = node.getBoundingClientRect();
+      return [x,y,width,height].map(n => Math.round(n * 100)).join(",");
+    }).join("|");
+    stable = layout === previous ? stable + 1 : 0;
+    if (stable >= 2) return;
+    previous = layout;
+  }
+  throw new Error(t("The page is still updating. Please retry the download."));
+}
+
 export async function readyImages(root: HTMLElement) {
   await root.ownerDocument.fonts.ready;
   const preview = decodedPreviewImages(root);
-  const unavailable: HTMLImageElement[] = [];
-  await Promise.all([...root.querySelectorAll("img")].map(async (image) => {
-    image.loading = "eager";
-    const original = image.src;
-    const source = rasterImageSource(image);
-    const candidates = photoKeys(image).map((key) => preview.get(key));
-    // If the editor has already prepared a transparent version of this exact
-    // source, use it before reloading the original for the offscreen stage.
-    const prepared = candidates.find((candidate) =>
-      candidate && rasterImageSource(candidate).startsWith("data:") &&
-      rasterImageSource(candidate) !== source,
+  const checked = new Map<HTMLImageElement, string>();
+  const unavailable = new Set<HTMLImageElement>();
+  for (let pass = 0; pass < 4; pass++) {
+    const images = [...root.querySelectorAll("img")].filter(image =>
+      !excludedFromExport(image) && checked.get(image) !== image.src,
     );
-    if (prepared) useExportImage(image, rasterImageSource(prepared));
-    if (await waitForImage(image, Date.now() + 10_000)) return;
-    const current = candidates.find(Boolean);
-    const embedded = current && loadedImageData(current);
-    if (embedded && embedded !== image.src) {
-      useExportImage(image, embedded);
-      if (await waitForImage(image, Date.now() + 3_000)) return;
-    }
-    const proxy = neptunExportImage(original);
-    if (proxy && proxy !== image.src) {
-      useExportImage(image, proxy);
-      if (await waitForImage(image, Date.now() + 10_000)) return;
-    }
-    unavailable.push(image);
-    blankUnavailableImage(image);
-  }));
-  await nextFrame();
-  return unavailable;
+    await Promise.all(images.map(async (image) => {
+      image.loading = "eager";
+      const original = image.src;
+      const candidates = photoKeys(image).map(key => preview.get(key));
+      const prepared = candidates.find(candidate =>
+        candidate && rasterImageSource(candidate).startsWith("data:") &&
+        rasterImageSource(candidate) !== rasterImageSource(image),
+      );
+      if (prepared) useExportImage(image, rasterImageSource(prepared));
+      let ready = await waitForImage(image, Date.now() + 10_000);
+      if (!ready) {
+        const current = candidates.find(Boolean);
+        const embedded = current && loadedImageData(current);
+        if (embedded && embedded !== image.src) {
+          useExportImage(image, embedded);
+          ready = await waitForImage(image, Date.now() + 3_000);
+        }
+      }
+      if (!ready) {
+        const proxy = neptunExportImage(original);
+        if (proxy && proxy !== image.src) {
+          useExportImage(image, proxy);
+          ready = await waitForImage(image, Date.now() + 10_000);
+        }
+      }
+      checked.set(image, image.src);
+      if (ready) unavailable.delete(image);
+      else unavailable.add(image);
+    }));
+    await settleArtwork(root);
+    if ([...root.querySelectorAll("img")].every(image =>
+      excludedFromExport(image) || checked.get(image) === image.src,
+    )) return [...unavailable].filter(image => root.contains(image) && !excludedFromExport(image) &&
+      !readyPhoto(image) && image.getClientRects().length && getComputedStyle(image).visibility !== "hidden");
+  }
+  throw new Error(t("The page is still updating. Please retry the download."));
 }
 
 export function missingExportPhotos(
@@ -339,9 +428,18 @@ export function preserveExportTypography(page: HTMLElement) {
       ".brochure-apple-offer-branding .campaign-asset-artwork",
       ".brochure-apple-offer-branding img",
       ".brochure-inch-label",
+      ".bundle-inch-label",
+      ".apple-photo-clearance-primary",
+      ".brochure-product-image",
+      ".brochure-screen-image",
+      ".bundle-screen-artwork",
+      ".product-artwork-item",
+      ".brochure-format-content",
+      "[data-apple-photo-clearance]",
+      "[data-brochure-photo-source]",
     ].join(","))) {
       // Keep the measured artwork boxes when the rasterizer clones the page into an SVG.
-      for (const property of ["width", "height", "top", "left", "transform", "transform-origin"]) {
+      for (const property of ["width", "height", "top", "left", "transform", "transform-origin", "translate", "rotate", "scale", "object-fit", "object-position"]) {
         const value = computed.getPropertyValue(property);
         if (value && value !== "auto") typography.setProperty(property, value, "important");
       }
@@ -372,11 +470,11 @@ function readImageBlob(blob: Blob) {
   });
 }
 
-async function embedLoadedPageImages(page: HTMLElement, signal: AbortSignal) {
+// Embed in a detached copy. Replacing src on the React page fires photo-fit
+// and Apple clearance handlers again, potentially moving layers mid-capture.
+async function embedLoadedPageImages(page: HTMLElement, snapshot: HTMLElement, signal: AbortSignal) {
   const preview = decodedPreviewImages(page);
-  const original = new Map<HTMLImageElement, { src: string | null; srcset: string | null }>();
   const cache = new Map<string, Promise<string | undefined>>();
-  const originalStyles = new Map<HTMLElement, Map<string, [string, string]>>();
   const apiOrigin = new URL(resolveAsset("/api/"), page.baseURI).origin;
   const load = (source: string) => {
     let pending = cache.get(source);
@@ -405,20 +503,34 @@ async function embedLoadedPageImages(page: HTMLElement, signal: AbortSignal) {
     }
     return pending;
   };
-  const embeds = [...page.querySelectorAll("img")].map(async (image) => {
+  const copies = snapshot.querySelectorAll("img");
+  const embeds = [...page.querySelectorAll("img")].map(async (image, index) => {
+    const copy = copies[index]!;
+    if (excludedFromExport(image) || !image.getClientRects().length || getComputedStyle(image).visibility === "hidden") {
+      blankUnavailableImage(copy);
+      return;
+    }
+    copy.loading = "eager";
+    copy.removeAttribute("srcset");
     const source = rasterImageSource(image);
-    if (!readyPhoto(image) || source.startsWith("data:")) return;
+    if (!readyPhoto(image)) throw new Error(t("An image could not be exported. Please retry."));
+    if (source.startsWith("data:")) { copy.src = source; return; }
     let embedded = await load(source);
     const reusable = preview.get(source);
     if (!embedded) embedded = loadedImageData(image) || (reusable && loadedImageData(reusable));
     const proxy = !embedded && neptunExportImage(source);
     if (proxy) embedded = await load(proxy);
-    if (!embedded || rasterImageSource(image) !== source) return;
-    original.set(image, { src: image.getAttribute("src"), srcset: image.getAttribute("srcset") });
-    useExportImage(image, embedded);
+    if (rasterImageSource(image) !== source)
+      throw new Error(t("The page is still updating. Please retry the download."));
+    useExportImage(copy, embedded || source);
   });
   const view = page.ownerDocument.defaultView;
-  if (view) for (const node of [page, ...page.querySelectorAll<HTMLElement>("*")]) {
+  const copiesByIndex = [snapshot, ...snapshot.querySelectorAll<HTMLElement>("*")];
+  if (view) for (const [index, node] of [page, ...page.querySelectorAll<HTMLElement>("*")].entries()) {
+    const copy = copiesByIndex[index]!;
+    if (node instanceof HTMLCanvasElement && copy instanceof HTMLCanvasElement && node.width && node.height)
+      copy.getContext("2d")?.drawImage(node, 0, 0);
+    if (excludedFromExport(node)) continue;
     const style = view.getComputedStyle(node);
     for (const property of ["background-image", "mask-image"]) {
       const value = style.getPropertyValue(property);
@@ -437,26 +549,16 @@ async function embedLoadedPageImages(page: HTMLElement, signal: AbortSignal) {
           if (data) embedded = embedded.replace(segment, `url("${data}")`);
         }
         if (embedded === value) return;
-        const properties = originalStyles.get(node) ?? new Map();
-        properties.set(property, [node.style.getPropertyValue(property), node.style.getPropertyPriority(property)]);
-        originalStyles.set(node, properties);
-        node.style.setProperty(property, embedded, "important");
+        copy.style.setProperty(property, embedded, "important");
       })());
     }
   }
   await Promise.all(embeds);
-  return () => {
-    original.forEach(({ src, srcset }, image) => {
-      if (srcset === null) image.removeAttribute("srcset");
-      else image.setAttribute("srcset", srcset);
-      if (src === null) image.removeAttribute("src");
-      else image.setAttribute("src", src);
-    });
-    originalStyles.forEach((properties, node) => properties.forEach(([value, priority], property) => {
-      if (value) node.style.setProperty(property, value, priority);
-      else node.style.removeProperty(property);
-    }));
-  };
+  await Promise.all([...copies].map(async image => {
+    if (image.src === blankExportImage) return;
+    if (!(await waitForImage(image, Date.now() + 10_000)))
+      throw new Error(t("An image could not be exported. Please retry."));
+  }));
 }
 
 export async function captureBrochurePage(
@@ -483,14 +585,17 @@ export async function captureBrochurePage(
         "The brochure preview size does not match the selected format. Please retry.",
       ),
     );
-  const restoreTypography = preserveExportTypography(page);
+  const snapshot = page.cloneNode(true) as HTMLElement;
+  let restoreTypography: (() => void) | undefined;
   const resources = new AbortController();
   const timeout = setTimeout(() => resources.abort(), 30_000);
-  let restoreImages: (() => void) | undefined;
   try {
     // Preserve assets that were already visible before the rasterizer clones the page.
-    restoreImages = await embedLoadedPageImages(page, resources.signal);
-    const canvas = await toCanvas(page, {
+    await embedLoadedPageImages(page, snapshot, resources.signal);
+    // Keep the original page context for container units and inherited styles.
+    page.after(snapshot);
+    restoreTypography = preserveExportTypography(snapshot);
+    const canvas = await toCanvas(snapshot, {
       width: rect.width,
       height: rect.height,
       canvasWidth: geometry.canvasWidth,
@@ -525,8 +630,8 @@ export async function captureBrochurePage(
   } finally {
     clearTimeout(timeout);
     resources.abort();
-    restoreImages?.();
-    restoreTypography();
+    restoreTypography?.();
+    snapshot.remove();
   }
 }
 
@@ -576,6 +681,8 @@ export function BrochureExport({
     () => exportLayout(campaign), [campaign],
   );
   const [format, setFormat] = useState("pdf");
+  const [sizeId, setSizeId] = useState("default");
+  const social = format !== "pdf" ? socialSizes.find(size => size.id === sizeId) : undefined;
   const [compactPdf, setCompactPdf] = useState(false);
   const [websitePdf, setWebsitePdf] = useState(false);
   const [scope, setScope] = useState("all");
@@ -588,13 +695,6 @@ export function BrochureExport({
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
-  const [pendingFile, setPendingFile] = useState<{
-    blob: Blob;
-    filename: string;
-    snapshot: ReturnType<typeof brochureExportSnapshot>;
-    design: string;
-    settings: Settings;
-  } | null>(null);
   const [unavailablePhotos, setUnavailablePhotos] = useState<string[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
   const currentPage = Math.max(0, Math.min(pageCount - 1, pageIndex));
@@ -614,12 +714,10 @@ export function BrochureExport({
       campaign.brochureWorkflowVersion === 1,
     ),
   );
-  const currentDesign = useMemo(() => campaignEditSignature(campaign), [campaign]);
-  const prepared = pendingFile?.design === currentDesign && pendingFile.settings === settings;
-  const warnings = prepared ? unavailablePhotos : knownMissing;
+  const warnings = unavailablePhotos.length ? unavailablePhotos : knownMissing;
   function resetPreparedDownload() {
-    setPendingFile(null);
     setUnavailablePhotos([]);
+    setError("");
   }
 
   async function download() {
@@ -629,13 +727,6 @@ export function BrochureExport({
       setError(t("This brochure has been deleted."));
       return;
     }
-    const design = campaignEditSignature(latest);
-    if (pendingFile?.design === design && pendingFile.settings === settings) {
-      saveBlob(pendingFile.blob, pendingFile.filename);
-      logBrochureExport(pendingFile.snapshot);
-      onClose();
-      return;
-    }
     const { pageCount, pages, geometry: fullGeometry, labels } = exportLayout(latest);
     const selectedPage = Math.max(0, Math.min(pageCount - 1, pageIndex));
     const indexes = scope === "all" ? Array.from({ length: pageCount }, (_, index) => index) : [selectedPage];
@@ -643,6 +734,7 @@ export function BrochureExport({
     const geometry = website && indexes.length > 1
       ? brochureExportGeometry(latest, fullGeometry.previewWidth, "print")
       : fullGeometry;
+    const encoder = websiteEncoder();
     let websiteBudget = WEBSITE_PDF_LIMIT - Math.max(50_000, indexes.length * 4_000);
     const snapshot = brochureExportSnapshot(
       latest,
@@ -655,12 +747,12 @@ export function BrochureExport({
     resetPreparedDownload();
     setRenderJob({ campaign: latest, settings });
     try {
-      const knownMissing = indexes.flatMap((index) => missingExportPhotos(
-        index === 0 ? coverProducts(latest) : pages[index - 1]?.products || [],
-        labels[index] || `${t("Page")} ${index + 1}`,
-        latest.brochureWorkflowVersion === 1,
-      ));
-      const unavailable = new Set(knownMissing);
+      const unavailable = new Set<string>();
+      function requireCompletePage() {
+        if (!unavailable.size) return;
+        setUnavailablePhotos([...unavailable]);
+        throw new Error(t("An image could not be exported. Please retry."));
+      }
       let file: { blob: Blob; filename: string } | undefined;
       const base = fileBase(latest.name);
       let pdf: jsPDF | undefined;
@@ -705,6 +797,7 @@ export function BrochureExport({
           );
         };
         (await readyImages(stage)).forEach(recordUnavailable);
+        requireCompletePage();
         // A later page may introduce a font used only by SVG inch labels or
         // price artwork. Never reuse an incomplete first-page font subset.
         const fontEmbedCSS = await brochureExportFontCSS(stage);
@@ -719,6 +812,7 @@ export function BrochureExport({
           fontEmbedCSS,
           onUnavailableImage: recordUnavailable,
         });
+        requireCompletePage();
         if (format !== "png") {
           // Paint behind transparent pixels rather than replacing the page's
           // own background through html-to-image's backgroundColor option.
@@ -738,7 +832,7 @@ export function BrochureExport({
               geometry.orientation,
             );
           const jpeg = website
-            ? await websitePageJpeg(canvas, Math.floor(websiteBudget / (indexes.length - position)))
+            ? await websitePageJpeg(canvas, Math.floor(websiteBudget / (indexes.length - position)), encoder)
             : compactPdf ? await canvasBlob(canvas, "image/jpeg", 0.98) : undefined;
           if (website && jpeg) websiteBudget -= jpeg.size;
           const image = jpeg ? new Uint8Array(await jpeg.arrayBuffer()) : canvas;
@@ -767,12 +861,14 @@ export function BrochureExport({
             });
         } else {
           const extension = format === "png" ? "png" : "jpg";
+          const output = social ? socialCanvas(canvas, social) : canvas;
           const blob = await canvasBlob(
-            canvas,
+            output,
             format === "png" ? "image/png" : "image/jpeg",
             1,
           );
-          const filename = `${base}-page-${String(index + 1).padStart(2, "0")}.${extension}`;
+          if (social) output.width = output.height = 0;
+          const filename = `${base}${social ? "-" + social.id : ""}-page-${String(index + 1).padStart(2, "0")}.${extension}`;
           if (zip) zip.file(filename, blob);
           else file = { blob, filename };
         }
@@ -797,15 +893,10 @@ export function BrochureExport({
             compression: "DEFLATE",
             compressionOptions: { level: 3 },
           }),
-          filename: `${base}-${format}-pages.zip`,
+          filename: `${base}${social ? "-" + social.id : ""}-${format}-pages.zip`,
         };
       }
       if (!file) throw new Error(t("Could not create the image file."));
-      if ([...unavailable].some((item) => !knownMissing.includes(item))) {
-        setUnavailablePhotos([...unavailable]);
-        setPendingFile({ ...file, snapshot, design, settings });
-        return;
-      }
       saveBlob(file.blob, file.filename);
       logBrochureExport(snapshot);
       onClose();
@@ -818,6 +909,7 @@ export function BrochureExport({
       );
     } finally {
       setProgress("");
+      encoder.stop();
       setRenderIndexes([]);
       setRenderJob(null);
       setBusy(false);
@@ -835,7 +927,7 @@ export function BrochureExport({
       >
         <div className="cs-export-modal">
           <p>
-            {t(pageFormat.label)} · {geometry.width} × {geometry.height} px
+            {t(pageFormat.label)} · {social?.width ?? geometry.width} × {social?.height ?? geometry.height} px
             {format === "pdf" ? websitePdf ? " · ≤ 4.99 MB" : ` · ${geometry.dpi} DPI` : ""}.{" "}
             {t("Choose a complete brochure or one page.")}
           </p>
@@ -867,6 +959,18 @@ export function BrochureExport({
               </button>
             ))}
           </div>
+          {format !== "pdf" && (
+            <label className="cs-export-page-select">
+              {t("Image size")}
+              <select value={sizeId} disabled={busy} onChange={event => setSizeId(event.target.value)}>
+                <option value="default">{t("Default")} · {t("Highest quality")} · {geometry.width} × {geometry.height} px</option>
+                {socialSizes.map(size => <option key={size.id} value={size.id}>
+                  {size.channel} · {t("High quality")} · {size.width} × {size.height} px
+                </option>)}
+              </select>
+              {social && <small>{t("The entire page fits without cropping. Borders may be added.")}</small>}
+            </label>
+          )}
           {format === "pdf" && (
             <label className="cs-export-compact">
               <input
@@ -982,7 +1086,7 @@ export function BrochureExport({
             <div className="cs-export-missing-photos" role="alert">
               <strong>{t("Some photos are missing or unavailable")}</strong>
               <p>
-                {t(
+                {!unavailablePhotos.length && t(
                   "The photos listed below are missing or could not be loaded. Their spaces will stay blank; prices and other content will be included. Download anyway or return to the editor to add the photos.",
                 )}
               </p>
@@ -1016,7 +1120,7 @@ export function BrochureExport({
           >
             {busy
               ? t("Preparing export…")
-              : `↓ ${t(warnings.length ? "Download anyway" : "Download")} ${format.toUpperCase()}${scope === "all" && format !== "pdf" ? " ZIP" : ""}`}
+              : `↓ ${t(unavailablePhotos.length ? "Retry" : warnings.length ? "Download anyway" : "Download")} ${format.toUpperCase()}${scope === "all" && format !== "pdf" ? " ZIP" : ""}`}
           </Button>
         </div>
       </Modal>

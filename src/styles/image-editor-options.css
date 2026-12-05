@@ -308,3 +308,61 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.cs-image-editor .cs-image-editor-grid { align-items: start; }
+.cs-image-editor .cs-image-preview-panel {
+  background: var(--np-raised, #f5f9fc);
+  border-color: var(--np-border, #d7e3ec);
+}
+.cs-image-editor .cs-image-preview { height: clamp(155px, 27vh, 270px); color: #254b67; }
+.cs-image-editor .cs-image-choices button { position: relative; cursor: pointer; }
+.cs-image-editor .cs-image-choices button.selected { border-color: #1681bc; box-shadow: none; }
+.cs-photo-check {
+  display: grid;
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border-radius: 50%;
+  background: #096da5;
+  color: white;
+  box-shadow: 0 0 0 1px white;
+}
+.cs-product-upload {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px dashed var(--np-accent, #75a9ce);
+  border-radius: 10px;
+}
+.cs-product-upload small, .cs-product-scene small, .cs-photo-refine summary {
+  color: var(--np-muted, #526c82);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cs-photo-refine summary { cursor: pointer; margin-top: 12px; }
+.cs-product-ai, .cs-product-scene { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cs-product-scene { justify-content: space-between; }
+.cs-product-scene .cs-image-repair-note { flex: 1 0 100%; }
+.cs-product-scene textarea { min-height: 72px; }
+.cs-product-ai .cs-button { flex: 1 1 136px; white-space: normal; line-height: 1.3; }
+.cs-product-ai svg { flex-shrink: 0; color: #8c69de; }
+.cs-product-ai [aria-expanded="true"] { border-color: #8c69de; }
+.cs-photo-default {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--np-text, #254b67);
+  cursor: pointer;
+}
+.cs-photo-default input { margin: 0; flex: none; width: 16px; height: 16px; }
+.cs-image-editor-actions .cs-button:first-child:has(svg) { margin-right: auto; color: var(--np-danger, #c34335); }
+
+.cs-image-editor.dragging-upload .cs-product-upload { border-color: #1681bc; background: var(--np-selected, #e9f3fb); }

@@ -535,6 +535,8 @@ export interface Product {
   hideBrandLogo?: boolean;
   brochureImagePlacement?: ProductBrochureImagePlacement | null;
   brochureImageManual?: boolean;
+  brochurePhotoDefault?: { image: string; chosenAt: string };
+  brochurePhotoLocalOnly?: boolean;
   category?: string;
   code: string;
   confirmedAboveRegular?: boolean;

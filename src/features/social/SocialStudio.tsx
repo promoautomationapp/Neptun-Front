@@ -4743,6 +4743,10 @@ export function SocialStudio({
                 (product: Product) => product.code === imageCode,
               );
               if (!item) return;
+              if (preparationMetadata.showImage === false) {
+                item.showImage = false;
+                return;
+              }
               clearPostImagePreparation(item);
               item.image = image;
               item.aiOriginalImage = aiOriginalImage;
