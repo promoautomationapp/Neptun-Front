@@ -14,7 +14,8 @@ import { t } from "./i18n";
 import { isIphoneIosDetail, visibleOptionalProductDetails } from "./optionalProductDetails";
 import { AUTOMATIC_BROCHURE_DETAILS, brochureDefaultDetailEntries } from "./detailRows";
 import { isWarrantyDetail, warrantyDuration } from "./warranty";
-import { excelDetailCell, WORKSHEET_DETAIL_LIMIT } from "./excelDetailText";
+import { worksheetDetailKeys } from "./worksheetDisplay";
+import { excelDetailCell } from "./excelDetailText";
 
 type Change = (
   field: keyof Product | Partial<Product>,
@@ -47,7 +48,7 @@ export function ProductDetailRows({
     product,
     nonWarrantyRows,
   ));
-  const shownByDefault = new Set((worksheet ? automaticRows.slice(0, WORKSHEET_DETAIL_LIMIT) : excelDetails ? automaticRows : automaticRows.slice(0, AUTOMATIC_BROCHURE_DETAILS)).map(([key]) => key));
+  const shownByDefault = worksheet ? worksheetDetailKeys(product, automaticRows) : new Set((excelDetails ? automaticRows : automaticRows.slice(0, AUTOMATIC_BROCHURE_DETAILS)).map(([key]) => key));
   const isShown = (key: string, text: string) => {
     if (isWarrantyDetail(key, text)) return product.hideWarranty !== true &&
       (reusedWarrantyKey || product.detailBlockPlacements?.__warranty?.hidden !== true) &&

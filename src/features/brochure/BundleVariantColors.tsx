@@ -1,4 +1,5 @@
 import type { Product } from "../../domain/models";
+import { worksheetFinish } from "./worksheetDisplay";
 import { productColors } from "./colors";
 import "../../styles/bundle-variant-colors.css";
 
@@ -6,7 +7,7 @@ function variantMembers(product: Product): Product[] {
   if (product.hideColors) return [];
   if (product.bundleProducts?.length)
     return product.bundleProducts.flatMap(variantMembers);
-  return (product.brochureVariants?.length ?? 0) > 1 ? [product] : [];
+  return (product.brochureVariants?.length ?? 0) > 1 || worksheetFinish(product) ? [product] : [];
 }
 
 /** Keep each model's color choices together inside a shared offer. */
@@ -18,7 +19,7 @@ export function BundleVariantColors({
   showNames?: boolean;
 }) {
   const members = variantMembers(product).filter(
-    (member) => productColors(member).length > 1,
+    (member) => productColors(member).length > 1 || worksheetFinish(member),
   );
   if (!members.length) return null;
   return (
@@ -31,7 +32,7 @@ export function BundleVariantColors({
           aria-label={`Ngjyrat: ${member.name}`}
         >
           {showNames && (
-            <span className="bundle-variant-color-name">{member.name}</span>
+            <span className="bundle-variant-color-name">{worksheetFinish(member)?.caption ?? member.name}</span>
           )}
           <span className="bundle-variant-color-dots">
             {productColors(member).map((color) => (

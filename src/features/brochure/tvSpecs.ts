@@ -1,6 +1,6 @@
 import type { Product } from "../../domain/models";
 import { isAppleProduct } from "./priceDesign";
-import { isBrochureAccessory, isMobilePhone } from "./productTypes";
+import { isBrochureAccessory, isMobilePhone, isSamsungGalaxyPhone } from "./productTypes";
 
 const normalized = (value: unknown) =>
   String(value || "")
@@ -94,9 +94,36 @@ export function hasEditableScreen(product: Partial<Product>) {
   );
 }
 
+// Only new imports opt in. The full worksheet row remains available to the
+// editor, including any display technology written after the measurement.
+export function worksheetScreenSize(product: Partial<Product>, text: string) {
+  if (!product.excelSource?.separateAnnotations) return null;
+  const match = text.match(/\b(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:["″”‟“]|''|inch(?:es)?\b|in[çc](?!\p{L}))/iu);
+  if (!match || /\b(?:camera|kamera|sensor|disk|ssd|hdd|woofer|driver)\b/i.test(text)) return null;
+  const size = Number(match[1]!.replace(",", "."));
+  if (isTelevision(product)) return size >= 20 && size <= 120 ? size : null;
+  const kind = otherScreenKind(product) || (isSamsungGalaxyPhone(product) ? "phone" : null);
+  if (kind) return size >= (kind === "phone" ? 3 : 7) && size <= 50 ? size : null;
+  if (screenAccessory(product)) return null;
+  const watch = /\b(?:smartwatch|watch)\b/i.test(product.name || "");
+  const labeled = /\b(?:ekran\w*|screen|display|diagonal\w*)\b/i.test(text);
+  return (watch || labeled) && size >= 1 && size <= 50 ? size : null;
+}
+
+function worksheetInches(product: Partial<Product>) {
+  if (!product.excelSource?.separateAnnotations) return null;
+  for (const row of product.brochureDetails || []) {
+    const size = worksheetScreenSize(product, typeof row === "string" ? row : row.text);
+    if (size) return size;
+  }
+  return null;
+}
+
 export function tvScreenInches(product: Partial<Product>, includeBareScreen = false) {
   if (isAppleProduct(product)) return null;
   if (!isTelevision(product)) return null;
+  const supplied = worksheetInches(product);
+  if (supplied) return supplied;
   const specs = Object.entries(product.specs || {});
   const sizeSpecs = specs.filter(([key]) =>
     /p[ëe]rmasat|diagonal|screen\s*size|ekran|display/i.test(key) ||
@@ -148,6 +175,10 @@ export function defaultProductImageScale(product: Partial<Product>) {
 }
 
 export function otherScreenInches(product: Partial<Product>, includeBareScreen = false) {
+  if (product.excelSource?.separateAnnotations && !isTelevision(product)) {
+    const supplied = worksheetInches(product);
+    if (supplied) return supplied;
+  }
   if (isAppleProduct(product)) return null;
   const kind = otherScreenKind(product);
   if (!kind) return null;

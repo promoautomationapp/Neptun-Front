@@ -390,7 +390,7 @@ export function analyzeBrochureRows(
         };
         const details =
           columns.detailsCol >= 0
-            ? splitImportedDetails(imported?.[columns.detailsCol])
+            ? splitExcelDetails(imported?.[columns.detailsCol], columns.preserveWorksheet)
             : [];
         const product: Product = {
           ...importedProduct,
@@ -490,7 +490,7 @@ export function analyzeBrochureRows(
       const details = [
         ...new Set(
           resolved.resolvedRows.flatMap(({ source }) =>
-            columns.detailsCol >= 0 ? splitImportedDetails(source.row[columns.detailsCol]) : [],
+            columns.detailsCol >= 0 ? splitExcelDetails(source.row[columns.detailsCol], columns.preserveWorksheet) : [],
           ),
         ),
       ];
@@ -634,7 +634,7 @@ export function analyzeBrochureRows(
       null;
     const importedDetails =
       columns.detailsCol >= 0
-        ? splitImportedDetails(row?.[columns.detailsCol])
+        ? splitExcelDetails(row?.[columns.detailsCol], columns.preserveWorksheet)
         : [];
     const color = resolved.bundle
       ? null

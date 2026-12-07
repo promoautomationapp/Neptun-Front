@@ -451,6 +451,8 @@ export interface Product {
     catalogBrand?: string;
     sheetBrand?: string;
     preserveWorksheet?: true;
+    separateAnnotations?: true;
+    finish?: string;
     detailsHeader?: string;
     placeholderName?: string;
   };

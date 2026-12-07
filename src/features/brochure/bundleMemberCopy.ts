@@ -10,22 +10,23 @@ import {
 } from "./detailFacts";
 import { detailTypography, isScalarDetail } from "./detailTypography";
 import { albanianBrochureText, brochureProductName } from "./brochureCopy";
-import { WORKSHEET_DETAIL_LIMIT } from "./excelDetailText";
+import { worksheetDetailKeys } from "./worksheetDisplay";
 import { isWarrantyDetail, productWarranty } from "./warranty";
 
 // Each member keeps its own copy, even though all members share one offer price.
 export function defaultBundleMemberText(member: Product, campaign?: Campaign): string {
   const savedDetails = savedDetailEntries(member);
   if (member.excelSource?.preserveWorksheet) {
-    const details = (savedDetails || [])
-      .filter(([key, value]) => value.trim() && !isWarrantyDetail(key, value))
-      .filter(([key], index) => {
+    const facts = (savedDetails || [])
+      .filter(([key, value]) => value.trim() && !isWarrantyDetail(key, value));
+    const defaults = worksheetDetailKeys(member, facts);
+    const details = facts.filter(([key]) => {
         const hidden = member.detailBlockPlacements?.[key]?.hidden;
-        return hidden === undefined ? member.autoSpecsDisabled || index < WORKSHEET_DETAIL_LIMIT : !hidden;
+        return hidden === undefined ? member.autoSpecsDisabled || defaults.has(key) : !hidden;
       })
       .map(([, value]) => value);
     const warranty = productWarranty(member);
-    return [member.name, ...details, ...(warranty ? [`${warranty.count} ${warranty.unit} GARANCION`] : [])].join("\n");
+    return [brochureProductName(member), ...details, ...(warranty ? [`${warranty.count} ${warranty.unit} GARANCION`] : [])].join("\n");
   }
   const facts = savedDetails
     ? visibleOptionalProductDetails(

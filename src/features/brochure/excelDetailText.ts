@@ -40,10 +40,12 @@ function detailLines(text: string, legacy = false) {
     .filter(Boolean);
 }
 
-export function splitExcelDetails(value: unknown): string[] {
-  const source = String(value ?? "");
+export function splitExcelDetails(value: unknown, worksheet = false): string[] {
+  const raw = String(value ?? "");
+  // A numeric bullet may directly follow its star. Keep dimensions like 20*30 intact.
+  const source = worksheet ? raw.replace(/(^|\s)[*•](?=\d)/g, "$1\n") : raw;
   const rows = detailLines(source.replace(/[^\S\r\n]*[*•]+[\t ]*(?=\p{L}|[\t ]+\d)/gu, "\n"));
-  if (rows.length > 1 || /^\s*[*•]/.test(source)) return rows;
+  if (rows.length > 1 || /^\s*[*•]/.test(raw)) return rows;
   return rows
     .flatMap((line) => {
       const parts: string[] = [];

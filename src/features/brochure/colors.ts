@@ -1,4 +1,5 @@
 import type {Product}from '../../domain/models';
+import { worksheetFinish } from "./worksheetDisplay";
 import { normalize } from "./utils";
 
 const COLORS = [
@@ -19,6 +20,8 @@ const COLORS = [
 ];
 
 export function productColors(product: Product) {
+  const finish = worksheetFinish(product);
+  if (finish) return [finish.color];
   if (Array.isArray(product.brochureVariants) && product.brochureVariants.length) {
     return [...new Map(product.brochureVariants.filter((variant) => variant.color?.hex).map((variant) => [variant.color?.name ?? "", variant.color])).values()].filter((color):color is {name:string;hex:string}=>Boolean(color));
   }

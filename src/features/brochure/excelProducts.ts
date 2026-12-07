@@ -144,7 +144,7 @@ export function excelRowProduct(
 ): Product | null {
   if (!code && !catalogProduct) return null;
   const name = cell(row, columns.nameCol);
-  const details = splitExcelDetails(cell(row, columns.detailsCol));
+  const details = splitExcelDetails(cell(row, columns.detailsCol), columns.preserveWorksheet);
   const excluded = new Set(
     Object.entries(columns).flatMap(([key, value]) =>
       key.endsWith("Col") && typeof value === "number" && value >= 0
@@ -198,7 +198,12 @@ export function excelRowProduct(
       row: rowNumber,
       cells,
       ...(catalogBrand && { catalogBrand }),
-      ...(columns.preserveWorksheet && { preserveWorksheet: true, sheetBrand }),
+      ...(columns.preserveWorksheet && {
+        preserveWorksheet: true,
+        separateAnnotations: true,
+        sheetBrand,
+        finish: cell(row, columns.colorCol) || undefined,
+      }),
       ...(details.length && columns.detailsCol !== undefined && {
         detailsHeader: String(headings[columns.detailsCol] ?? "").trim() || `Column ${columns.detailsCol + 1}`,
       }),

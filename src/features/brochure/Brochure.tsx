@@ -184,7 +184,8 @@ import { LargeBundleOffer } from "./LargeBundleOffer";
 import { isLargeBundleOffer } from "./largeBundleLayout";
 import { bundleMemberText } from "./bundleMemberCopy";
 import { detailCountLabel, detailPlainText, manuallyEditedDetail, savedDetailEntries } from "./detailFacts";
-import { excelDetailCell, WORKSHEET_DETAIL_LIMIT } from "./excelDetailText";
+import { worksheetDetailKeys, worksheetFinish } from "./worksheetDisplay";
+import { excelDetailCell } from "./excelDetailText";
 import { isScalarDetail } from "./detailTypography";
 import { hasApplePhotos, isDishwasher, usesSharedProductDefaults } from "./productTypes";
 import { DetailContent, DetailText, FittedDetailValue } from "./DetailContent";
@@ -1277,7 +1278,7 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
           </div>
         )}
         <div className="brochure-banner-product-copy" {...(layerEditing ? region("bannerCopyPlacement", t("Move banner product name")) : {})}>
-          {colors.length > 1 && (
+          {(colors.length > 1 || worksheetFinish(product)) && (
             <span
               className="brochure-banner-colors"
               aria-label={colors.map(({ name }) => name).join(", ")}
@@ -1933,10 +1934,11 @@ function StandardProductCard({
     product,
     importedSpecs ? printableSpecs : brochureDefaultDetailEntries(product, printableSpecs),
   );
-  const legacySpecs = worksheet
-    ? printableSpecs.filter(([key], index) => {
+  const defaultKeys = worksheet && worksheetDetailKeys(product, printableSpecs);
+  const legacySpecs = defaultKeys
+    ? printableSpecs.filter(([key]) => {
         const hidden = product.detailBlockPlacements?.[key]?.hidden;
-        return hidden === undefined ? product.autoSpecsDisabled || index < WORKSHEET_DETAIL_LIMIT : !hidden;
+        return hidden === undefined ? product.autoSpecsDisabled || defaultKeys.has(key) : !hidden;
       })
     : explicitSelection
       ? visibleOptionalProductDetails(product, printableSpecs)
@@ -2339,7 +2341,7 @@ function StandardProductCard({
   const colorsWithReseller = colorsWithBrand && appleBranding === "offer";
   const colorsAboveDetails =
     blueReference && !colorsWithBrand && !product.detailBlockPlacements?.__colors;
-  const colorsRow = colors.length > 1 && product.hideColors !== true && (
+  const colorsRow = (colors.length > 1 || worksheetFinish(product)) && product.hideColors !== true && (
     <ProductDetailBlock
       product={product}
       detailKey="__colors"

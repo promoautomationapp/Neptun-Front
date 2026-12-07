@@ -1,6 +1,8 @@
 import type { Campaign, Product } from "../../domain/models";
 import { isAppleProduct, isMacBook, isMobilePhone, isSamsungGalaxyPhone, usesSharedProductDefaults } from "./productTypes";
 
+import { worksheetFinish } from "./worksheetDisplay";
+
 const albanianWords: Record<string, string> = {
   cimimi: "çmimi",
   cmimi: "çmimi",
@@ -45,7 +47,7 @@ export function brochureProductName(
   showBrandLogo = !product.hideBrandLogo,
   campaign?: Pick<Campaign, "sharedProductDefaults" | "monthlyProductDefaults">,
 ) {
-  if (product.excelSource?.preserveWorksheet) return product.name;
+  if (product.excelSource?.preserveWorksheet) return worksheetFinish(product)?.caption ?? product.name;
   let name = product.name;
   const brand = product.brand?.trim();
   const sharedDefaults = usesSharedProductDefaults(campaign);
