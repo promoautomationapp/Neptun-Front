@@ -1,3 +1,4 @@
+import { nextSavingMode } from "./InlinePriceEditor";
 import { ColorField } from "./ColorField";
 import React, { useState } from "react";
 import { FileUpload } from "../../components/FileUpload";
@@ -239,6 +240,10 @@ export function ProductPriceEditor({
           <div className="cs-savings-appearance">
             <div
               className="cs-savings-preview"
+              onDoubleClick={(event) => {
+                event.stopPropagation();
+                if (saving) setSavingMode(nextSavingMode(savingMode));
+              }}
               aria-label={t("Savings badge preview")}
             >
               {usesBlueReferencePrice(product, campaign) && !usesOnlineSavingsCircle(campaign) ? (

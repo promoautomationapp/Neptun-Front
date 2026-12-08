@@ -1113,6 +1113,9 @@ export function PostCanvas({
               className={`${redReferencePrice ? "red-reference-offer" : ""} ${blueReferencePrice ? "blue-reference-offer" : ""}`}
               key={product.code}
               manualCopy={Boolean(product.offerPlacements?.copy)}
+              onToggleSavings={onChangeProduct ? () =>
+                onChangeProduct(product.code, "savingMode", savingMode === "percentage" ? "money" : "percentage")
+                : undefined}
               onEdit={() => onEditDetails?.(product.code)}
               copy={
                 post.showDetails &&

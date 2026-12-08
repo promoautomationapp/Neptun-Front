@@ -355,6 +355,7 @@
   height: auto;
 }
 .brochure-banner-saving[data-editable="true"] {
+  pointer-events: auto;
   cursor: grab;
   touch-action: none;
 }

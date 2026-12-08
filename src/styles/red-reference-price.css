@@ -84,3 +84,12 @@
 .brochure-page .brochure-product>.brochure-specs .detail-temperature-low,.brochure-page .brochure-product>.brochure-specs .detail-temperature-high{font-size:1.9cqw;line-height:1.05}.detail-temperature-high{color:#bf1e25}
 .brochure-page .brochure-specs .detail-temperature-to{font-size:.9cqw;font-weight:900;line-height:1;margin:.25cqw 0}
 .brochure-page .brochure-product>.brochure-specs .detail-gas-label{font-size:1.1cqw;line-height:1.2}
+
+/* The text, artwork and background share a single double-click target.
+   Resize and delete handles are siblings and keep their own actions. */
+:is(.cs-page-preview.edit-view, .cs-savings-preview, .social-editable-offer-block, .brochure-product-banner[data-banner-editable]) .savings-circle-artwork {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+.savings-circle-artwork > * { pointer-events: none; }

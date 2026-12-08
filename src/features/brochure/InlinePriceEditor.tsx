@@ -7,8 +7,12 @@ const money = (amount: number) =>
   new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 }).format(amount);
 export function isSavingsTarget(target: Element) {
   return Boolean(target.closest(
-    ".brochure-saving,.red-reference-saving,.reference-saving-tab,.brochure-banner-saving",
+    ".brochure-saving,.red-reference-saving,.reference-saving-tab,.brochure-banner-saving,.savings-circle-artwork,.social-saving",
   )) && !target.closest("input,button,.cs-region-handles,[data-export-hide='true']");
+}
+
+export function nextSavingMode(mode: string) {
+  return mode === "percentage" ? "amount" : "percentage";
 }
 
 export function InlinePriceEditor({
@@ -213,7 +217,7 @@ export function useProductQuickEdit({
             clear();
             if (badge) {
               if (event.detail < 2)
-                timer.current = setTimeout(() => setEditingPrice(true), 350);
+                timer.current = setTimeout(() => setEditingPrice(true), 500);
             } else setEditingPrice(true);
           },
           onDoubleClickCapture: (event) => {
@@ -230,10 +234,7 @@ export function useProductQuickEdit({
               clear();
               setEditingPrice(false);
               onChange({
-                savingMode:
-                  savingModeFor(campaign, product) === "percentage"
-                    ? "amount"
-                    : "percentage",
+                savingMode: nextSavingMode(savingModeFor(campaign, product)),
               });
             } else if (
               !explicitEditing && target.closest(
