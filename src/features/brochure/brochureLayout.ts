@@ -277,6 +277,10 @@ export function productPageChunk(
   products: Product[],
   pageIndex: number,
 ) {
+  if (campaign.brochureWorkflowVersion === 1 && products.length === 6 &&
+      sharesAssignedPage(products)) {
+    return { layout: "grid6portrait", products };
+  }
   const layout = productPageLayout(campaign, products, pageIndex);
   let run = products;
   if (

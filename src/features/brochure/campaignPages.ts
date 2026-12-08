@@ -143,6 +143,9 @@ function buildPages(campaign: Campaign) {
         (product) =>
           !product.brochureCardSize && (product.bundleProducts?.length || 0) < 3,
       );
+    if (campaign.brochureWorkflowVersion === 1 && products.length === 6) {
+      layout = "grid6portrait";
+    }
     sourceIndexes.push(sourceIndex);
     pages.push({
       index,

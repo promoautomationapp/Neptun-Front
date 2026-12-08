@@ -1,5 +1,5 @@
 import type { Product } from "../../domain/models";
-import { worksheetFinish } from "./worksheetDisplay";
+import { showProductColors, worksheetFinish } from "./worksheetDisplay";
 import { productColors } from "./colors";
 import "../../styles/bundle-variant-colors.css";
 
@@ -19,7 +19,7 @@ export function BundleVariantColors({
   showNames?: boolean;
 }) {
   const members = variantMembers(product).filter(
-    (member) => productColors(member).length > 1 || worksheetFinish(member),
+    (member) => showProductColors(member, productColors(member).length),
   );
   if (!members.length) return null;
   return (

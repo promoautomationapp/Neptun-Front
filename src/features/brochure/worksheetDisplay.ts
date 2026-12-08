@@ -43,3 +43,13 @@ export function worksheetDetailKeys(product: Product, rows: [string, string][]) 
     : rows;
   return new Set(eligible.slice(0, WORKSHEET_DETAIL_LIMIT).map(([key]) => key));
 }
+
+// Keep stripping the finish from the caption even when a single swatch
+// is unnecessary. Multiple choices and deliberately placed dots stay visible.
+export function showProductColors(product: Product, count: number) {
+  if (count > 1) return true;
+  if (!count || !worksheetFinish(product)) return false;
+  if (product.detailBlockPlacements?.__colors || product.hideColors === false) return true;
+  const text = normalize([product.brand, product.name, product.category, product.categoryPath, product.subcategory].join(" "));
+  return !/\b(?:logitech|logitec|logi|chairs?|karrig(?:e|et|a|esh)?)\b/.test(text);
+}

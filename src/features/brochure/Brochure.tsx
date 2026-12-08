@@ -184,7 +184,7 @@ import { LargeBundleOffer } from "./LargeBundleOffer";
 import { isLargeBundleOffer } from "./largeBundleLayout";
 import { bundleMemberText } from "./bundleMemberCopy";
 import { detailCountLabel, detailPlainText, manuallyEditedDetail, savedDetailEntries } from "./detailFacts";
-import { worksheetDetailKeys, worksheetFinish } from "./worksheetDisplay";
+import { worksheetDetailKeys, showProductColors } from "./worksheetDisplay";
 import { excelDetailCell } from "./excelDetailText";
 import { isScalarDetail } from "./detailTypography";
 import { hasApplePhotos, isDishwasher, usesSharedProductDefaults } from "./productTypes";
@@ -256,7 +256,7 @@ import {
   televisionAnnotationBaseBox,
   phoneAnnotationBaseBox,
   monitorAnnotationBaseBox,
-  otherScreenAnnotationBaseBox,
+  deviceAnnotationBox,
   usesPhoneCornerAnnotation,
 } from "./screenAnnotationGeometry";
 import { normalize } from "./utils";
@@ -1303,7 +1303,7 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
           </div>
         )}
         {!offer.hideBannerCopy && <div className="brochure-banner-product-copy" {...(layerEditing ? region("bannerCopyPlacement", t("Move banner product name")) : {})}>
-          {(colors.length > 1 || worksheetFinish(product)) && (
+          {showProductColors(product, colors.length) && (
             <span
               className="brochure-banner-colors"
               aria-label={colors.map(({ name }) => name).join(", ")}
@@ -2353,7 +2353,7 @@ function StandardProductCard({
           const top = page ? (page.top - wrap.top + page.width * 0.01) / scaleY : undefined;
           setScreenCorner(monitorAnnotationBaseBox(visiblePhoto, top, Math.max(1, product.screenAnnotationPlacement?.scale || 1)));
         } else {
-          setScreenCorner((phoneCorner ? phoneAnnotationBaseBox : otherScreenAnnotationBaseBox)(visiblePhoto));
+          setScreenCorner(phoneCorner ? phoneAnnotationBaseBox(visiblePhoto) : deviceAnnotationBox(product, visiblePhoto, image, allowAnchorDrag));
         }
       }
     };
@@ -2373,11 +2373,12 @@ function StandardProductCard({
     };
   }, [
     allowScreenArtwork,
+    allowAnchorDrag,
     inches,
     screenInches,
     phoneCorner,
     monitor,
-    product.screenAnnotationPlacement?.scale,
+    product.screenAnnotationPlacement,
     product.screenArtwork,
     displayedPhoto,
     imageReady,
@@ -2399,7 +2400,7 @@ function StandardProductCard({
   const colorsWithReseller = colorsWithBrand && appleBranding === "offer";
   const colorsAboveDetails =
     blueReference && !colorsWithBrand && !product.detailBlockPlacements?.__colors;
-  const colorsRow = (colors.length > 1 || worksheetFinish(product)) && product.hideColors !== true && (
+  const colorsRow = showProductColors(product, colors.length) && product.hideColors !== true && (
     <ProductDetailBlock
       product={product}
       detailKey="__colors"
@@ -4243,6 +4244,10 @@ function CoverPageContent({
 }
 
 export function ProductPage(props: ProductPageProps) {
+  const products = brochureColorVariantProducts(props.page.products);
+  // Ignore stale spans from larger grids when rendering six offers. Retain
+  // the underlying product references for page edits and history.
+  const six = props.campaign.brochureWorkflowVersion === 1 && products.length === 6;
   props = {
     ...props,
     campaign: campaignForPageAppearance(
@@ -4252,7 +4257,12 @@ export function ProductPage(props: ProductPageProps) {
     ),
     page: {
       ...props.page,
-      products: brochureColorVariantProducts(props.page.products),
+      layout: six ? "grid6portrait" : props.page.layout,
+      products: six ? products.map((product) =>
+        product.brochureCardSize || (product.bundleProducts?.length ?? 0) >= 3
+          ? { ...product, brochureCardSize: { width: 1, height: 1 } }
+          : product,
+      ) : products,
     },
   };
   return (

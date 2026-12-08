@@ -589,6 +589,7 @@ export interface Placement {
 }
 export interface ScreenAnnotationPlacement extends Placement {
   /** Offsets expressed as percentages of the photo-anchored label frame. */
+  laptopBezel?: boolean;
   photoOffsetX?: number;
   photoOffsetY?: number;
 }

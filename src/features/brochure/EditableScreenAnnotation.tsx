@@ -3,6 +3,7 @@ import { ScreenSizeAnnotation } from "./ScreenSizeAnnotation";
 import { useBrochureRotation } from "./brochureRotation";
 import { t } from "./i18n";
 import {
+  usesLaptopBezel,
   photoAnchoredAnnotationStyle,
   resolveScreenAnnotationPlacement,
   screenAnnotationPlacementStyle,
@@ -156,7 +157,9 @@ export function EditableScreenAnnotation({
     if (cancelled)
       setPlacement(resolveScreenAnnotationPlacement(type, saved, inset));
     else if (gesture.current.next)
-      onChange?.("screenAnnotationPlacement", gesture.current.next);
+      onChange?.("screenAnnotationPlacement", allowAnchorDrag && usesLaptopBezel(product)
+        ? { ...gesture.current.next, laptopBezel: true }
+        : gesture.current.next);
     gesture.current = null;
   }
   const cancel = (event: React.PointerEvent<HTMLElement>) => end(event, true);

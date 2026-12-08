@@ -20,7 +20,7 @@ import { tvInchesEmbedded } from "./imageReview";
 import { EditableScreenAnnotation } from "./EditableScreenAnnotation";
 import {
   phoneAnnotationBaseBox,
-  otherScreenAnnotationBaseBox,
+  deviceAnnotationBox,
   televisionAnnotationBaseBox,
   usesPhoneCornerAnnotation,
   type ScreenAnnotationPlacement,
@@ -226,14 +226,11 @@ export function bundleScreenAnnotationPlacement(
       type: "phone",
       style: { ...phoneAnnotationBaseBox(visiblePhoto) },
     };
-  const pageWidth =
-    container.closest(".brochure-page,.social-canvas")?.getBoundingClientRect()
-      .width || rect.width;
   return {
     inches,
     type: "other",
     style: {
-      ...otherScreenAnnotationBaseBox(visiblePhoto, pageWidth / visualScale),
+      ...deviceAnnotationBox(member, visiblePhoto, image, includeBareScreen),
     },
   };
 }

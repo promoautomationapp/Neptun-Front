@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Product, ScreenAnnotationPlacement } from "../../domain/models";
+import { otherScreenKind } from "./tvSpecs";
+import { laptopBezelInset } from "./screenGeometry";
 import { isAppleProduct, isMobilePhone } from "./productTypes";
 
 export type { ScreenAnnotationPlacement } from "../../domain/models";
@@ -147,6 +149,21 @@ export function otherScreenAnnotationBaseBox(
     width,
     height,
   };
+}
+
+// Old manual offsets were measured from the full silhouette. Keep their
+// original reference when reopening a design or starting another drag.
+export function usesLaptopBezel(product: Partial<Product>) {
+  return Boolean(otherScreenKind(product) === "laptop" &&
+    (!product.screenAnnotationPlacement || product.screenAnnotationPlacement.laptopBezel));
+}
+
+export function deviceAnnotationBox(product: Product, photo: AnnotationBox, image: HTMLImageElement, enabled: boolean) {
+  const base = otherScreenAnnotationBaseBox(photo);
+  if (enabled && usesLaptopBezel(product)) {
+    base.left -= photo.width * laptopBezelInset(image) + base.width * 3 / 85.88052;
+  }
+  return base;
 }
 
 /** The guide meets the upper-right bezel on monitors, including resized photos. */

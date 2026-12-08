@@ -33,6 +33,7 @@ interface SampledGeometry {
   bounds: Bounds | null;
   screen: Box | null;
   screenSampled: boolean;
+  bezelInset?: number;
 }
 const imageGeometryCache = new WeakMap<HTMLImageElement, SampledGeometry>();
 // Page navigation replaces image elements. Keep only the small detected boxes,
@@ -418,6 +419,24 @@ function sampledGeometry(
         canvas.width,
         canvas.height,
       );
+      // The keyboard can be wider than the display. Sample the outer edge
+      // near the top, ignoring rounded corners, shadows and isolated pixels.
+      const bounds = result.bounds;
+      if (bounds) {
+        const edges: number[] = [];
+        for (const fraction of [0.04, 0.06, 0.08, 0.1, 0.12]) {
+          const row = Math.floor((bounds.top + fraction * (bounds.bottom - bounds.top)) * canvas.height);
+          for (let x = Math.ceil(bounds.right * canvas.width) - 1; x > 0; x--) {
+            const alpha = (row * canvas.width + x) * 4 + 3;
+            if (pixels[alpha]! < 160 || pixels[alpha - 4]! < 160) continue;
+            edges.push((x + 1) / canvas.width);
+            break;
+          }
+        }
+        const edge = edges.sort((a, b) => b - a)[1] ?? bounds.right;
+        const inset = (bounds.right - edge) / (bounds.right - bounds.left);
+        result.bezelInset = inset > 0 && inset < 0.22 ? inset : 0;
+      }
       if (detectScreen)
         result.screen = televisionScreenBoxFromPixels(
           pixels,
@@ -446,6 +465,10 @@ function sampledGeometry(
     }
   }
   return result;
+}
+
+export function laptopBezelInset(image: HTMLImageElement) {
+  return sampledGeometry(image)?.bezelInset ?? 0;
 }
 
 export function visibleImageBounds(image?: HTMLImageElement | null) {
