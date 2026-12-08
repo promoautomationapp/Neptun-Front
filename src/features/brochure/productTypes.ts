@@ -169,6 +169,19 @@ export function isSamsungGalaxyPhone(product: Partial<Product>) {
   });
 }
 
+export function isSamsungGalaxyTablet(product: Partial<Product>) {
+  const name = normalized(product.name);
+  const brand = normalized(product.brand);
+  if (brand ? brand !== "SAMSUNG" : !/\bSAMSUNG\b/.test(name)) return false;
+  if (isBrochureAccessory(product) || accessory.test(name)) return false;
+  const tablet = /\bTABLET(?:E|A|ET|AT|S)?\b/.test(normalized(
+    [name, product.category, product.subcategory, product.categoryPath].join(" "),
+  ));
+  const model = name.replace(/^(?:(?:SAMSUNG|TABLET(?:E|A|ET|AT|S)?)\s+)+/, "");
+  return /^(?:GALAXY\s+)?(?:TAB\s+(?:[ASE]\d|ACTIVE)|SM-[TX]\d{3})/.test(model) ||
+    (tablet && /^(?:GALAXY\s+)?[AS]\d{1,2}\b/.test(model));
+}
+
 export function isDishwasher(product: Partial<Product>) {
   return /\b(?:DISHWASHERS?|EN[EO]LARESE\w*|LARESE\s+ENESH)\b/.test(
     normalized([product.name, product.subcategory, product.categoryPath, product.category].join(" ")),

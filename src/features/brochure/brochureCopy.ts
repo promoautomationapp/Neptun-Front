@@ -1,5 +1,5 @@
 import type { Campaign, Product } from "../../domain/models";
-import { isAppleProduct, isMacBook, isMobilePhone, isSamsungGalaxyPhone, usesSharedProductDefaults } from "./productTypes";
+import { isAppleProduct, isMacBook, isMobilePhone, isSamsungGalaxyPhone, isSamsungGalaxyTablet, usesSharedProductDefaults } from "./productTypes";
 
 import { worksheetFinish } from "./worksheetDisplay";
 
@@ -45,14 +45,23 @@ export function albanianBrochureText(text: string) {
 export function brochureProductName(
   product: Product,
   showBrandLogo = !product.hideBrandLogo,
-  campaign?: Pick<Campaign, "sharedProductDefaults" | "monthlyProductDefaults">,
+  campaign?: Pick<Campaign, "sharedProductDefaults" | "monthlyProductDefaults" | "brochureWorkflowVersion">,
 ) {
-  if (product.excelSource?.preserveWorksheet) return worksheetFinish(product)?.caption ?? product.name;
+  if (product.excelSource?.preserveWorksheet) {
+    const caption = worksheetFinish(product)?.caption ?? product.name;
+    if (/\bgalaxy\b/i.test(caption) ||
+        !(isSamsungGalaxyPhone(product) || isSamsungGalaxyTablet(product))) return caption;
+    // Preserve the worksheet's brand, model number, capacity and punctuation.
+    return caption.replace(/^(?:(?:samsung|tablets?|smartphones?|telefon(?:a|e)?|mobile phone)\s+)*/i,
+      (prefix) => prefix + "Galaxy ");
+  }
   let name = product.name;
   const brand = product.brand?.trim();
   const sharedDefaults = usesSharedProductDefaults(campaign);
-  const galaxy = sharedDefaults && isSamsungGalaxyPhone(product);
-  const phone = galaxy || isMobilePhone(product);
+  const useGalaxyNames = sharedDefaults || campaign?.brochureWorkflowVersion === 1;
+  const galaxyPhone = useGalaxyNames && isSamsungGalaxyPhone(product);
+  const galaxyTablet = campaign?.brochureWorkflowVersion === 1 && isSamsungGalaxyTablet(product);
+  const phone = galaxyPhone || isMobilePhone(product);
   if (brand && showBrandLogo && !isAppleProduct(product)) {
     const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
     name = name.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, "gi"), "$1");
@@ -70,10 +79,11 @@ export function brochureProductName(
     .replace(/(?:\s*\/\s*){2,}/g, " ")
     .replace(/^[\s/,|]+|[\s/,|]+$/g, "")
     .replace(/\s{2,}/g, " ");
-  if (sharedDefaults
-    ? galaxy
+  if (useGalaxyNames
+    ? galaxyPhone || galaxyTablet
     : phone && (brand ? /^samsung$/i.test(brand) : /\bsamsung\b/i.test(product.name))) {
     cleaned = cleaned.replace(/^(?:smartphones?|(?:mobile|cell(?:ular)?)\s+phones?|telefon(?:a|e)?(?:\s+(?:mobil[ei]?|celulare?))?)\s+/i, "");
+    if (galaxyTablet) cleaned = cleaned.replace(/^tablets?\s+/i, "");
     if (cleaned && !/\bgalaxy\b/i.test(cleaned)) {
       const brandPrefix = cleaned.match(/^samsung\s+/i)?.[0] || "";
       if (!/^samsung$/i.test(cleaned))

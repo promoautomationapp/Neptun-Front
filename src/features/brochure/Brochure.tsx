@@ -2314,11 +2314,15 @@ function StandardProductCard({
       return;
     }
     const update = () => {
-      const wrap = area.getBoundingClientRect();
+      // Apple clearance can translate and scale the whole photo group.
+      // Measure in the label's containing block so it inherits that fit once.
+      const anchor = allowAnchorDrag && otherInches && hasApplePhotos(product) && image.parentElement
+        ? image.parentElement : area;
+      const wrap = measureWithoutRotation(anchor, () => anchor.getBoundingClientRect());
       const frame = photoCanvasBounds();
       if (!frame?.width || !frame.height || !wrap.width || !wrap.height ||
           !image.naturalWidth || !image.naturalHeight) return;
-      const style = getComputedStyle(area);
+      const style = getComputedStyle(anchor);
       const scaleX = wrap.width / (parseFloat(style.width) || wrap.width);
       const scaleY = wrap.height / (parseFloat(style.height) || wrap.height);
       const canvas = {
@@ -2563,6 +2567,7 @@ function StandardProductCard({
       )}
       <div
         className={`brochure-product-image-wrap ${product.showImage === false ? "brochure-photo-hidden" : ""}`}
+        data-external-inches={allowAnchorDrag && otherInches ? true : undefined}
         data-auto-photo={allowAnchorDrag && !placement && !sideDetails && !sourceFrame?.photo &&
           !hasApplePhotos(product) && productDesign.photo.mode === "automatic" ? "true" : undefined}
         ref={wrapRef}
