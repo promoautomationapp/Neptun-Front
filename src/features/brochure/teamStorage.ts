@@ -93,6 +93,8 @@ interface PendingSave {
   accepted?: { source: Campaign; response: Campaign };
   promise: Promise<Campaign>;
   controller: AbortController;
+  wake?: () => void;
+  checkingConnection?: boolean;
 }
 const pendingSaves = new Map<string, PendingSave>();
 const acknowledgedVersions = new Map<string, number>();
@@ -151,13 +153,16 @@ function transientSaveError(error: unknown) {
       ([408, 429].includes(error.status) || error.status >= 500))
   );
 }
-function waitForRetry(milliseconds: number, signal: AbortSignal) {
+function waitForRetry(milliseconds: number, signal: AbortSignal, pending?: PendingSave) {
   if (signal.aborted) return Promise.reject(signal.reason);
   return new Promise<void>((resolve, reject) => {
     const finish = () => {
+      clearTimeout(timer);
+      if (pending) pending.wake = undefined;
       signal.removeEventListener("abort", abort);
       resolve();
     };
+    if (pending) pending.wake = finish;
     const timer = setTimeout(finish, Math.max(0, milliseconds));
     const abort = () => {
       clearTimeout(timer);
@@ -203,7 +208,21 @@ export function resumeBrochureSaves() {
   const reconnecting = isOffline() || connectionWaiters.size > 0;
   confirmBrochureConnection();
   for (const resume of connectionWaiters) resume();
-  if (reconnecting) syncCampaignDrafts();
+  if (reconnecting) syncCampaignDrafts(true);
+}
+// The queue always carries the full snapshot, including edits accumulated
+// offline. An edit wakes only a local backoff, never a server Retry-After.
+function requestFlush(id: string, pending: PendingSave) {
+  pending.wake?.();
+  if (!isOffline() || pending.checkingConnection) return;
+  pending.checkingConnection = true;
+  void request(editingAccessUrl(id), z.object({ version: z.number() }), {
+    signal: pending.controller.signal, timeoutMs: 5000,
+  }).then(() => {
+    if (!pending.controller.signal.aborted) resumeBrochureSaves();
+  }).catch(() => {
+    // Keep the durable draft and retry on the next edit, focus or heartbeat.
+  }).finally(() => { pending.checkingConnection = false; });
 }
 function waitUntilOnline(signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
@@ -291,18 +310,22 @@ export async function saveCampaignChanges(id: string, visible?: Campaign): Promi
     }
   }
   const pending = pendingSaves.get(id);
-  if (pending) await pending.promise;
+  if (pending) {
+    requestFlush(id, pending);
+    await pending.promise;
+  }
   else if (campaignDraft(id)) await retryCampaignSave(id);
   if (campaignSaveStatus(id).state !== "saved") throw new Error("Could not save changes.");
   return "saved";
 }
 
-function syncCampaignDrafts() {
+function syncCampaignDrafts(reconnected = false) {
   if (isOffline() || !campaignSaveOwner()) return;
   for (const draft of pendingCampaignDrafts()) {
     const id = draft.latest.id;
     if (pendingSaves.has(id) || draft.message === disabledCampaignDraftMessage ||
-        (draft.retryAt && draft.retryAt > Date.now())) continue;
+        (draft.serverRetryAt && draft.serverRetryAt > Date.now()) ||
+        (!reconnected && draft.retryAt && draft.retryAt > Date.now())) continue;
     if (draft.conflict) {
       // Recheck a recovered conflict once after sign-in. The server merges
       // the draft with other edits made since its original revision.
@@ -328,9 +351,12 @@ if (typeof window !== "undefined") {
     event.preventDefault();
     event.returnValue = true;
   });
-  window.addEventListener("online", syncCampaignDrafts);
-  window.addEventListener("focus", syncCampaignDrafts);
-  window.addEventListener("pageshow", syncCampaignDrafts);
+  window.addEventListener("online", () => {
+    for (const pending of pendingSaves.values()) pending.wake?.();
+    syncCampaignDrafts(true);
+  });
+  window.addEventListener("focus", () => syncCampaignDrafts());
+  window.addEventListener("pageshow", () => syncCampaignDrafts());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") syncCampaignDrafts();
   });
@@ -351,11 +377,13 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
       ...campaignDraft(campaign.id),
       latest: queuedSnapshot(pending)!,
     });
+    requestFlush(campaign.id, pending);
     return pending.promise;
   }
   const recovered = campaignDraft(campaign.id);
   const draft: CampaignDraft = {
     ...recovered,
+    retryAt: recovered?.serverRetryAt,
     latest: structuredClone(campaign),
   };
   rememberCampaignDraft(draft);
@@ -377,6 +405,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
       state: "offline",
       ...(!stored && { message: "This browser could not save a local copy of your edits." }),
     });
+    requestFlush(campaign.id, state);
     await waitUntilOnline(signal);
     setCampaignSaveStatus(campaign.id, { state: "saving" });
   };
@@ -428,6 +457,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
       state.latest = null;
       draft.message = undefined;
       draft.retryAt = undefined;
+      draft.serverRetryAt = undefined;
       let attempted: Campaign | undefined;
       try {
         attempted = await uploadDraftImages(next, uploadedDraftImages, signal);
@@ -458,6 +488,8 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
             ? (error.retryAfterSeconds ?? 2 ** retries)
             : 2 ** retries) *
             1000;
+        if (error instanceof ApiError && (error.status === 429 || error.retryAfterSeconds))
+          draft.serverRetryAt = draft.retryAt;
         state.latest ??= source;
         remember();
         setCampaignSaveStatus(campaign.id, {
@@ -465,8 +497,10 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
           message: draft.message,
           retryAt: draft.retryAt,
         });
+        const wasOffline = isOffline();
         await pauseOffline();
-        await waitForRetry(draft.retryAt - Date.now(), signal);
+        if (draft.serverRetryAt || (!wasOffline && state.latest === source))
+          await waitForRetry(draft.retryAt - Date.now(), signal, draft.serverRetryAt ? undefined : state);
         const reconciled = attempted && await reconcileSave(attempted, signal);
         if (reconciled) {
           if (matchesAttempt(attempted!)) {
@@ -480,7 +514,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
       }
       signal.throwIfAborted();
       acknowledge(source, saved);
-      if (state.latest) await waitForRetry(120, signal);
+      if (state.latest) await waitForRetry(120, signal, state);
     }
     if (active()) {
       forgetCampaignDraft(campaign.id, draft.latest.updatedAt);
@@ -502,6 +536,8 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
         draft.retryAt = transientSaveError(error)
           ? Date.now() + Math.max(30, error instanceof ApiError ? error.retryAfterSeconds ?? 0 : 0) * 1000
           : undefined;
+        if (error instanceof ApiError && (error.status === 429 || error.retryAfterSeconds))
+          draft.serverRetryAt = draft.retryAt;
         draft.conflict = error instanceof ApiError &&
           ["VERSION_CONFLICT", "BROCHURE_EDIT_LOCKED", "BROCHURE_PREVIEW_ONLY"].includes(error.code || "");
         if (draft.conflict)

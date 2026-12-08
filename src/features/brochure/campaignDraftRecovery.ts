@@ -12,6 +12,7 @@ export interface CampaignDraft {
   attemptedLocalUpdatedAt?: string;
   message?: string;
   retryAt?: number;
+  serverRetryAt?: number;
   conflict?: boolean;
 }
 interface Owner {
