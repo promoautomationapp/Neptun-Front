@@ -46,7 +46,7 @@ import {
   type ResizeCorner,
 } from "./resizeCorners";
 import { inlineText } from "./inlineText";
-import { useProductQuickEdit } from "./InlinePriceEditor";
+import { isSavingsTarget, useProductQuickEdit } from "./InlinePriceEditor";
 import { COVER_OPTIONS } from "../settings/options";
 import { stableMeasurement } from "./layoutObservation";
 import { logoForBackground } from "../settings/logo-rules";
@@ -1235,6 +1235,15 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
       data-has-image={Boolean(image)}
       data-banner-layers={layerEditing || undefined}
       data-banner-editable={onChange ? "true" : undefined}
+      onDoubleClickCapture={onChange ? (event) => {
+        if (!isSavingsTarget(event.target as Element)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onChange({ productBanner: {
+          ...banner,
+          offer: { ...offer, savingMode: savingMode === "percentage" ? "amount" : "percentage" },
+        } });
+      } : undefined}
       data-banner-overflow={Boolean(layerEditing || placement.offer || placement.photo || placement.savings) || undefined}
       style={{ color: artwork.color }}
       {...interactions}

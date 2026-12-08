@@ -5,8 +5,11 @@ import { t } from "./i18n";
 
 const money = (amount: number) =>
   new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 }).format(amount);
-const savingsSelector =
-  ".brochure-saving,.red-reference-saving,.reference-saving-tab";
+export function isSavingsTarget(target: Element) {
+  return Boolean(target.closest(
+    ".brochure-saving,.red-reference-saving,.reference-saving-tab,.brochure-banner-saving",
+  )) && !target.closest("input,button,.cs-region-handles,[data-export-hide='true']");
+}
 
 export function InlinePriceEditor({
   product,
@@ -197,7 +200,7 @@ export function useProductQuickEdit({
               return;
             }
             if (!onChange || explicitEditing) return;
-            const badge = target.closest(savingsSelector);
+            const badge = isSavingsTarget(target);
             if (
               !badge &&
               !target.closest(
@@ -213,7 +216,7 @@ export function useProductQuickEdit({
                 timer.current = setTimeout(() => setEditingPrice(true), 350);
             } else setEditingPrice(true);
           },
-          onDoubleClickCapture: explicitEditing ? undefined : (event) => {
+          onDoubleClickCapture: (event) => {
             const target = event.target as Element;
             if (
               target.closest(
@@ -221,7 +224,7 @@ export function useProductQuickEdit({
               )
             )
               return;
-            if (onChange && target.closest(savingsSelector)) {
+            if (onChange && isSavingsTarget(target)) {
               event.preventDefault();
               event.stopPropagation();
               clear();
@@ -233,7 +236,7 @@ export function useProductQuickEdit({
                     : "percentage",
               });
             } else if (
-              target.closest(
+              !explicitEditing && target.closest(
                 ".brochure-product-image,.product-artwork-item img,.large-bundle-photo-area img",
               )
             ) {
