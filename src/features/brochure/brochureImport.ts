@@ -1,3 +1,4 @@
+import { combineReviewedFinishes, possibleFinishes, type FinishDecision, type FinishReview } from "./finishReview";
 import type { BrochureImportWarning, Product } from "../../domain/models";
 import { catalogByCode, importCode } from "./importAnalysis";
 import { normalize, parsePrice } from "./utils";
@@ -262,7 +263,9 @@ export function analyzeBrochureRows(
   columns: BrochureImportColumns,
   catalog: Product[],
   rowOffset = 2,
+  decisions: Record<string, FinishDecision> = {},
 ) {
+  const finishReviews: FinishReview[] = [];
   const codeLookup = catalogByCode(catalog);
   const nameLookup = catalogByName(catalog);
   const entries: BrochureEntry[] = [];
@@ -416,7 +419,15 @@ export function analyzeBrochureRows(
             : sharedSale?.value,
         };
       });
-      const collapsed = collapseImportedColorVariants(candidates, exactPosition);
+      let collapsed = collapseImportedColorVariants(candidates, exactPosition);
+      if (worksheetPositionSet && exactPosition && !explicitSet && collapsed.length > 1) {
+        const review = possibleFinishes(collapsed);
+        if (review) {
+          finishReviews.push(review);
+          const choice = decisions[review.key];
+          if (choice?.mode === "colors") collapsed = combineReviewedFinishes(collapsed, review, choice);
+        }
+      }
       const members = collapsed.map(({ product }) => product);
       const onlyColorChoices =
         exactPosition &&
@@ -742,6 +753,7 @@ export function analyzeBrochureRows(
       ...brochureColorVariantProducts(products.filter((product) => !product.brochureBanner)),
       ...products.filter((product) => product.brochureBanner),
     ]),
+    finishReviews,
     incompleteProducts,
     warnings: [...warnings, ...sharedOrderNotices.values()],
     skipped,

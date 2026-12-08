@@ -1254,6 +1254,7 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
               {offer.bundlePhotos ? offer.bundlePhotos.map((photo) => photo.image && (
                 <BannerBundlePhoto
                   key={photo.code}
+                  refine={product.excelSource?.refineCutout}
                   name={photo.name}
                   source={photo.image}
                   url={photo.url}
@@ -1267,7 +1268,7 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
                   } } }) : undefined}
                 />
               )) : offer.image && (
-                <BannerOfferPhoto source={offer.image} name={offer.name} cutout={layerEditing}
+                <BannerOfferPhoto source={offer.image} name={offer.name} cutout={layerEditing} refine={product.excelSource?.refineCutout}
                   onPointerDown={onChange ? (event) => placement.start(event, "bannerPhotoPlacement", photoRef.current) : undefined}
                 />
               )}
@@ -1364,7 +1365,8 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
   );
 }
 
-function BannerBundlePhoto({ source, name, url, artwork, onChange }: {
+function BannerBundlePhoto({ source, name, url, artwork, onChange, refine }: {
+  refine?: boolean;
   source: string;
   name: string;
   url?: string;
@@ -1374,7 +1376,7 @@ function BannerBundlePhoto({ source, name, url, artwork, onChange }: {
   const placement = useBannerPlacement(artwork, onChange);
   const frame = React.useRef<HTMLDivElement>(null);
   const link = !onChange && neptunProductUrl(url);
-  const image = <BannerOfferPhoto source={source} name={name} cutout
+  const image = <BannerOfferPhoto source={source} name={name} refine={refine} cutout
     onPointerDown={onChange ? (event) => placement.start(event, "bannerPhotoPlacement", frame.current) : undefined} />;
   return <div className="brochure-banner-bundle-member" ref={frame}
     style={{ transform: bannerPlacementTransform(placement.photo) }}
@@ -1387,7 +1389,8 @@ function BannerBundlePhoto({ source, name, url, artwork, onChange }: {
   </div>;
 }
 
-function BannerOfferPhoto({ source, name, cutout, onPointerDown }: {
+function BannerOfferPhoto({ source, name, cutout, onPointerDown, refine }: {
+  refine?: boolean;
   source: string;
   name: string;
   cutout: boolean;
@@ -1399,7 +1402,7 @@ function BannerOfferPhoto({ source, name, cutout, onPointerDown }: {
     data-brochure-photo-source={src !== source ? source : undefined}
     title={onPointerDown ? t("Drag banner product photo") : undefined} onPointerDown={onPointerDown}
     onLoad={cutout && src === source ? (event) => {
-      const image = productPhotoWithoutPlainBackdrop(event.currentTarget);
+      const image = productPhotoWithoutPlainBackdrop(event.currentTarget, false, refine);
       if (image && image !== source) setPrepared({ source, image });
     } : undefined}
   />;
@@ -2000,7 +2003,7 @@ function StandardProductCard({
   const [localCutout, setLocalCutout] = React.useState<{ source: string; image: string }>();
   const canUseLocalCutout = !hasApplePhotos(product) &&
     !(sharedDefaults && product.brochureImageManual) &&
-    (Boolean(driloninDesign(campaign)) ||
+    (product.excelSource?.refineCutout || Boolean(driloninDesign(campaign)) ||
       Boolean(product.aiOriginalImage || product.imageSearch) ||
       !(product.skipAiCutout && product.aiReviewedImageSource === product.image));
   const displayedPhoto = canUseLocalCutout && localCutout?.source === originalPhoto
@@ -2595,7 +2598,7 @@ function StandardProductCard({
                 referrerPolicy="no-referrer"
                 onLoad={(event) => {
                   if (canUseLocalCutout && originalPhoto && displayedPhoto === originalPhoto) {
-                    const image = productPhotoWithoutPlainBackdrop(event.currentTarget, allowAnchorDrag && (isDishwasher(product) || largePhoto || /\b(?:furre|furra|oven)\b/.test(normalize(product.name))));
+                    const image = productPhotoWithoutPlainBackdrop(event.currentTarget, allowAnchorDrag && (isDishwasher(product) || largePhoto || /\b(?:furre|furra|oven)\b/.test(normalize(product.name))), product.excelSource?.refineCutout);
                     if (image) setLocalCutout({ source: originalPhoto, image });
                   }
                   setImageReady((value) => value + 1);

@@ -202,6 +202,7 @@ export function excelRowProduct(
         preserveWorksheet: true,
         separateAnnotations: true,
         namedFinishes: true,
+        refineCutout: true,
         sheetBrand,
         finish: cell(row, columns.colorCol) || undefined,
       }),

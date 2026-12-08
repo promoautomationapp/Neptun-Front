@@ -1,3 +1,4 @@
+import type { FinishDecision } from "./finishReview";
 import { reuseImportedProductPhotos } from "./savedWorksheetPhotos";
 import { driloninDesign, setDriloninValidity } from "./driloninPresets";
 import { DetailsPlacementChoices } from "./DetailsPlacementChoices";
@@ -831,6 +832,7 @@ export function ImportSales({
     brandCol: -1,
     setCol: -1,
   });
+  const [decisions, setDecisions] = useState<Record<string, FinishDecision>>({});
   const [includeHigher, setIncludeHigher] = useState(false);
   const [includeIncomplete, setIncludeIncomplete] = useState(true);
   const [replaceCurrentProducts, setReplaceCurrentProducts] = useState(false);
@@ -840,6 +842,7 @@ export function ImportSales({
   const activeSheet = sheets.find((sheet) => sheet.name === sheetName);
   function applyTable(table: ImportTable) {
     setHeaders(table.headers);
+    setDecisions({});
     setRows(table.rows);
     setRowOffset(table.rowOffset);
     setSheetName(table.sheetName);
@@ -934,18 +937,25 @@ export function ImportSales({
             { ...brochureColumns, codeCol, priceCol, preferCatalogBrand, preserveWorksheet },
             catalog,
             rowOffset,
+            decisions,
           )
         : analyzeBrochureRows(
             [],
             { ...brochureColumns, codeCol, priceCol, preferCatalogBrand, preserveWorksheet },
             catalog,
             rowOffset,
+            decisions,
           ),
-    [rows, brochureColumns, codeCol, priceCol, catalog, rowOffset, preferCatalogBrand, preserveWorksheet],
+    [decisions, rows, brochureColumns, codeCol, priceCol, catalog, rowOffset, preferCatalogBrand, preserveWorksheet],
   );
   const isBrochureImport =
     brochureColumns.positionCol >= 0 &&
     rows.some((row) => parseBrochurePosition(row[brochureColumns.positionCol]));
+  const needsDecision = brochureAnalysis.finishReviews.some(review => {
+    const decision = decisions[review.key];
+    return !decision || (decision.mode === "colors" && review.items.some(item =>
+      !item.hex && !decision.swatches?.[item.code]));
+  });
   const candidates = [
     ...(isBrochureImport && includeIncomplete
       ? brochureAnalysis.incompleteProducts
@@ -1262,6 +1272,31 @@ export function ImportSales({
                 </span>
               </label>
             )}
+          {brochureAnalysis.finishReviews.map(({ key, items, caption }) => {
+            const decision = decisions[key];
+            const setDecision = (value: FinishDecision) => setDecisions(prev => ({ ...prev, [key]: value }));
+            return <fieldset key={key} className="cs-finish-review">
+              <legend>{t("Colors or a set?")} · {caption}</legend>
+              {items.map(item => <div key={item.code}>
+                {decision?.mode === "colors" && <input type="color" aria-label={item.name}
+                  value={decision.swatches?.[item.code] || item.hex || "#808080"}
+                  onChange={event => setDecision({ ...decision, swatches: {
+                    ...decision.swatches, [item.code]: event.currentTarget.value,
+                  } })} />}
+                <span>{item.name} · {item.code}
+                  {decision?.mode === "colors" && !item.hex && !decision.swatches?.[item.code] &&
+                    <strong> · {t("Choose a color")}</strong>}
+                </span>
+              </div>)}
+              <label><input type="radio" name={key} checked={decision?.mode === "colors"}
+                onChange={() => setDecision({ ...decision, mode: "colors" })} />
+                {t("Same product in different colors, one price")}</label>
+              <label><input type="radio" name={key} checked={decision?.mode === "set"}
+                onChange={() => setDecision({ ...decision, mode: "set" })} />
+                {t("Different products sold together")}</label>
+              {decision?.mode === "colors" && <small>{t("Click a swatch to choose the color.")}</small>}
+            </fieldset>;
+          })}
           {isBrochureImport && (
             <BrochureImportNotices
               warnings={brochureAnalysis.warnings}
@@ -1485,7 +1520,7 @@ export function ImportSales({
         <Button onClick={onClose}>{t("Cancel")}</Button>
         <Button
           tone="primary"
-          disabled={!ready.length || busy || checkingPhotos}
+          disabled={!ready.length || busy || checkingPhotos || needsDecision}
           onClick={async () => {
             const products = await lookup(ready);
             if (!products) return;
@@ -1506,7 +1541,7 @@ export function ImportSales({
             );
           }}
         >
-          {checkingPhotos ? t("Checking saved product photos…") : <>
+          {needsDecision ? t("Choose colors or set above") : checkingPhotos ? t("Checking saved product photos…") : <>
             {t(replaceCurrentProducts ? "Replace with" : "Add")} {ready.length}{" "}
             {t(ready.length === 1 ? "product" : "products")} →
           </>}

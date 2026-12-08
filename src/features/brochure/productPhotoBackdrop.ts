@@ -1,3 +1,4 @@
+import { refineCutoutEdges } from "./cutoutEdges";
 import { visibleImageBoundsFromPixels } from "./screenGeometry";
 
 type Pixels = Uint8ClampedArray;
@@ -103,9 +104,9 @@ export function clearPlainProductBackdrop(
 const photoCache = new Map<string, string | null>();
 
 /** A saved photo is unchanged. The editor and export use the same local cutout. */
-export function productPhotoWithoutPlainBackdrop(image: HTMLImageElement, cabinet = false) {
+export function productPhotoWithoutPlainBackdrop(image: HTMLImageElement, cabinet = false, refine = false) {
   if (!image.naturalWidth || !image.naturalHeight) return null;
-  const source = (cabinet ? "cabinet:" : "") + (image.currentSrc || image.src);
+  const source = (refine ? "refined:" : "") + (cabinet ? "cabinet:" : "") + (image.currentSrc || image.src);
   if (photoCache.has(source)) return photoCache.get(source) ?? null;
   let result: string | null = null;
   try {
@@ -126,7 +127,7 @@ export function productPhotoWithoutPlainBackdrop(image: HTMLImageElement, cabine
         frame.width,
         frame.height,
       );
-      if (!bounds) return { frame, x: 0, y: 0 };
+      if (!bounds || (refine && !cabinet && !sampleInset)) return { frame, x: 0, y: 0 };
       const x = Math.round(bounds.left * frame.width) + sampleInset;
       const y = Math.round(bounds.top * frame.height) + sampleInset;
       const width = Math.round(bounds.right * frame.width) - x - sampleInset;
@@ -141,9 +142,15 @@ export function productPhotoWithoutPlainBackdrop(image: HTMLImageElement, cabine
       };
     };
     const { frame: preview } = draw(160, 1);
-    if (cabinet || plainBackdrop(preview.data, preview.width, preview.height)) {
-      const { frame, x, y } = draw(2048);
-      if (clearPlainProductBackdrop(frame.data, frame.width, frame.height, cabinet)) {
+    const transparent = refine && !cabinet && preview.data.some((v, i) => i % 4 === 3 && v < 12);
+    if (transparent || cabinet || plainBackdrop(preview.data, preview.width, preview.height)) {
+      const { frame, x, y } = draw(refine ? 4096 : 2048);
+      const matte = (frame.data[0]! + frame.data[1]! + frame.data[2]!) / 3;
+      const cleared = !transparent && clearPlainProductBackdrop(frame.data, frame.width, frame.height, cabinet);
+      const refined = refine && !cabinet && refineCutoutEdges(
+        frame.data, frame.width, frame.height, cleared ? matte : 255,
+      );
+      if (cleared || refined) {
         context.putImageData(frame, x, y);
         result = canvas.toDataURL("image/png");
       }

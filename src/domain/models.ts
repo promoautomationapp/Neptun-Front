@@ -453,6 +453,7 @@ export interface Product {
     preserveWorksheet?: true;
     separateAnnotations?: true;
     namedFinishes?: true;
+    refineCutout?: true;
     finish?: string;
     detailsHeader?: string;
     placeholderName?: string;

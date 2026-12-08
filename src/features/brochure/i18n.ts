@@ -1,4 +1,10 @@
 const translations: Record<string, string> = {
+  "Choose a color": "Zgjidh ngjyrën",
+  "Colors or a set?": "Ngjyra apo set?",
+  "Same product in different colors, one price": "I njëjti produkt me ngjyra të ndryshme, një çmim",
+  "Different products sold together": "Produkte të ndryshme që shiten si set",
+  "Choose colors or set above": "Zgjidh ngjyra ose set më sipër",
+  "Click a swatch to choose the color.": "Kliko katrorin për të zgjedhur ngjyrën.",
   "Image size": "Madhësia e imazhit",
   "High quality": "Cilësi e lartë",
   "Highest quality": "Cilësia më e lartë",
