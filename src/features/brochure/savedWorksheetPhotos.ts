@@ -1,3 +1,4 @@
+import { isCatalogAppliance } from "./applianceCatalogPhotos";
 import { z } from "zod";
 import type { Campaign, Product } from "../../domain/models";
 import { normalizeApiDocument, request } from "../../api/client";
@@ -140,6 +141,10 @@ export async function reuseImportedProductPhotos(
     if (!hit || !eligible(p) || p.imageSearch) return p;
     if (!hit.manual && !hit.prepared && (p.image || p.localImage || p.imageUrl))
       return p;
+    // Older imports selected a side view even when the primary was frontal.
+    // Do not let that automatic cutout preempt the new gallery choice.
+    if (!hit.manual && p.image && isCatalogAppliance(p) &&
+        hit.original !== p.image && hit.image !== p.image) return p;
     return withPhoto(p, hit);
   });
 }

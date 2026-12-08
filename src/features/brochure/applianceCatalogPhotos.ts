@@ -4,7 +4,7 @@ import { catalogByCodes } from "../products/products.api";
 import { importCode } from "./productBundles";
 import { normalize } from "./utils";
 
-export function prefersAngledCatalogPhoto(product: Product) {
+export function isCatalogAppliance(product: Product) {
   const identity = normalize(
     [
       product.categoryPath,
@@ -24,11 +24,15 @@ export function prefersAngledCatalogPhoto(product: Product) {
   );
 }
 
+// Keep the existing category helper available to older integrations.
+export const prefersAngledCatalogPhoto = isCatalogAppliance;
+
 /** A whole cabinet shows a continuous, slanted base against its studio backdrop. */
 export function angledApplianceScore(
   pixels: Uint8ClampedArray,
   width: number,
   height: number,
+  view: "front" | "angled" = "angled",
 ) {
   if (width < 30 || height < 30 || pixels.length !== width * height * 4)
     return 0;
@@ -107,6 +111,12 @@ export function angledApplianceScore(
   const top = samples.map((value) => value.top);
   if (Math.max(...top) - Math.min(...top) > cabinetHeight * 0.15) return 0;
   const base = samples.slice(2, 8).map((value) => value.bottom);
+  if (view === "front") {
+    const spread = (values: number[]) => (Math.max(...values) - Math.min(...values)) / cabinetHeight;
+    const tilt = Math.max(spread(top), spread(base));
+    if (tilt > 0.025 || coverage < 0.88) return 0;
+    return coverage - tilt - Math.abs(aspect - 0.71) * 0.4;
+  }
   const rise = base.at(-1)! - base[0]!;
   if (Math.abs(rise) / cabinetWidth < 0.024) return 0;
   const direction = Math.sign(rise);
@@ -124,9 +134,9 @@ export function angledApplianceScore(
   );
 }
 
-const angleScores = new Map<string, Promise<number>>();
+const frontScores = new Map<string, Promise<number>>();
 function scoreCatalogPhoto(source: string) {
-  const existing = angleScores.get(source);
+  const existing = frontScores.get(source);
   if (existing) return existing;
   const pending = new Promise<number>((resolve) => {
     const image = new Image();
@@ -138,7 +148,7 @@ function scoreCatalogPhoto(source: string) {
       resolve(score);
     }
     const timer = setTimeout(() => {
-      angleScores.delete(source);
+      frontScores.delete(source);
       finish(0);
       image.removeAttribute("src");
     }, 2600);
@@ -160,29 +170,31 @@ function scoreCatalogPhoto(source: string) {
           canvas.width,
           canvas.height,
         );
-        finish(angledApplianceScore(data, canvas.width, canvas.height));
+        finish(angledApplianceScore(data, canvas.width, canvas.height, "front"));
       } catch {
         finish(0);
       }
     };
     image.onerror = () => {
-      angleScores.delete(source);
+      frontScores.delete(source);
       finish(0);
     };
     image.src = resolveAsset(source);
   });
-  if (angleScores.size >= 500)
-    angleScores.delete(angleScores.keys().next().value!);
-  angleScores.set(source, pending);
+  if (frontScores.size >= 500)
+    frontScores.delete(frontScores.keys().next().value!);
+  frontScores.set(source, pending);
   return pending;
 }
 
-type PhotoChoice = { original: string; angle: string };
+type PhotoChoice = { original: string; front: string };
 
 export function hasCatalogDefaultPhoto(product: Product) {
   return Boolean(
     product.image &&
     !product.catalogMissing &&
+    product.showImage !== false &&
+    !product.brochureImageManual &&
     !product.aiOriginalImage &&
     !product.skipAiCutout &&
     product.aiReviewedImageSource !== product.image &&
@@ -195,7 +207,7 @@ export async function chooseApplianceGalleryPhotos(products: Product[]) {
   const choices = new Map<string, PhotoChoice>();
   const candidates = products.filter(
     (product) =>
-      hasCatalogDefaultPhoto(product) && prefersAngledCatalogPhoto(product),
+      hasCatalogDefaultPhoto(product) && isCatalogAppliance(product),
   );
   const codes = [...new Set(candidates.map(({ code }) => importCode(code)))];
   if (!codes.length) return choices;
@@ -216,7 +228,7 @@ export async function chooseApplianceGalleryPhotos(products: Product[]) {
         if (
           !item?.images?.length ||
           ![item.image, item.localImage, item.imageUrl].includes(original) ||
-          !prefersAngledCatalogPhoto(item)
+          !isCatalogAppliance(item)
         )
           return;
         let job = inFlight.get(key);
@@ -224,9 +236,9 @@ export async function chooseApplianceGalleryPhotos(products: Product[]) {
           job = preferredGalleryPhoto(original, item.images);
           inFlight.set(key, job);
         }
-        const angle = await job;
-        if (angle && angle !== original)
-          choices.set(product.code, { original, angle });
+        const front = await job;
+        if (front && front !== original)
+          choices.set(product.code, { original, front });
       }),
     );
   }

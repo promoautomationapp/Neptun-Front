@@ -1,3 +1,4 @@
+import { normalizeApiDocument } from "../../api/client";
 import { ColorField } from "../brochure/ColorField";
 import { flushSync } from "react-dom";
 import {
@@ -276,6 +277,7 @@ import { resolveSettings } from "../settings/settings.schema";
 import type { SettingsSnapshot } from "../settings/settings.api";
 import type { Settings } from "../../domain/models";
 import {
+  confirmImageSave,
   getSettingsSnapshot,
   getCampaigns,
   getCampaign,
@@ -6050,7 +6052,7 @@ export default function App({
     searches: MissingImageTarget[],
     saved: Promise<unknown>,
     retry = false,
-    options: { retrySearch?: boolean; preferCatalogAngles?: boolean; bannerCodes?: string[] } = {},
+    options: { retrySearch?: boolean; preferFrontPhotos?: boolean; bannerCodes?: string[] } = {},
   ) {
     if (!products.length && !options.bannerCodes?.length) return;
     const run = ++photoPreparationRun.current;
@@ -6064,7 +6066,7 @@ export default function App({
       try {
         await saved;
         if (run !== photoPreparationRun.current) return;
-        if (options.preferCatalogAngles) {
+        if (options.preferFrontPhotos) {
           const bannerCodes = new Set(options.bannerCodes);
           const importedBanners = (draft: Campaign) => Object.values(draft.pageArtworks || {}).flatMap((layers) =>
             layers.flatMap(({ productBanner }) => {
@@ -6083,7 +6085,7 @@ export default function App({
               const apply = (product: Product) => {
                 const choice = choices.get(product.code);
                 if (!choice || product.image !== choice.original || !hasCatalogDefaultPhoto(product)) return;
-                product.image = choice.angle;
+                product.image = choice.front;
                 return choice;
               };
               for (const product of importedBanners(draft)) apply(product);
@@ -6092,10 +6094,10 @@ export default function App({
                 members(offer).forEach((member, index) => {
                   const choice = apply(member);
                   if (!choice || member === offer) return;
-                  if (index === 0 && offer.image === choice.original) offer.image = choice.angle;
+                  if (index === 0 && offer.image === choice.original) offer.image = choice.front;
                   for (const artwork of offer.productArtworks || []) {
                     if (artwork.type === "bundle-product" && artwork.memberCode === member.code && artwork.image === choice.original)
-                      artwork.image = choice.angle;
+                      artwork.image = choice.front;
                   }
                 });
               }
@@ -6179,7 +6181,7 @@ export default function App({
     setCampaigns((current) => [item, ...current]);
     const saved = saveCampaign(item);
     if (item.products.length)
-      prepareBeforeOpeningBrochure(item, item.products, searches, saved, false, { preferCatalogAngles: true });
+      prepareBeforeOpeningBrochure(item, item.products, searches, saved, false, { preferFrontPhotos: true });
     else void saved.catch((error: unknown) => setToast(errorMessage(error)));
     setActiveId(item.id);
     setSection("editor");
@@ -6375,7 +6377,7 @@ export default function App({
         started,
         updated.saved,
         false,
-        { preferCatalogAngles: true, bannerCodes: bannerProducts.map(({ code }) => code) },
+        { preferFrontPhotos: true, bannerCodes: bannerProducts.map(({ code }) => code) },
       );
     }
     setModal(null);
@@ -7565,17 +7567,17 @@ export default function App({
             );
             if (product) findProductImage(product);
           }}
-          onSave={({
+          onSave={async ({
             image,
             aiOriginalImage,
             skipAiCutout,
             ...preparationMetadata
-          }) =>
-            updateCampaign((draft: Campaign) => {
+          }) => {
+            const edit = updateCampaign((draft: Campaign) => {
               const current = draft.products.find(
                 (product: Product) => String(product.code) === imageEditCode,
               );
-              if (!current) return;
+              if (!current) throw new Error(t("The image was not confirmed by the server."));
               if (preparationMetadata.showImage === false) {
                 current.showImage = false;
                 return;
@@ -7604,8 +7606,21 @@ export default function App({
               ])
                 delete current[field as keyof Product];
               Object.assign(current, preparationMetadata);
-            })
-          }
+            }, { id: campaign.id });
+            if (!edit) throw new Error(t("The image was not confirmed by the server."));
+            const saved = await confirmImageSave(campaign.id, edit.changed ? edit.saved : saveCampaign(edit.campaign));
+            if (!saved) {
+              setToast(t("Saved on this device. Changes will sync when you’re online."));
+              return;
+            }
+            const confirmed = saved.products.find((item) => String(item.code) === imageEditCode);
+            if (!confirmed || (preparationMetadata.showImage === false
+              ? confirmed.showImage !== false
+              : confirmed.showImage === false || !confirmed.image ||
+                (!image?.startsWith("data:") && normalizeApiDocument(confirmed.image) !== normalizeApiDocument(image))))
+              throw new Error(t("The image was not confirmed by the server."));
+            setToast(t("Product image updated."));
+          }}
           onClose={() => setImageEditCode(null)}
         />
       )}

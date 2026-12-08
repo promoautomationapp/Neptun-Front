@@ -18,14 +18,15 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
   const chooseImage = useImagePicker();
   const [error, setError] = React.useState("");
   const providedLogo = product.brandLogo || brandLogoFor(campaign, product.brand);
-  const [unavailable, setUnavailable] = React.useState("");
+  const [unavailable, setUnavailable] = React.useState<string[]>([]);
   const key = normalizeBrandLogoName(product.brand);
-  const fallback = campaign.brochureWorkflowVersion === 1
-    ? key === "PHILIPS" ? "/brochure-presets/brands/philips.png" : BUILTIN_BRAND_LOGOS[key]
-    : undefined;
-  const source = unavailable === providedLogo
-    ? (fallback && fallback !== providedLogo ? fallback : "")
-    : brochureBrandLogoSource(providedLogo);
+  const source = [
+    providedLogo,
+    brandLogoFor(campaign, product.brand),
+    brandLogoFor(null, product.brand),
+    key === "PHILIPS" ? "/brochure-presets/brands/philips.png" : BUILTIN_BRAND_LOGOS[key],
+  ].map((url) => brochureBrandLogoSource(url || ""))
+    .find((url) => url && !unavailable.includes(url));
   const defaultLogoSize = !product.detailBlockPlacements?.__brand;
   const brand = product.brand?.trim().toUpperCase();
   // Apple uses a separate page/offer Authorised Reseller mark. A saved source logo
@@ -107,7 +108,7 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
             alt={product.brand || "NEPTUN"}
             loading="eager"
             draggable={false}
-            onError={() => setUnavailable(providedLogo)}
+            onError={() => setUnavailable((failed) => [...failed, source])}
           />
         )}
       </strong>

@@ -214,7 +214,7 @@ import {
 import { applianceDetailEntries, isWashingMachine } from "./applianceDetails";
 import { supportsCapacityLabel } from "./optionalProductLabels";
 import { brochureProductName } from "./brochureCopy";
-import { prefersAngledCatalogPhoto } from "./applianceCatalogPhotos";
+import { isCatalogAppliance } from "./applianceCatalogPhotos";
 import { isAirConditioner } from "./productArtwork";
 import { tvInchesEmbedded } from "./imageReview";
 import { StoresElement } from "./StoresElement";
@@ -1938,7 +1938,7 @@ function StandardProductCard({
     );
   const largePhoto = !hasApplePhotos(product) && (
     isTelevision(product) ||
-    prefersAngledCatalogPhoto(product) ||
+    isCatalogAppliance(product) ||
     refrigerationPhoto
   );
   const desktopMac = isAppleProduct(product) && /\biMac\b/i.test(product.name);

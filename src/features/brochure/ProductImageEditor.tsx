@@ -5,6 +5,7 @@ import {
   lifestyleQuota,
   type LifestyleQuota,
 } from "./lifestyleImageApi";
+import { confirmDialog } from "../../components/dialogs";
 import { FileUpload } from "../../components/FileUpload";
 import { imageOrientation } from "../ai/image-inspection";
 import type { Product, Settings } from "../../domain/models";
@@ -198,8 +199,17 @@ export function ProductImageEditor({
     setInstructions("");
     setError("");
   }
-  function close() {
+  const initialImage = useRef(selected);
+  const pendingPreview = selected && selected !== initialImage.current && selected !== product.image;
+  async function close() {
     if (saving) return;
+    if (pendingPreview && !(await confirmDialog({
+      title: t("Discard this preview?"),
+      message: t("This image has not been applied to the brochure."),
+      confirmLabel: t("Discard preview"),
+      cancelLabel: t("Keep editing"),
+      danger: true,
+    }))) return;
     uploadVersion.current++;
     cancelPreparation();
     onClose();
@@ -472,7 +482,7 @@ export function ProductImageEditor({
       ].filter((choice): choice is string =>
         Boolean(choice && choice !== image),
       );
-      onSave({
+      await onSave({
         ...discardPreparedProductPhoto(product),
         ...(usePrepared ? preparedMetadata : { aiReviewedImageSource: image }),
         image,
@@ -670,6 +680,9 @@ export function ProductImageEditor({
           </div>
           <div className="cs-image-preview-panel">
             <strong>{t("Selected image")}</strong>
+            {pendingPreview && !saving && (
+              <small role="status">{t("Preview only. Apply the image to save it.")}</small>
+            )}
             <div className="cs-image-preview">
               {selected ? (
                 <img
@@ -845,9 +858,16 @@ export function ProductImageEditor({
           (product.image || product.localImage || product.imageUrl) && (
             <Button
               disabled={locked}
-              onClick={() => {
-                onSave({ showImage: false });
-                onClose();
+              onClick={async () => {
+                setSaving(true);
+                setError("");
+                try {
+                  await onSave({ showImage: false });
+                  onClose();
+                } catch (cause) {
+                  setSaving(false);
+                  setError(cause instanceof Error ? cause.message : t("Could not save changes."));
+                }
               }}
             >
               <EditorIcon name="trash" />

@@ -175,11 +175,11 @@ export function defaultProductImageScale(product: Partial<Product>) {
 }
 
 export function otherScreenInches(product: Partial<Product>, includeBareScreen = false) {
+  if (isAppleProduct(product)) return null;
   if (product.excelSource?.separateAnnotations && !isTelevision(product)) {
     const supplied = worksheetInches(product);
     if (supplied) return supplied;
   }
-  if (isAppleProduct(product)) return null;
   const kind = otherScreenKind(product);
   if (!kind) return null;
   const screenSpecs = Object.entries(product.specs || {}).filter(([key]) =>

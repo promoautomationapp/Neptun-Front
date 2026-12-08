@@ -40,6 +40,27 @@ export function albanianBrochureText(text: string) {
   });
 }
 
+// Catalog captions often place an SM- stock code between Samsung and the
+// family name. Insert Galaxy at the model, keeping that code and the caption.
+function galaxyCaption(product: Product, caption: string) {
+  if (/\bgalaxy/i.test(caption)) return caption;
+  const brand = product.brand?.trim();
+  if (brand ? !/^samsung$/i.test(brand) : !/\bsamsung\b/i.test(product.name)) return caption;
+  if (/\b(?:rrip\w*|straps?|bands?|cover\w*|cases?|chargers?|mbushes\w*|mbrojt\w*|mb[ëe]shtjell\w*|kabllo\w*|cables?|protectors?|replacement|adapter\w*|keyboard\w*|gear|compatible|for|p[ëe]r)\b/i.test(caption))
+    return caption;
+
+  const family = /\b(?:watch(?:\s*(?:\d{1,2}|ultra|active\d*|classic|fe))?|buds(?:\s*(?:\d{1,2}|pro|live|fe|core|plus))?|fit\s*(?:\d{1,2}|e)|ring|smarttag\d*|book\s*\d{1,2}(?:\s*360)?)\b/i.exec(caption);
+  if (family && /^(?:(?:smart\s*watch|ora|or[ëe]|kufje|earbuds|headphones?|laptop|notebook|samsung|sm-[a-z0-9-]+)\s+)*$/i.test(caption.slice(0, family.index))) {
+    return caption.slice(0, family.index) + "Galaxy " + caption.slice(family.index);
+  }
+  if (!(isSamsungGalaxyPhone(product) || isSamsungGalaxyTablet(product))) return caption;
+  const model = /\b(?:tab\s*(?:[ase]\d|active)|[asmfjc]\d{1,2}\b|(?:z\s*)?(?:fold|flip)\s*\d|note\s*\d|x\s*cover)/i.exec(caption);
+  if (model && !/SM-$/i.test(caption.slice(0, model.index)))
+    return caption.slice(0, model.index) + "Galaxy " + caption.slice(model.index);
+  return caption.replace(/^(?:(?:samsung|tablets?|smartphones?|telefon(?:a|e)?|mobile phone)\s+)*/i,
+    (prefix) => prefix + "Galaxy ");
+}
+
 /** Technical values stay in the product facts. Match complete tokens so a
  * model such as 55QNED70B3C or a 5G variant keeps its printed identity. */
 export function brochureProductName(
@@ -49,18 +70,13 @@ export function brochureProductName(
 ) {
   if (product.excelSource?.preserveWorksheet) {
     const caption = worksheetFinish(product)?.caption ?? product.name;
-    if (/\bgalaxy\b/i.test(caption) ||
-        !(isSamsungGalaxyPhone(product) || isSamsungGalaxyTablet(product))) return caption;
-    // Preserve the worksheet's brand, model number, capacity and punctuation.
-    return caption.replace(/^(?:(?:samsung|tablets?|smartphones?|telefon(?:a|e)?|mobile phone)\s+)*/i,
-      (prefix) => prefix + "Galaxy ");
+    return galaxyCaption(product, caption);
   }
   let name = product.name;
   const brand = product.brand?.trim();
   const sharedDefaults = usesSharedProductDefaults(campaign);
   const useGalaxyNames = sharedDefaults || campaign?.brochureWorkflowVersion === 1;
   const galaxyPhone = useGalaxyNames && isSamsungGalaxyPhone(product);
-  const galaxyTablet = campaign?.brochureWorkflowVersion === 1 && isSamsungGalaxyTablet(product);
   const phone = galaxyPhone || isMobilePhone(product);
   if (brand && showBrandLogo && !isAppleProduct(product)) {
     const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
@@ -79,11 +95,12 @@ export function brochureProductName(
     .replace(/(?:\s*\/\s*){2,}/g, " ")
     .replace(/^[\s/,|]+|[\s/,|]+$/g, "")
     .replace(/\s{2,}/g, " ");
-  if (useGalaxyNames
-    ? galaxyPhone || galaxyTablet
+  if (campaign?.brochureWorkflowVersion === 1) {
+    cleaned = galaxyCaption(product, cleaned);
+  } else if (useGalaxyNames
+    ? galaxyPhone
     : phone && (brand ? /^samsung$/i.test(brand) : /\bsamsung\b/i.test(product.name))) {
     cleaned = cleaned.replace(/^(?:smartphones?|(?:mobile|cell(?:ular)?)\s+phones?|telefon(?:a|e)?(?:\s+(?:mobil[ei]?|celulare?))?)\s+/i, "");
-    if (galaxyTablet) cleaned = cleaned.replace(/^tablets?\s+/i, "");
     if (cleaned && !/\bgalaxy\b/i.test(cleaned)) {
       const brandPrefix = cleaned.match(/^samsung\s+/i)?.[0] || "";
       if (!/^samsung$/i.test(cleaned))

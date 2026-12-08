@@ -2,7 +2,7 @@ import { loadSettings, persistSettings } from "../settings/settings.api";
 import { resolveSettings } from "../settings/settings.schema";
 import { z } from "zod";
 import { request, ApiError, normalizeApiDocument } from "../../api/client";
-import { setCampaignSaveStatus } from "./campaignSaveStatus";
+import { campaignSaveStatus, subscribeCampaignSaveStatus, setCampaignSaveStatus } from "./campaignSaveStatus";
 import { campaignEditSignature } from "./campaignEditHistory";
 import { rebaseQueuedCampaign } from "./rebaseQueuedCampaign";
 import {
@@ -220,6 +220,27 @@ function waitUntilOnline(signal: AbortSignal) {
     if (signal.aborted) abort();
     else if (!isOffline()) resume();
   });
+}
+
+// An offline save keeps its network promise pending until reconnection.
+// Let the editor close once the local write is confirmed in that case.
+export async function confirmImageSave(id: string, saved: Promise<Campaign>) {
+  let unsubscribe = () => {};
+  const offline = new Promise<null>((resolve, reject) => {
+    const check = () => {
+      const status = campaignSaveStatus(id);
+      if (status.state !== "offline") return;
+      if (status.message) reject(new Error(status.message));
+      else resolve(null);
+    };
+    unsubscribe = subscribeCampaignSaveStatus(check);
+    check();
+  });
+  try {
+    return await Promise.race([saved, offline]);
+  } finally {
+    unsubscribe();
+  }
 }
 
 export async function saveCampaignChanges(id: string) {

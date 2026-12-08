@@ -1,6 +1,10 @@
 import type { Campaign } from "../../domain/models";
 import { request, resolveAsset } from "../../api/client";
 import { z } from "zod";
+import arieteLogo from "./brand-logos/ariete.png?inline";
+import braunLogo from "./brand-logos/braun.svg?inline";
+import dellLogo from "./brand-logos/dell.svg?inline";
+import spawnLogo from "./brand-logos/spawn.svg?inline";
 import dreameLogo from "./brand-logos/dreame.svg?inline";
 import dysonLogo from "./brand-logos/dyson.svg?inline";
 import electroluxLogo from "./brand-logos/electrolux.svg?inline";
@@ -19,6 +23,10 @@ const brochureBrandLogos: Readonly<Record<string, string>> = {
 export const BUILTIN_BRAND_LOGOS: Readonly<Record<string, string>> =
   Object.fromEntries(
     Object.entries({
+      ARIETE: arieteLogo,
+      BRAUN: braunLogo,
+      DELL: dellLogo,
+      SPAWN: spawnLogo,
       LG: lgLogo,
       DREAME: dreameLogo,
       DYSON: dysonLogo,
@@ -89,7 +97,7 @@ export function brandLogoFor(
   const savedKey = Object.keys(campaign?.brandLogos || {}).find(
     (name) => normalizeBrandLogoName(name) === key,
   );
-  if (savedKey !== undefined) {
+  if (savedKey !== undefined && campaign?.brandLogos?.[savedKey]?.trim()) {
     const saved = campaign!.brandLogos![savedKey] ?? "";
     if (preferred && /\/legacy\/assets\/brand-prepared\/tcl\.png$/.test(saved))
       return preferred;
