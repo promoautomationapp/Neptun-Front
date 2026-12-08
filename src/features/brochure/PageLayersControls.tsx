@@ -316,8 +316,8 @@ export function PageLayersControls({
               </label>
             </fieldset>
           )}
-          {selected.layoutRole === "banner" && selected.type === "image" && (
-            <BannerImageFields artwork={selected} onChange={change} />
+          {(selected.layoutRole === "banner" || pageKey === "cover") && selected.type === "image" && (
+            <BannerImageFields artwork={selected} onChange={change} coverBackground={pageKey === "cover" && selected.layoutRole !== "banner"} />
           )}
           {selected.type === "text" ||
           selected.type === "overlay" ||

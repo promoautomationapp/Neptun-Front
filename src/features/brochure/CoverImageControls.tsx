@@ -1,7 +1,7 @@
 import { LifestyleImageEditor } from "./LifestyleImageEditor";
 import { coverProducts } from "./campaignPages";
 import { t } from "./i18n";
-import type { Campaign, CampaignMutator } from "../../domain/models";
+import type { Artwork, Campaign, CampaignMutator } from "../../domain/models";
 import {
   driloninCoverPhoto,
   monthlyCoverPhotoTemplate,
@@ -91,10 +91,12 @@ export function CoverImageEditor({
   const featuredProduct = products.find((product, index) =>
     isFeaturedCoverProduct(campaign, product.code, index, products.length),
   );
-  function apply(image: string, fadeCover?: boolean) {
+  const layer = coverPhotoLayer(campaign);
+  function apply(image: string, fadeCover?: boolean, overlay?: Pick<Artwork, "bannerOverlay" | "overlayFrame">) {
     onUpdate((draft) => {
       const previous = coverPhotoLayer(draft);
       if (previous) {
+        Object.assign(previous, overlay);
         previous.image = image;
         previous.hidden = false;
         if (monthly) {
@@ -108,6 +110,7 @@ export function CoverImageEditor({
         draft.pageArtworks.cover ||= [];
         draft.pageArtworks.cover.push({
           ...monthlyCoverPhotoTemplate(),
+          ...overlay,
           image,
           hidden: false,
           ...(fadeCover ? { fade: COVER_PHOTO_FADE } : {}),
@@ -123,6 +126,7 @@ export function CoverImageEditor({
       if (item)
         Object.assign(
           item,
+          overlay,
           draft.showCoverBand === true
             ? { x: 0, y: 0, width: 100, height: 49, imageFit: "cover" }
             : { x: 4, y: 17, width: 92, height: 46, imageFit: "contain" },
@@ -132,6 +136,7 @@ export function CoverImageEditor({
   return (
     <LifestyleImageEditor
       context="brochure"
+      coverOverlay={{ bannerOverlay: layer?.bannerOverlay, overlayFrame: layer?.overlayFrame }}
       source={coverPhotoSource(campaign)}
       products={
         monthly

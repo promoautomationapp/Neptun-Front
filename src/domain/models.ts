@@ -658,6 +658,8 @@ export interface Artwork {
   bannerOfferPlacement?: BannerContentPlacement;
   bannerPhotoPlacement?: BannerContentPlacement;
   bannerBackgroundPlacement?: BannerContentPlacement;
+  /** Percentages relative to the image, independent of the product and photo. */
+  overlayFrame?: { x: number; y: number; width: number; height: number };
   bannerCopyPlacement?: BannerContentPlacement;
   bannerPricePlacement?: BannerContentPlacement;
   bannerDetailsPlacement?: BannerContentPlacement;

@@ -27,7 +27,7 @@ import { BrochureRotateTool } from "../brochure/BrochureRotateTool";
 import { BrochureProductLayoutTool } from "../brochure/BrochureProductLayoutTool";
 import { productPdfLinks } from "../brochure/pdfProductLinks";
 import { PageBannerMenu } from "../brochure/PageBannerMenu";
-import { EditPageBanner } from "../brochure/PageArtwork";
+import { EditCoverPhoto, EditPageBanner } from "../brochure/PageArtwork";
 import { CoverBackgroundEditor } from "../brochure/CoverBackgroundEditor";
 import { importProductBanners } from "../brochure/pageBanners";
 import { chooseApplianceGalleryPhotos, hasCatalogDefaultPhoto } from "../brochure/applianceCatalogPhotos";
@@ -3547,7 +3547,7 @@ export function BrochureEditor({
                   )}
                   {selected === -1 && (
                     <button type="button" onClick={() => setShowCoverBackground(true)}>
-                      <EditorIcon name="image" /> {t("Cover background image")}
+                      <EditorIcon name="edit" /> {t("Cover background image")}
                     </button>
                   )}
                   {selected === -1 && (
@@ -4554,7 +4554,9 @@ export function BrochureEditor({
     >
       <EditPageBanner.Provider value={canEditCanvas && !rotating && !positioningProducts && !textMode ? openPageBanner : undefined}>
         <ExplicitBrochureEditing.Provider value={campaign.brochureWorkflowVersion === 1}>
-          {editor}
+          <EditCoverPhoto.Provider value={selected === -1 && canEditCanvas ? () => setShowCoverImage(true) : undefined}>
+            {editor}
+          </EditCoverPhoto.Provider>
         </ExplicitBrochureEditing.Provider>
       </EditPageBanner.Provider>
     </ImagePickerProvider>

@@ -644,6 +644,7 @@ function ProductBannerEditor({
                 {t("Generate banner background with AI")}
               </Button>
             </div>
+            {artwork.image && <BannerImageFields artwork={artwork} onChange={change} />}
             <details className="cs-banner-placement-controls">
               <summary>{t("Banner artwork options")}</summary>
               {chooseImage && (
@@ -877,15 +878,7 @@ function ProductBannerEditor({
             )}
           </>
         )}
-        {artwork.image &&
-          (layerEditor ? (
-            <details className="cs-banner-placement-controls">
-              <summary>{t("Edit banner overlay")}</summary>
-              <BannerImageFields artwork={artwork} onChange={change} />
-            </details>
-          ) : (
-            <BannerImageFields artwork={artwork} onChange={change} />
-          ))}
+        {!layerEditor && artwork.image && <BannerImageFields artwork={artwork} onChange={change} />}
         {!layerEditor && (
           <div className="cs-actions">
             <Button

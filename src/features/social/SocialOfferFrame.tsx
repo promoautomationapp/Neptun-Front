@@ -1,5 +1,5 @@
 import React, { useRef, type ReactNode } from "react";
-import { isSavingsTarget } from "../brochure/InlinePriceEditor";
+import { useSavingsToggle } from "../brochure/InlinePriceEditor";
 import { ProductNameDivider } from "../brochure/ProductNameDivider";
 
 /** Names, codes and prices share the brochure's measured price divider. */
@@ -25,12 +25,7 @@ export function SocialOfferFrame({
   const row = useRef<HTMLDivElement>(null);
   return (
     <div className={`social-offer ${className}`} onDoubleClick={onEdit}
-      onDoubleClickCapture={onToggleSavings ? (event) => {
-        if (!isSavingsTarget(event.target as Element)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        onToggleSavings();
-      } : undefined}
+      {...useSavingsToggle(onToggleSavings)}
     >
       <div className="social-product-bottom brochure-product-bottom" ref={row}>
         {copy}

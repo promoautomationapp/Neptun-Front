@@ -15,12 +15,13 @@ import { isDriloninArtwork, MONTHLY_COVER_MESSAGE_ID } from "./driloninPresets";
 import { COVER_PHOTO_FADE, CoverPhotoFades } from "./CoverPhotoFades";
 import { artworkTextColor } from "./pageAppearance";
 import { preferredTextFonts, textFontCss } from "./textFonts";
-import { BannerImage, PageBannerFields } from "./PageBannerFields";
+import { BannerImage, ImageOverlay, PageBannerFields } from "./PageBannerFields";
 import { productBannerHasContent } from "./pageBanners";
 import { artworkRotationTarget } from "./brochureRotation";
 import { COVER_BACKGROUND_LAYER_ID, coverBackgroundLayer } from "./coverBackgroundLayer";
 import "../../styles/page-banners.css";
 
+export const EditCoverPhoto = React.createContext<(() => void) | undefined>(undefined);
 export const EditPageBanner = React.createContext<
   ((id: string) => void) | undefined
 >(undefined);
@@ -140,6 +141,7 @@ export function CoverBackgroundArtwork({ campaign }: { campaign: Campaign }) {
 
 function PageImage({ artwork }: { artwork: Artwork }) {
   const image = (
+    <>
     <img
       src={artwork.image}
       style={
@@ -154,6 +156,8 @@ function PageImage({ artwork }: { artwork: Artwork }) {
       alt={artwork.name || "Page artwork"}
       draggable={false}
     />
+    {artwork.bannerOverlay && <span className="np-cover-overlay-clip"><ImageOverlay artwork={artwork} /></span>}
+    </>
   );
   return artwork.fade === COVER_PHOTO_FADE ? (
     <CoverPhotoFades>{image}</CoverPhotoFades>
@@ -191,6 +195,8 @@ function ArtworkItem({
   const upload = useRef<HTMLInputElement>(null);
   const chooseImage = useImagePicker();
   const openBanner = React.useContext(EditPageBanner);
+  const openCoverPhoto = React.useContext(EditCoverPhoto);
+  const editCover = (artwork.id === "cover-lifestyle" || /^drilonin-.*-cover-photo$/.test(artwork.id)) ? openCoverPhoto : undefined;
   const text = useRef<HTMLParagraphElement>(null);
   const [textRevision, setTextRevision] = useState(0);
   const isText = artwork.type === "text";
@@ -713,10 +719,11 @@ function ArtworkItem({
               onClick={(event) => {
                 event.stopPropagation();
                 if (editBanner) editBanner(artwork.id);
+                else if (editCover) editCover();
                 else manageImage();
               }}
             >
-              <EditorIcon name={editBanner ? "edit" : "image"} />
+              <EditorIcon name={editBanner || editCover ? "edit" : "image"} />
               {!(layeredBanner && isBanner) && <span>{editBanner ? bannerButtonLabel : t("Manage image")}</span>}
             </button>
           )}

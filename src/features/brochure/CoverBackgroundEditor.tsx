@@ -87,6 +87,11 @@ export function CoverBackgroundEditor({
           </div>
           {layer && (
             <>
+              <BannerImageFields
+                artwork={layer}
+                onChange={update}
+                coverBackground
+              />
               <label>
                 {t("Image fit")}
                 <select
@@ -147,11 +152,6 @@ export function CoverBackgroundEditor({
                 label={t("Opacity")}
                 value={layer.opacity ?? 1}
                 onChange={(opacity) => update({ opacity })}
-              />
-              <BannerImageFields
-                artwork={layer}
-                onChange={update}
-                coverBackground
               />
               <div className="cs-page-layer-actions">
                 <Button onClick={() => update(coverBackgroundFrame)}>

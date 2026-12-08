@@ -11,6 +11,69 @@ export function isSavingsTarget(target: Element) {
   )) && !target.closest("input,button,.cs-region-handles,[data-export-hide='true']");
 }
 
+// Neighboring photos can have transparent padding over a visible circle.
+// Resolve the badge at the pointer, without raising or moving any artwork.
+function badgeAt(event: React.MouseEvent<HTMLElement>) {
+  const target = event.target as Element;
+  if (isSavingsTarget(target)) return target.closest(".brochure-saving,.red-reference-saving,.reference-saving-tab,.brochure-banner-saving,.social-saving") ?? target;
+  if (!target.closest(".brochure-product-image,.product-artwork-item,.large-bundle-photo-area,.brochure-banner-photo-frame,.page-banner-image") ||
+      target.closest("button,input,[data-export-hide='true']")) return null;
+  const page = target.closest(".brochure-page");
+  return document.elementsFromPoint(event.clientX, event.clientY).find((el) =>
+    el.matches(".savings-circle-artwork,.reference-saving-tab") && page && el.closest(".brochure-page") === page
+  ) ?? null;
+}
+
+// Drag capture can retarget pointer-up from the SVG to its parent, so
+// browsers do not always deliver dblclick. Pair taps within one offer only.
+export function useSavingsToggle(toggle?: () => void) {
+  type Point = { badge: Element; x: number; y: number; time: number; id: number };
+  const down = useRef<Point | null>(null);
+  const last = useRef<Point | null>(null);
+  const handled = useRef(-Infinity);
+  function activate(owner: HTMLElement, badge: Element) {
+    if (owner.contains(badge)) toggle?.();
+    else badge.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+  }
+  const events: React.HTMLAttributes<HTMLElement> = !toggle ? {} : {
+    onPointerDownCapture(event) {
+      const badge = badgeAt(event);
+      if (!event.isPrimary || event.button !== 0 || !badge) {
+        down.current = last.current = null;
+        return;
+      }
+      down.current = { badge, x: event.clientX, y: event.clientY, time: event.timeStamp, id: event.pointerId };
+    },
+    onPointerMoveCapture(event) {
+      const start = down.current;
+      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 3)
+        down.current = last.current = null;
+    },
+    onPointerCancelCapture() { down.current = last.current = null; },
+    onPointerUpCapture(event) {
+      const start = down.current;
+      down.current = null;
+      if (!start || start.id !== event.pointerId || event.timeStamp - start.time > 500 ||
+          Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 3) return;
+      const first = last.current;
+      last.current = start;
+      if (!first || first.badge !== start.badge || start.time - first.time > 500 || Math.hypot(start.x - first.x, start.y - first.y) > 12) return;
+      last.current = null;
+      handled.current = event.timeStamp;
+      activate(event.currentTarget, start.badge);
+    },
+    onDoubleClickCapture(event) {
+      const badge = badgeAt(event);
+      if (!badge) return;
+      event.preventDefault();
+      event.stopPropagation();
+      last.current = null;
+      if (event.timeStamp - handled.current > 500) activate(event.currentTarget, badge);
+    },
+  };
+  return events;
+}
+
 export function nextSavingMode(mode: string) {
   return mode === "percentage" ? "amount" : "percentage";
 }
@@ -181,10 +244,16 @@ export function useProductQuickEdit({
     },
     [],
   );
+  const savings = useSavingsToggle(onChange ? () => {
+    clear();
+    setEditingPrice(false);
+    onChange({ savingMode: nextSavingMode(savingModeFor(campaign, product)) });
+  } : undefined);
   const events: React.HTMLAttributes<HTMLElement> =
     !onChange && !onEditImage
       ? {}
       : {
+          ...savings,
           onClickCapture: (event) => {
             const target = event.target as Element;
             if (
@@ -193,6 +262,7 @@ export function useProductQuickEdit({
               )
             )
               return;
+            if (onChange && !isSavingsTarget(target) && badgeAt(event)) return;
             if (
               onEditImage &&
               target.closest(
@@ -228,14 +298,8 @@ export function useProductQuickEdit({
               )
             )
               return;
-            if (onChange && isSavingsTarget(target)) {
-              event.preventDefault();
-              event.stopPropagation();
-              clear();
-              setEditingPrice(false);
-              onChange({
-                savingMode: nextSavingMode(savingModeFor(campaign, product)),
-              });
+            if (onChange && badgeAt(event)) {
+              savings.onDoubleClickCapture?.(event);
             } else if (
               !explicitEditing && target.closest(
                 ".brochure-product-image,.product-artwork-item img,.large-bundle-photo-area img",

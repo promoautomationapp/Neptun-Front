@@ -46,7 +46,7 @@ import {
   type ResizeCorner,
 } from "./resizeCorners";
 import { inlineText } from "./inlineText";
-import { isSavingsTarget, nextSavingMode, useProductQuickEdit } from "./InlinePriceEditor";
+import { useSavingsToggle, nextSavingMode, useProductQuickEdit } from "./InlinePriceEditor";
 import { COVER_OPTIONS } from "../settings/options";
 import { stableMeasurement } from "./layoutObservation";
 import { logoForBackground } from "../settings/logo-rules";
@@ -1181,6 +1181,13 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
   const placement = useBannerPlacement(artwork, onChange);
   const banner = artwork.productBanner;
   const offer = banner?.offer;
+  const savingsEvents = useSavingsToggle(onChange && banner && offer ? () => {
+    onChange({ productBanner: {
+      ...banner,
+      manualOffer: true,
+      offer: { ...offer, savingMode: nextSavingMode(savingModeFor(campaign, offer)) },
+    } });
+  } : undefined);
   const layerEditing = campaign.brochureWorkflowVersion === 1;
   const region = (field: Parameters<typeof placement.current>[0], label: string) => ({
     style: { transform: bannerPlacementTransform(placement.current(field)) },
@@ -1250,16 +1257,7 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
       data-has-image={Boolean(image)}
       data-banner-layers={layerEditing || undefined}
       data-banner-editable={onChange ? "true" : undefined}
-      onDoubleClickCapture={onChange ? (event) => {
-        if (!isSavingsTarget(event.target as Element)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        onChange({ productBanner: {
-          ...banner,
-          manualOffer: true,
-          offer: { ...offer, savingMode: nextSavingMode(savingMode) },
-        } });
-      } : undefined}
+      {...savingsEvents}
       data-banner-overflow={Boolean(layerEditing || placement.offer || placement.photo || placement.savings) || undefined}
       style={{ color: artwork.color }}
       {...interactions}

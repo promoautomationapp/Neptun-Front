@@ -10,6 +10,99 @@ import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { neptunProductUrl } from "../products/productUrls";
 import "../../styles/page-banners.css";
 
+type OverlayFrame = NonNullable<Artwork["overlayFrame"]>;
+const fullFrame: OverlayFrame = { x: 0, y: 0, width: 100, height: 100 };
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+function frameStyle(frame?: OverlayFrame) {
+  if (!frame) return {};
+  return {
+    inset: "auto",
+    left: frame.x + "%", top: frame.y + "%",
+    width: frame.width + "%", height: frame.height + "%",
+  };
+}
+
+export function ImageOverlay({ artwork }: { artwork: Pick<Artwork, "bannerOverlay" | "overlayFrame"> }) {
+  const overlay = artwork.bannerOverlay;
+  if (!overlay) return null;
+  return (
+    <span className="page-banner-image-overlay" data-overlay-type={overlay.type}
+      style={{ ...bannerImageOverlayStyle(overlay), ...frameStyle(artwork.overlayFrame) }}
+      aria-hidden="true">
+      {overlay.type === "image" && overlay.image && <img src={overlay.image} alt="" draggable={false} />}
+    </span>
+  );
+}
+
+function OverlayPreview({ artwork, onChange, cover }: {
+  artwork: Artwork;
+  onChange: (change: Partial<Artwork>) => void;
+  cover: boolean;
+}) {
+  const frame = artwork.overlayFrame ?? fullFrame;
+  const drag = React.useRef<{ id: number; x: number; y: number; start: OverlayFrame } | null>(null);
+  const [draft, setDraft] = React.useState<OverlayFrame>();
+  const active = draft ?? frame;
+  const move = (start: OverlayFrame, dx: number, dy: number) => ({
+    ...start,
+    x: clamp(Math.round(start.x + dx), 5 - start.width, 95),
+    y: clamp(Math.round(start.y + dy), 5 - start.height, 95),
+  });
+  function coords(event: React.PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    return move(d.start, 100 * (event.clientX - d.x) / rect.width, 100 * (event.clientY - d.y) / rect.height);
+  }
+  function clear() { drag.current = null; setDraft(undefined); }
+  return (
+    <>
+      <div className="banner-image-settings-preview" data-cover={cover || undefined}
+        role="group" tabIndex={0} aria-label={t("Move overlay")}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || drag.current) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: frame };
+        }}
+        onPointerMove={(event) => { const next = coords(event); if (next) setDraft(next); }}
+        onPointerUp={(event) => {
+          const next = coords(event);
+          if (!next) return;
+          clear();
+          if (next.x !== frame.x || next.y !== frame.y) onChange({ overlayFrame: next });
+        }}
+        onPointerCancel={clear} onLostPointerCapture={clear}
+        onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const step = event.shiftKey ? 10 : 1;
+          onChange({ overlayFrame: move(frame, event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0,
+            event.key === "ArrowDown" ? step : event.key === "ArrowUp" ? -step : 0) });
+        }}>
+        <BannerImage artwork={{ ...artwork, overlayFrame: active }} />
+        <span className="np-overlay-outline" style={frameStyle(active)} aria-hidden="true" />
+      </div>
+      <div className="np-overlay-help">
+        <span>{t("Drag the layer in the preview.")}</span>
+        <button type="button" onClick={() => onChange({ overlayFrame: fullFrame })}>{t("Reset position and size")}</button>
+      </div>
+      <div className="np-overlay-size">
+        {(["width", "height"] as const).map((key) => (
+          <label key={key}>{t(key === "width" ? "Width" : "Height")} · {active[key]}%
+            <input type="range" min={5} max={200} value={active[key]}
+              onChange={(event) => {
+                const size = Number(event.target.value);
+                const axis = key === "width" ? "x" : "y";
+                onChange({ overlayFrame: { ...frame, [key]: size, [axis]: clamp(Math.round(frame[axis] + (frame[key] - size) / 2), 5 - size, 95) } });
+              }} />
+          </label>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function BannerImage({ artwork, enableProductLink = false, children, ...frame }: {
   artwork: Artwork;
   enableProductLink?: boolean;
@@ -28,19 +121,7 @@ export function BannerImage({ artwork, enableProductLink = false, children, ...f
           objectFit: artwork.imageFit || "cover",
         }}
       />
-      {artwork.bannerOverlay && (
-        <span
-          className="page-banner-image-overlay"
-          data-overlay-type={artwork.bannerOverlay.type}
-          style={bannerImageOverlayStyle(artwork.bannerOverlay)}
-          aria-hidden="true"
-        >
-          {artwork.bannerOverlay.type === "image" &&
-            artwork.bannerOverlay.image && (
-              <img src={artwork.bannerOverlay.image} alt="" draggable={false} />
-            )}
-        </span>
-      )}
+      <ImageOverlay artwork={artwork} />
       {link && (
         <a
           className="page-banner-product-link"
@@ -83,11 +164,6 @@ export function BannerImageFields({
       <legend>
         <EditorIcon name="layers" /> {t(coverBackground ? "Cover image overlay" : "Banner image overlay")}
       </legend>
-      {!coverBackground && (
-        <div className="banner-image-settings-preview">
-          <BannerImage artwork={artwork} />
-        </div>
-      )}
       <div
         className="banner-overlay-types"
         role="group"
@@ -100,14 +176,14 @@ export function BannerImageFields({
             aria-pressed={(overlay?.type || "none") === type}
             onClick={() =>
               type === "none"
-                ? onChange({ bannerOverlay: undefined })
+                ? onChange({ bannerOverlay: undefined, overlayFrame: undefined })
                 : update({ type })
             }
           >
             <i className={`banner-overlay-sample ${type}`} aria-hidden="true" />
             {t(
               {
-                none: "None",
+                none: "No overlay",
                 color: "Color",
                 gradient: "Gradient",
                 image: "Image",
@@ -118,6 +194,7 @@ export function BannerImageFields({
       </div>
       {overlay && (
         <>
+          <OverlayPreview artwork={artwork} onChange={onChange} cover={coverBackground} />
           {overlay.type !== "image" && (
             <div className="banner-overlay-colors">
               <label>
@@ -145,6 +222,13 @@ export function BannerImageFields({
             </div>
           )}
           {overlay.type === "gradient" && (
+            <div className="np-overlay-direction">
+              {[90, 180, 270, 0].map((angle, index) => (
+                <button type="button" key={angle} aria-pressed={(overlay.angle ?? 180) === angle}
+                  aria-label={t("Gradient direction") + " " + angle + "°"} onClick={() => update({ angle })}>
+                  {["→", "↓", "←", "↑"][index]}
+                </button>
+              ))}
             <label className="banner-overlay-angle">
               {t("Gradient direction")}
               <input
@@ -165,6 +249,7 @@ export function BannerImageFields({
               />
               <small>°</small>
             </label>
+            </div>
           )}
           {overlay.type === "image" && (
             <FileUpload

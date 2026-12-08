@@ -11,7 +11,8 @@ import {
   acceptLifestyle,
 } from "./lifestyleImageApi";
 import type { LifestyleQuota } from "./lifestyleImageApi";
-import type { Product } from "../../domain/models";
+import { BannerImageFields, ImageOverlay } from "./PageBannerFields";
+import type { Artwork, Product } from "../../domain/models";
 import "../../styles/lifestyle-image-editor.css";
 interface Version {
   image: string;
@@ -19,7 +20,9 @@ interface Version {
   resultId?: string;
   fadeCover?: boolean;
 }
+type PhotoOverlay = Pick<Artwork, "overlayFrame" | "bannerOverlay">;
 interface Props {
+  coverOverlay?: PhotoOverlay;
   source?: string;
   context: "brochure" | "tv";
   products?: Product[];
@@ -28,11 +31,12 @@ interface Props {
   initialCoverFade?: boolean;
   coverBackground?: string;
   title?: string;
-  onApply: (image: string, fadeCover?: boolean) => void;
+  onApply: (image: string, fadeCover?: boolean, overlay?: PhotoOverlay) => void;
   onClose: () => void;
 }
 export function LifestyleImageEditor({
   source = "",
+  coverOverlay,
   context,
   products = [],
   initialMode = "upload",
@@ -43,6 +47,7 @@ export function LifestyleImageEditor({
   onApply,
   onClose,
 }: Props) {
+  const [overlay, setOverlay] = React.useState<PhotoOverlay | undefined>(coverOverlay);
   const [mode, setMode] = React.useState<"upload" | "ai">(initialMode);
   const [versions, setVersions] = React.useState<Version[]>(
     source ? [{ image: source, prompt: "", fadeCover: initialCoverFade }] : [],
@@ -134,7 +139,8 @@ export function LifestyleImageEditor({
     setError("");
     try {
       if (current.resultId) await acceptLifestyle(current.resultId);
-      if (canFadeCover) onApply(current.image, current.fadeCover);
+      if (overlay) onApply(current.image, current.fadeCover, overlay);
+      else if (canFadeCover) onApply(current.image, current.fadeCover);
       else onApply(current.image);
       onClose();
     } catch (cause) {
@@ -147,9 +153,12 @@ export function LifestyleImageEditor({
   const exhausted =
     quota &&
     (quota.used >= quota.limit || quota.attempts >= quota.attemptLimit);
-  const preview = current && (
+  const photo = current && (
     <img src={current.image} alt={t("Full image preview")} />
   );
+  const preview = photo && overlay?.bannerOverlay
+    ? <span className="np-cover-overlay-photo">{photo}<ImageOverlay artwork={overlay} /></span>
+    : photo;
   const dialog = (
     <Modal
       wide
@@ -260,6 +269,12 @@ export function LifestyleImageEditor({
                     : t("Generate image")}
               </Button>
             </>
+          )}
+          {current && overlay && (
+            <BannerImageFields coverBackground
+              artwork={{ id: "cover-preview", image: current.image, x: 0, y: 0, width: 100, ...overlay }}
+              onChange={(change) => setOverlay((before) => ({ ...before, ...change }))}
+            />
           )}
           {canFadeCover && current && (
             <label className="cs-cover-photo-fade-choice">
