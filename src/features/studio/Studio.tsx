@@ -282,6 +282,7 @@ import {
   getCampaigns,
   getCampaign,
   getBrochureEditingAccess,
+  resumeBrochureSaves,
   hasAcknowledgedCampaign,
   getMembers,
   getSession,
@@ -3396,6 +3397,7 @@ export function BrochureEditor({
           <div className="cs-canvas-meta">
             <strong>{title}</strong>
             <CampaignActivityStatus
+              campaign={campaign}
               campaignId={campaign.id}
               mode={canEditCanvas ? "edit" : "preview"}
               pageLabel={title}
@@ -5254,7 +5256,7 @@ export default function App({
   );
   const brochureReadOnly = Boolean(campaign && user && !brochureEditingAccess(campaign, user).canEdit);
   const accessVersions = useRef(new Map<string, number>());
-  const futureBrochureId = section === "editor" && campaign?.brochureWorkflowVersion === 1 ? campaign.id : undefined;
+  const futureBrochureId = section === "editor" ? campaign?.id : undefined;
   useEffect(() => {
     accessVersions.current.clear();
   }, [user?.id]);
@@ -5263,16 +5265,32 @@ export default function App({
     const controller = new AbortController();
     let refreshing = false;
     async function refreshAccess() {
-      if (!futureBrochureId || refreshing || !workspaceIsActive() || navigator.onLine === false) return;
+      if (!futureBrochureId || refreshing || document.visibilityState === "hidden") return;
       refreshing = true;
       try {
         const saved = await getBrochureEditingAccess(futureBrochureId, controller.signal);
-        if (controller.signal.aborted || saved.brochureWorkflowVersion !== 1) return;
+        if (controller.signal.aborted) return;
+        resumeBrochureSaves();
         const version = saved.version;
         if (version < (accessVersions.current.get(futureBrochureId) ?? 0)) return;
         accessVersions.current.set(futureBrochureId, version);
         const local = latestCampaigns.current.find((item) => item.id === futureBrochureId && !item.disabledAt);
         if (!local || version < (local.version ?? 0)) return;
+        // Poll only the revision. A viewer who leaves the tab visible should
+        // receive edits even after the catalog's idle timeout.
+        if (version > (local.version ?? 0) && !campaignDraft(futureBrochureId)) {
+          const fresh = await getCampaign(futureBrochureId, controller.signal);
+          if (controller.signal.aborted || fresh.disabledAt || (fresh.version ?? 0) < version) return;
+          setCampaigns((current) => {
+            const item = current.find((value) => value.id === fresh.id);
+            if (!item || item.disabledAt || campaignDraft(fresh.id) ||
+                (item.version ?? 0) >= (fresh.version ?? 0)) return current;
+            const [enriched] = enrichSavedCampaigns([fresh], catalog);
+            return current.map((value) => value.id === fresh.id ? enriched! : value);
+          });
+          return;
+        }
+        if (saved.brochureWorkflowVersion !== 1) return;
         if (local.pmCanEditBrochure === saved.pmCanEditBrochure &&
             local.brochureEditLock?.ownerId === saved.brochureEditLock?.ownerId &&
             local.brochureEditLock?.lockedAt === saved.brochureEditLock?.lockedAt) return;
@@ -5284,7 +5302,8 @@ export default function App({
       }
     }
     void refreshAccess();
-    const timer = setInterval(refreshAccess, 5_000);
+    const timer = setInterval(refreshAccess, 2_500);
+    window.addEventListener("online", refreshAccess);
     const unsubscribe = subscribeWorkspaceActivity((active) => {
       if (active) void refreshAccess();
     });
@@ -5293,9 +5312,10 @@ export default function App({
       controller.abort();
       clearInterval(timer);
       unsubscribe();
+      window.removeEventListener("online", refreshAccess);
       window.removeEventListener("focus", refreshAccess);
     };
-  }, [futureBrochureId, user?.id, setCampaigns]);
+  }, [futureBrochureId, user?.id, setCampaigns, catalog]);
   useEffect(() => {
     if (!brochureReadOnly) return;
     setEditorTab("brochure");

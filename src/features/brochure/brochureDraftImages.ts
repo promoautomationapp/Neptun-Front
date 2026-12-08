@@ -2,8 +2,15 @@ import { ApiError, uploadImage } from "../../api/client";
 import type { Campaign } from "../../domain/models";
 
 const imageData = /^data:(image\/(?:png|jpeg|webp|gif|svg\+xml|avif));base64,/i;
+// Some corporate networks report offline even while authenticated requests succeed.
+let connectedUntil = 0;
+export function confirmBrochureConnection() {
+  connectedUntil = Date.now() + 15_000;
+}
+if (typeof window !== "undefined")
+  window.addEventListener("offline", () => { connectedUntil = 0; });
 export function brochureIsOffline() {
-  return typeof navigator !== "undefined" && navigator.onLine === false;
+  return typeof navigator !== "undefined" && navigator.onLine === false && Date.now() >= connectedUntil;
 }
 
 export async function readBrochureImage(file?: File | null): Promise<string> {

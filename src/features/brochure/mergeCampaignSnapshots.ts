@@ -44,7 +44,11 @@ export function mergeCampaignSnapshots(
   if (saved.disabledAt || active.disabledAt) return remote;
   const localTime = Date.parse(active.updatedAt || "") || 0;
   const savedTime = Date.parse(saved.updatedAt || "") || 0;
-  return hasUnsavedCampaign(activeId) || localTime > savedTime
+  // Server revisions are authoritative even on a device with a fast clock.
+  const keepLocal = active.version != null && saved.version != null && active.version !== saved.version
+    ? active.version > saved.version
+    : localTime > savedTime;
+  return hasUnsavedCampaign(activeId) || keepLocal
     ? remote.map((item) =>
         item.id === activeId
           ? withBrochureEditingAccess({

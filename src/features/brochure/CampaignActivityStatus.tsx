@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Campaign } from "../../domain/models";
 import { z } from "zod";
 import { request, apiFetch } from "../../api/client";
 import {
@@ -29,12 +30,14 @@ type Participant = z.infer<typeof presence>["participants"][number];
 
 export function CampaignActivityStatus({
   campaignId,
+  campaign,
   mode,
   pageLabel,
   compact = false,
   onToast,
 }: {
   campaignId: string;
+  campaign?: Campaign;
   mode: "edit" | "preview";
   pageLabel: string;
   compact?: boolean;
@@ -171,7 +174,7 @@ export function CampaignActivityStatus({
               ? "Changes could not be confirmed. Your edits are kept in this tab."
               : save.state === "error"
                 ? "Changes could not be saved. Your edits are kept in this tab."
-                : "All changes saved",
+                : "Your changes are saved",
         )}
       </span>
       {(save.state === "error" ||
@@ -180,15 +183,19 @@ export function CampaignActivityStatus({
         save.message && (
           <span className="cs-save-error-reason">{t(save.message)}</span>
         )}
+      {save.state === "saved" && campaign?.version && (
+        <small title={t("Shared version")}>v{campaign.version}{campaign.updatedAt && Number.isFinite(Date.parse(campaign.updatedAt))
+          ? " · " + new Date(campaign.updatedAt).toLocaleTimeString([], { hour12: false }) : ""}</small>
+      )}
       {compact && mode === "edit" && (
         <button
           className="cs-save-retry"
           type="button"
           onClick={() => {
-            void saveCampaignChanges(campaignId)
+            void saveCampaignChanges(campaignId, campaign)
               .then((state) => onToast?.(t(state === "offline"
                 ? "Saved on this device. Changes will sync when you’re online."
-                : "All changes saved")))
+                : "Your changes are saved")))
               .catch((error: unknown) =>
                 onToast?.(t(error instanceof Error ? error.message : "Could not save changes.")),
               );

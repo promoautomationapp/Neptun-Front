@@ -2560,6 +2560,13 @@ const translations: Record<string, string> = {
   "Checking campaign text": "Po kontrollohet teksti i fushatës",
   "Editing brochure": "Duke redaktuar broshurën",
   "Saving changes…": "Po ruhen ndryshimet…",
+  "Your changes are saved": "Ndryshimet tuaja janë ruajtur",
+  "Shared version": "Versioni i përbashkët",
+  "The shared version changed. Check the latest changes before saving.": "Versioni i përbashkët ndryshoi. Kontrolloni ndryshimet e fundit para ruajtjes.",
+  "The banner differs from the shared version. Keep this tab open.": "Baneri ndryshon nga versioni i përbashkët. Mbajeni këtë skedë të hapur.",
+  "Page and size": "Faqja dhe madhësia",
+  "Color and gradient": "Ngjyra dhe gradienti",
+  "Banner options": "Opsionet e banerit",
   "All changes saved": "Të gjitha ndryshimet u ruajtën",
   "also editing this brochure": "po redakton gjithashtu këtë broshurë",
   "This brochure was disabled. Your unsaved draft is kept for recovery.":

@@ -89,8 +89,9 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
     >
       <strong
         className="brochure-brand-mark"
+        data-auto-mark={campaign.brochureWorkflowVersion === 1 && defaultLogoSize && source ? key : undefined}
         data-small-wordmark={campaign.brochureWorkflowVersion === 1 && defaultLogoSize &&
-          (brand === "KRUPS" || brand === "PHILIPS") ? brand : undefined}
+          (brand === "KRUPS" || brand === "PHILIPS" || brand === "SPAWN") ? brand : undefined}
         data-logo-image={source ? "true" : undefined}
         data-samsung-default-size={
           defaultLogoSize && brand === "SAMSUNG" ? "true" : undefined

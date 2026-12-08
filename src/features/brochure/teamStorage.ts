@@ -19,7 +19,7 @@ import {
 } from "./campaignDraftRecovery";
 import { brochureEditingAccessSchema, campaignSchema } from "../../domain/schemas";
 import type { Campaign, JsonValue, Settings } from "../../domain/models";
-import { brochureIsOffline as isOffline, resolvedDraftImages, uploadDraftImages } from "./brochureDraftImages";
+import { confirmBrochureConnection, brochureIsOffline as isOffline, resolvedDraftImages, uploadDraftImages } from "./brochureDraftImages";
 
 export { getSession, login, logout } from "../auth/auth.api";
 export const getMembers = async () =>
@@ -194,9 +194,16 @@ async function reconcileSave(
     "VERSION_CONFLICT",
   );
 }
+const connectionWaiters = new Set<() => void>();
+export function resumeBrochureSaves() {
+  confirmBrochureConnection();
+  for (const resume of connectionWaiters) resume();
+  syncCampaignDrafts();
+}
 function waitUntilOnline(signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const cleanup = () => {
+      connectionWaiters.delete(resume);
       window.removeEventListener("online", resume);
       window.removeEventListener("focus", resume);
       window.removeEventListener("pageshow", resume);
@@ -212,6 +219,7 @@ function waitUntilOnline(signal: AbortSignal) {
       cleanup();
       reject(signal.reason);
     };
+    connectionWaiters.add(resume);
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
     window.addEventListener("pageshow", resume);
@@ -243,9 +251,25 @@ export async function confirmImageSave(id: string, saved: Promise<Campaign>) {
   }
 }
 
-export async function saveCampaignChanges(id: string) {
+export async function saveCampaignChanges(id: string, visible?: Campaign): Promise<"saved" | "offline"> {
+  await campaignDraftsReady();
   const draft = campaignDraft(id);
-  if (!draft) return "saved";
+  if (!draft) {
+    await pendingSaves.get(id)?.promise;
+    if (campaignSaveStatus(id).state !== "saved") throw new Error("Could not save changes.");
+    if (visible) {
+      // Never resubmit an idle viewer's stale snapshot. Verify the actual page
+      // artwork rather than reporting success because the write queue is empty.
+      const remote = await fetchCampaign(id);
+      if (campaignDraft(id)) return saveCampaignChanges(id);
+      if (remote.version !== visible.version || remote.disabledAt)
+        throw new Error("The shared version changed. Check the latest changes before saving.");
+      const artwork = (c: Campaign) => saveSignature({ id, pageArtworks: c.pageArtworks } as Campaign);
+      if (artwork(remote) !== artwork(visible))
+        throw new Error("The banner differs from the shared version. Keep this tab open.");
+    }
+    return "saved";
+  }
   if (isOffline()) {
     if (!(await rememberCampaignDraft(draft)))
       throw new Error("This browser could not save a local copy of your edits.");
@@ -356,8 +380,8 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
       );
     };
     await pauseOffline();
-    // Debounce rapid pointer/typing changes into the latest full snapshot.
-    await waitForRetry(300, signal);
+    // Send the first edit immediately. Changes made during the request
+    // are coalesced and rebased onto its response below.
     if (draft.retryAt && draft.retryAt > Date.now())
       await waitForRetry(draft.retryAt - Date.now(), signal);
     if (draft.attempted && !draft.conflict) {
@@ -433,7 +457,7 @@ export function saveCampaign(campaign: Campaign): Promise<Campaign> {
       }
       signal.throwIfAborted();
       acknowledge(source, saved);
-      if (state.latest) await waitForRetry(300, signal);
+      if (state.latest) await waitForRetry(120, signal);
     }
     if (active()) {
       forgetCampaignDraft(campaign.id, draft.latest.updatedAt);

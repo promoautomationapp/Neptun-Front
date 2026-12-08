@@ -284,3 +284,18 @@
 .brochure-page .brochure-product > .brochure-product-image-wrap[data-auto-photo="true"] {
   overflow: visible !important;
 }
+
+/* Balance square emblems with wide wordmarks, leaving custom frames alone. */
+.brochure-page .brochure-product .brochure-brand-mark[data-auto-mark]:not([data-small-wordmark]):not([data-samsung-default-size]):not([data-sony-default-size]):not([data-fuego-default-size]) img {
+  max-width: min(100%, 11cqw);
+  object-fit: contain;
+}
+.brochure-page .brochure-product .brochure-brand-mark:is([data-auto-mark="DELL"], [data-auto-mark="HP"]) img {
+  width: 3.9cqw !important;
+  height: 3.9cqw !important;
+  max-height: 3.9cqw !important;
+  object-fit: contain;
+}
+.brochure-page .brochure-product .brochure-brand-mark:is([data-auto-mark="DELL"], [data-auto-mark="HP"]) {
+  min-height: 4cqw;
+}

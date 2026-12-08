@@ -511,6 +511,7 @@ function LayoutHandles({
   onRemove,
 }: LayoutHandlesProps) {
   const gesture = React.useRef<LayoutGesture | null>(null);
+  const pendingMove = React.useRef<Pick<PointerEvent, "pointerId" | "clientX" | "clientY"> | null>(null);
   const directRef = React.useRef<HTMLElement | null>(null);
   const suppressClick = React.useRef(false);
   const [dimensions, setDimensions] = React.useState<string | null>(null);
@@ -518,6 +519,7 @@ function LayoutHandles({
     event: React.PointerEvent<HTMLElement> | PointerEvent,
     type: string,
     directElement?: HTMLElement,
+    origin = { clientX: event.clientX, clientY: event.clientY },
   ) {
     event.preventDefault();
     event.stopPropagation();
@@ -592,8 +594,8 @@ function LayoutHandles({
       originalSavingManual,
       keepSize,
       placement,
-      x: event.clientX,
-      y: event.clientY,
+      x: origin.clientX,
+      y: origin.clientY,
       initial,
       contained: containWithinCard,
     };
@@ -724,10 +726,27 @@ function LayoutHandles({
       );
       if (event.button !== 0 || (blocked && blocked !== element)) return;
       suppressClick.current = false;
+      // A tap must not materialize automatic badge placement between clicks.
+      if (kind === "saving") {
+        event.preventDefault();
+        event.stopPropagation();
+        element.setPointerCapture(event.pointerId);
+        pendingMove.current = { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY };
+        return;
+      }
       begin(event, "move", element);
     };
-    const up = (event: PointerEvent) => end(event);
-    const cancel = (event: PointerEvent) => end(event, true);
+    const directMove = (event: PointerEvent) => {
+      const start = pendingMove.current;
+      if (start) {
+        if (start.pointerId !== event.pointerId || Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) < 3) return;
+        pendingMove.current = null;
+        begin(event, "move", element, start);
+      }
+      move(event);
+    };
+    const up = (event: PointerEvent) => { pendingMove.current = null; end(event); };
+    const cancel = (event: PointerEvent) => { pendingMove.current = null; end(event, true); };
     const click = (event: PointerEvent) => {
       if (suppressClick.current) {
         if ((event.target as Element).closest("button,.cs-region-handles")) {
@@ -751,7 +770,7 @@ function LayoutHandles({
       onRemove();
     };
     element.addEventListener("pointerdown", down);
-    element.addEventListener("pointermove", move);
+    element.addEventListener("pointermove", directMove);
     element.addEventListener("pointerup", up);
     element.addEventListener("pointercancel", cancel);
     element.addEventListener("lostpointercapture", cancel);
@@ -759,7 +778,7 @@ function LayoutHandles({
     element.addEventListener("keydown", keydown);
     return () => {
       element.removeEventListener("pointerdown", down);
-      element.removeEventListener("pointermove", move);
+      element.removeEventListener("pointermove", directMove);
       element.removeEventListener("pointerup", up);
       element.removeEventListener("pointercancel", cancel);
       element.removeEventListener("lostpointercapture", cancel);
