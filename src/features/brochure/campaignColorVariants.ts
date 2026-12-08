@@ -80,21 +80,35 @@ function legacyColorChoice(product: Product): Product {
   const positioned = Number.isInteger(page) && Number.isInteger(order);
   // Recover only automatically summed worksheet groups. Never undo a
   // designer's new price or turn a genuine two-model bundle into one item.
+  // Imports between the single-swatch and named-finish releases could
+  // produce a summed offer even when no member had variants of its own.
+  const missedFinishes = product.excelSource?.separateAnnotations && !product.excelSource.namedFinishes &&
+    members?.every(m => m.excelSource?.separateAnnotations && !m.excelSource.namedFinishes);
   if (positioned && product.excelSource?.preserveWorksheet && members?.length &&
-      product.setSourceRows?.length && members.some(m => m.brochureVariants?.length) &&
+      product.setSourceRows?.length && (missedFinishes || members.some(m => m.brochureVariants?.length)) &&
       !product.brochureImageManual && !product.brochureDetailOrderManual) {
     const regular = sourcePrice(members[0]!, "regular");
     const sale = sourcePrice(members[0]!, "sale");
     if (regular > 0 && sale > 0 && Math.round(Number(product.sale)*100) === Math.round(sale*100)*members.length &&
         (!product.regular || Math.round(Number(product.regular)*100) === Math.round(regular*100)*members.length) &&
         members.every(m => sourcePrice(m,"regular") === regular && sourcePrice(m,"sale") === sale)) {
-      const choices = collapseImportedColorVariants(members.map(member => ({
-        product: member, regular, sale, color: variantColor(member),
-      })), true);
+      const choices = collapseImportedColorVariants(members.map(member => {
+        const candidate: Product = missedFinishes && member.excelSource
+          ? { ...member, excelSource: { ...member.excelSource, namedFinishes: true } }
+          : member;
+        return { product: candidate, regular, sale, color: variantColor(candidate) };
+      }), true);
       if (choices.length === 1) {
         const primary = choices[0]!.product;
         const fixed = { ...product, ...primary, regular, sale: String(sale),
           brochurePage: product.brochurePage, brochureOrder: product.brochureOrder };
+        if (missedFinishes) {
+          // Keep the edited card and its details. Discard only generated set photos.
+          if (product.brochureDetails) fixed.brochureDetails = product.brochureDetails;
+          if (product.detailBlockPlacements) fixed.detailBlockPlacements = product.detailBlockPlacements;
+          if (product.brochureImagePlacement) fixed.brochureImagePlacement = product.brochureImagePlacement;
+          if (product.image) fixed.image = product.image;
+        }
         delete fixed.bundleProducts;
         delete fixed.bundleCodes;
         delete fixed.bundleMemberDetails;
