@@ -1153,9 +1153,9 @@ export function ProductBannerArtwork({
               campaign={campaign}
               onChange={onChange ? (changes) => {
                 if (index === 0) onChange({ ...changes, ...(changes.productBanner && {
-                  productBanner: { ...banner, offer: changes.productBanner.offer },
+                  productBanner: { ...banner, manualOffer: changes.productBanner.manualOffer, offer: changes.productBanner.offer },
                 }) });
-                else onChange({ productBanner: { ...banner, additionalOffers: banner.additionalOffers?.map((item) =>
+                else onChange({ productBanner: { ...banner, manualOffer: true, additionalOffers: banner.additionalOffers?.map((item) =>
                   item.offer.code === offer.code ? {
                     ...item,
                     placement: bannerOfferPlacement({ ...item.placement, ...changes }),
@@ -1218,7 +1218,22 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
       .filter(([label, value]) => value && !isWarrantyDetail(label, value)).slice(0, 4)
     : [];
   const warranty = layerEditing ? productWarranty(product) : null;
-  const hasDetails = details.length > 0 || Boolean(warranty);
+  const hasDetails = !offer.hideBannerDetails && (details.length > 0 || Boolean(warranty));
+  const removePart = (field: "hideBannerDetails" | "hideBannerCopy") => {
+    if (!layerEditing || !onChange) return null;
+    const label = t(field === "hideBannerDetails" ? "Remove banner details" : "Remove banner name and logo");
+    return (
+      <button type="button" className="banner-part-remove" data-export-hide="true"
+        title={label} aria-label={label}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onChange({ productBanner: { ...banner, manualOffer: true, offer: { ...offer, [field]: true } } });
+        }}>
+        <EditorIcon name="trash" />
+      </button>
+    );
+  };
   const singleLink = layerEditing && !onChange && !offer.bundlePhotos ? neptunProductUrl(product.url) : null;
   const price = <Price
     campaign={campaign}
@@ -1287,7 +1302,7 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
             </div>
           </div>
         )}
-        <div className="brochure-banner-product-copy" {...(layerEditing ? region("bannerCopyPlacement", t("Move banner product name")) : {})}>
+        {!offer.hideBannerCopy && <div className="brochure-banner-product-copy" {...(layerEditing ? region("bannerCopyPlacement", t("Move banner product name")) : {})}>
           {(colors.length > 1 || worksheetFinish(product)) && (
             <span
               className="brochure-banner-colors"
@@ -1311,7 +1326,8 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
           <span data-product-name>{model ? name.slice(0, model.index) : name}</span>
           {model && <span className="brochure-banner-model brochure-product-code">{model[1]}</span>}
           {resizeRegion("bannerCopyPlacement", t("Product name"))}
-        </div>
+          {removePart("hideBannerCopy")}
+        </div>}
         <div className="brochure-banner-prices">
           {validSale(product) &&
             (!usesBlueReferencePrice(product, campaign) ||
@@ -1349,9 +1365,10 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
               </span>
             )}
             {resizeRegion("bannerDetailsPlacement", t("Product details"))}
+            {removePart("hideBannerDetails")}
           </div>
         )}
-        {tefal && (
+        {tefal && !offer.hideBannerCopy && (
           <ProductNameDivider rowRef={offerRef} copySelector=".brochure-banner-product-copy" firstLine keepCopyInFrame />
         )}
         {singleLink && <a className="brochure-banner-offer-link" href={singleLink} data-banner-product-link="product" aria-label={product.name} target="_blank" rel="noreferrer" />}
@@ -1407,7 +1424,36 @@ function BannerOfferPhoto({ source, name, cutout, onPointerDown, refine }: {
 }) {
   const [prepared, setPrepared] = React.useState<{ source: string; image: string }>();
   const src = cutout && prepared?.source === source ? prepared.image : source;
-  return <img className="brochure-banner-product-photo" src={src} alt={name} draggable={false}
+  const imageRef = React.useRef<HTMLImageElement>(null);
+  React.useLayoutEffect(() => {
+    const image = imageRef.current;
+    const frame = image?.closest<HTMLElement>(".brochure-banner-photo-positioned, .brochure-banner-bundle-member");
+    const slot = frame?.parentElement;
+    if (!cutout || !image || !frame || !slot) return;
+    // Keep the same centre and contain fit, but put handles on the photo
+    // instead of the empty space on either side of its grid cell.
+    const fit = () => {
+      const columns = frame.classList.contains("brochure-banner-bundle-member")
+        ? slot.querySelectorAll(":scope > .brochure-banner-bundle-member").length
+        : 1;
+      const width = slot.clientWidth / Math.max(1, columns);
+      const height = slot.clientHeight;
+      if (!width || !height || !image.naturalWidth || !image.naturalHeight) return;
+      const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+      frame.style.width = image.naturalWidth * scale + "px";
+      frame.style.height = image.naturalHeight * scale + "px";
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(slot);
+    image.addEventListener("load", fit);
+    return () => {
+      observer.disconnect();
+      image.removeEventListener("load", fit);
+      frame.style.width = frame.style.height = "";
+    };
+  }, [cutout, src]);
+  return <img ref={imageRef} className="brochure-banner-product-photo" src={src} alt={name} draggable={false}
     data-brochure-photo-source={src !== source ? source : undefined}
     title={onPointerDown ? t("Drag banner product photo") : undefined} onPointerDown={onPointerDown}
     onLoad={cutout && src === source ? (event) => {

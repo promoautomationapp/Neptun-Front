@@ -95,7 +95,7 @@ export function packMonthlyTvPage(campaign: Campaign, products: Product[]) {
   });
 }
 
-function fittedReferenceLayout(products: Product[], preferred: string) {
+export function fittedReferenceLayout(products: Product[], preferred = "") {
   const count = products.length;
   if (count === 2) return "pair2";
   if (count <= 3) return "feature3";
@@ -309,8 +309,8 @@ export function productPageConfiguration(campaign: Campaign, pageIndex: number) 
 }
 
 // Materialize only after an explicit edit, so loading a saved design is pure.
-export function materializeProductPages(campaign: Campaign) {
-  if (campaign.autoProductLayout !== true) return;
+export function materializeProductPages(campaign: Campaign, force = false) {
+  if (!force && campaign.autoProductLayout !== true) return;
   materializeCampaignColorVariants(campaign);
   const covers = coverProducts(campaign);
   const { pages, sourceIndexes } = buildPages(campaign);

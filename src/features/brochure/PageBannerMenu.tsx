@@ -520,6 +520,12 @@ function ProductBannerEditor({
                 ))}
               </select>
             </Field>
+            <Button onClick={() => updateOffer({ hideBannerDetails: !offer.hideBannerDetails })}>
+              {t(offer.hideBannerDetails ? "Restore banner details" : "Remove banner details")}
+            </Button>
+            <Button onClick={() => updateOffer({ hideBannerCopy: !offer.hideBannerCopy })}>
+              {t(offer.hideBannerCopy ? "Restore banner name and logo" : "Remove banner name and logo")}
+            </Button>
             <Button
               onClick={() =>
                 change(
@@ -784,6 +790,9 @@ function ProductBannerEditor({
                       ["bannerDetailsPlacement", "Product details"],
                       ["bannerSavingsPlacement", "Savings badge"],
                     ] as const
+                  ).filter(([key]) =>
+                    !(key === "bannerCopyPlacement" && offer.hideBannerCopy) &&
+                    !(key === "bannerDetailsPlacement" && offer.hideBannerDetails)
                   ).map(([key, label]) => (
                     <BannerPositionFields
                       key={key}

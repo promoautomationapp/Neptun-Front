@@ -629,6 +629,8 @@ export type BannerProduct = Pick<
   | "brochureDetails"
   | "url"
 > & {
+  hideBannerDetails?: boolean;
+  hideBannerCopy?: boolean;
   bundlePhotos?: {
     code: string;
     name: string;

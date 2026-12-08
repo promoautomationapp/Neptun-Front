@@ -1,5 +1,6 @@
 import type { Campaign, Product } from "../../domain/models";
 import { layoutCapacity, productPageChunk } from "./brochureLayout";
+import { fittedReferenceLayout, materializeProductPages, splitPages } from "./campaignPages";
 import { materializeCampaignColorVariants } from "./campaignColorVariants";
 
 export function pageCapacity(layout: string | number) {
@@ -10,6 +11,29 @@ const codeOf = (product: Product) => String(product.code);
 
 export function removeCampaignProduct(campaign: Campaign, code: string) {
   materializeCampaignColorVariants(campaign);
+  const page = splitPages(campaign).find(({ products }) =>
+    products.some((product) => codeOf(product) === code),
+  );
+  if (page && page.products.length > 1) {
+    // Pin the current page boundaries before reducing capacity. Otherwise the
+    // first offer on the next page can move into the deleted offer's slot.
+    materializeProductPages(campaign, true);
+    const remaining = campaign.products.filter(
+      (product) => product.brochurePage === page.index + 2 && codeOf(product) !== code,
+    );
+    if (remaining.length && remaining.every((item) => (item.bundleProducts?.length ?? 0) < 3)) {
+      campaign.pages ||= {};
+      campaign.pages[page.index] = {
+        ...campaign.pages[page.index],
+        layout: fittedReferenceLayout(remaining),
+      };
+      remaining.forEach((item, index) => {
+        item.brochureOrder = index + 1;
+        delete item.brochureCardSize;
+        delete item.brochureContentPlacement?.card;
+      });
+    }
+  }
   campaign.products = campaign.products.filter((product) => codeOf(product) !== code);
   campaign.coverProductCodes = (campaign.coverProductCodes || []).filter(
     (item) => String(item) !== code,
