@@ -201,6 +201,7 @@ export function excelRowProduct(
       ...(columns.preserveWorksheet && {
         preserveWorksheet: true,
         separateAnnotations: true,
+        namedFinishes: true,
         sheetBrand,
         finish: cell(row, columns.colorCol) || undefined,
       }),

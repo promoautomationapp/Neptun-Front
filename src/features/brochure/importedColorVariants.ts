@@ -87,6 +87,37 @@ const colorPattern = new RegExp(
   `(^|[^a-z0-9])(${COLOR_WORDS.map(([name]) => name).join("|")})(?=$|[^a-z0-9])`,
   "g",
 );
+// Keep the earlier matcher for saved campaigns. Match an entire finish before
+// its base hue so Ghost Black and Black retain separate SKUs and swatches.
+const finishes = new Map<string, string>([
+  ...COLOR_WORDS,
+  ["ultramarine", "#858ff1"], ["ultra marine", "#858ff1"],
+  ["teal", "#72b3ae"], ["desert titanium", "#c9ad94"], ["jet black", "#161719"],
+  ["dark bronze", "#735342"], ["bronze", "#98704c"], ["olive", "#8a8355"],
+  ["rose gold", "#deb1a4"], ["sand", "#d2bda6"], ["champagne", "#d5bd9e"],
+  ["ghost black", "#47494f"], ["ghost white", "#dfdedb"], ["ghost purple", "#ac9ecc"],
+  ["obsidian", "#313234"], ["porcelain", "#edeae2"], ["hazel", "#828879"],
+  ["jade", "#75a699"], ["lilac", "#c9b5e0"], ["sage", "#abb99e"],
+  ["coral", "#ed8175"], ["peach", "#efb695"], ["burgundy", "#743047"],
+  ["indigo", "#414782"], ["turquoise", "#49b5b8"], ["cyan", "#52bacd"],
+  ["titanium", "#a39e96"], ["silver shadow", "#b8bdc5"], ["blueblack", "#243247"],
+  ["black onyx", "#222427"], ["onyx", "#222427"], ["iceblue", "#b1d1e4"],
+  ["midnight blue", "#263751"], ["ocean blue", "#33719e"], ["forest green", "#315a48"],
+]);
+const shades = "ghost|transparent|light|dark|deep|soft|pastel|matte|metallic|glossy|phantom|mystic|awesome|icy|ice|frost|cloud|ocean|sky|forest|arctic|cosmic|midnight|space|pearl|dusty|sunset|natural|titanium|graphite|navy|onyx|rose";
+const finishPattern = new RegExp(
+  `(?:^|[^a-z0-9])((?:(?:${shades})[ -]+)?(${[...finishes.keys()].sort((a,b) => b.length - a.length).join("|").replaceAll(" ", "[ -]+")}))(?=$|[^a-z0-9])`, "g",
+);
+export function namedFinish(value: string) {
+  const name = normalize(value);
+  const match = [...name.matchAll(finishPattern)].at(-1);
+  if (!match || (match.index === 0 && /^black\s*[+&]\s*decker\b/.test(name))) return null;
+  const phrase = match[1]!.replace(/[ -]+/g, " ");
+  const hue = match[2]!.replace(/[ -]+/g, " ");
+  const hex = finishes.get(phrase) || finishes.get(hue)!;
+  return { color: { name: phrase, hex }, start: match.index! + match[0].length - match[1]!.length, length: match[1]!.length };
+}
+
 const watchName = /^(?:smartwatch\s+apple|apple\s+watch)\b/i;
 const watchBand = /\s+(?:w\/?|with|me)\s+.*\b(?:band|strap)\b.*$/i;
 const editorialNote = /[([]\s*(?:demo|t[eë] shkruhet[^)\]]*|model i ri)\s*[)\]]/gi;
@@ -177,7 +208,28 @@ function colorDetailValue(detail: NonNullable<Product["brochureDetails"]>[number
     .match(/^\s*(?:colou?rs?|ngjyr\w*|finish)\s*[:–-]\s*(.+)$/i)?.[1];
 }
 
+// The band length is a choice within the watch offer. Keep generation,
+// connectivity, case diameter and material as part of the model identity.
+export function worksheetModel(product: Product) {
+  const original = product.name.trim();
+  const watch = watchName.test(original);
+  const name = watch ? original.replace(watchBand, "")
+    .replace(/\s*[-–]?\s*\b(?:S\s*\/\s*M|M\s*\/\s*L)\s*$/i, "") : original;
+  const finish = namedFinish(name);
+  const color = finish?.color || (watch ? namedFinish(original)?.color : null);
+  const caption = finish
+    ? (name.slice(0, finish.start) + name.slice(finish.start + finish.length))
+      .replace(/\(\s*\)|\[\s*\]/g, " ").replace(/\s+/g, " ").replace(/[\s,|/–—-]+$/, "").trim()
+    : name;
+  return { color, caption: caption || original };
+}
+
 export function productImportColor(product: Product, explicit?: unknown) {
+  if (product.excelSource?.namedFinishes) {
+    const finish = namedFinish(String(explicit || product.excelSource.finish || ""))?.color ||
+      worksheetModel(product).color;
+    if (finish) return finish;
+  }
   return (
     importedColor(explicit) ||
     importedColor(watchName.test(product.name) ? product.name.replace(watchBand, "") : product.name) ||
@@ -303,7 +355,17 @@ export function sameColorVariantModel(left: Product, right: Product, worksheet =
   const leftDetails = comparableDetails(left);
   const rightDetails = comparableDetails(right);
   const family = colorVariantName(left.name);
-  const sameCaption = family === colorVariantName(right.name);
+  const enhanced = worksheet && left.excelSource?.namedFinishes && right.excelSource?.namedFinishes;
+  const identity = (product: Product) => {
+    const caption = worksheetModel(product).caption;
+    const model = watchName.test(caption)
+      ? caption.replace(watchName, "Apple Watch").replace(/\s+alu(?:miniu?m)?\s+case\s*$/i, "")
+      : caption;
+    return colorVariantName(model).replace(/(\d)\s+(gb|tb|mm)\b/g, "$1$2");
+  };
+  const model = enhanced ? identity(left) : "";
+  const sameCaption = family === colorVariantName(right.name) ||
+    Boolean(model && model === identity(right));
   // A demo SKU is a display sample. At the same worksheet position, use
   // the retail model's specifications and price even if demo RAM differs.
   const slot = (product: Product) => Object.entries(product.excelSource?.cells || {})
@@ -311,6 +373,8 @@ export function sameColorVariantModel(left: Product, right: Product, worksheet =
   const sameSlot = worksheet && left.excelSource?.preserveWorksheet &&
     right.excelSource?.preserveWorksheet &&
     Boolean(slot(left)) && slot(left) === slot(right);
+  if (sameSlot && enhanced && sameCaption && family &&
+      (productImportColor(left) || productImportColor(right))) return true;
   if (sameSlot && family && (left.brochureVariants?.length || productImportColor(left)) && (right.brochureVariants?.length || productImportColor(right))) {
     if (sameCaption) return true;
     const demo = /\bdemo\b/i.test(left.name) !== /\bdemo\b/i.test(right.name);
@@ -420,8 +484,15 @@ export function collapseImportedColorVariants(
       )
         product.brochureVariants.push(structuredClone(variant));
     }
-    if (product.brochureVariants.length > 1)
-      product.name = displayVariantName(product.name, parent.color);
+    if (product.brochureVariants.length > 1) {
+      // Always derive the caption from the original SKU, never repeatedly
+      // strip words from an already shortened name as more rows arrive.
+      const firstName = product.brochureVariants[0]?.name;
+      const originalName = typeof firstName === "string" ? firstName : product.name;
+      product.name = product.excelSource?.namedFinishes
+        ? displayVariantName(worksheetModel({ ...product, name: originalName }).caption, parent.color)
+        : displayVariantName(product.name, parent.color);
+    }
     if (candidate.product.catalogMissing) {
       product.catalogMissing = true;
       product.missingCatalogCodes = [

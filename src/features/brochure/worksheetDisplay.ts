@@ -1,15 +1,31 @@
 import type { Product } from "../../domain/models";
 import { WORKSHEET_DETAIL_LIMIT } from "./excelDetailText";
-import { importedColor } from "./importedColorVariants";
+import { importedColor, namedFinish, worksheetModel } from "./importedColorVariants";
 import { worksheetScreenSize } from "./tvSpecs";
 import { normalize } from "./utils";
 
 // Keep the SKU and original name intact for catalog searches and later edits.
 export function worksheetFinish(product: Product) {
-  if (!product.excelSource?.separateAnnotations || product.bundleProducts?.length ||
-      (product.brochureVariants?.length ?? 0) > 1) return null;
+  if (!product.excelSource?.separateAnnotations || product.bundleProducts?.length) return null;
+  if ((product.brochureVariants?.length ?? 0) > 1) {
+    if (!product.excelSource.namedFinishes) return null;
+    // Band lengths and unlabelled SKUs may share a single known finish.
+    const colors = product.brochureVariants!.flatMap(v => v.color ? [v.color] : []);
+    const color = colors[0];
+    return color && colors.every(c => c.name === color.name)
+      ? { color, caption: product.name } : null;
+  }
   const name = product.name.trim();
   const base = name.replace(/\s*\(demo\)$/i, "").trim().replace(/[(\[]([^()[\]]+)[)\]]$/, " $1").trim();
+  if (product.excelSource.namedFinishes) {
+    const { color, caption } = worksheetModel({ ...product, name: base });
+    if (color && color.name !== "kafe" && caption !== base &&
+        normalize(caption) !== normalize(product.brand || "") &&
+        (normalize(base).replace(/-/g, " ").endsWith(color.name) || /^(?:smartwatch apple|apple watch)\b/i.test(base)))
+      return { color, caption };
+    const explicit = namedFinish(product.excelSource.finish || "");
+    return explicit ? { color: explicit.color, caption: name } : null;
+  }
   const color = importedColor(base);
   if (color && normalize(base).endsWith(color.name)) {
     const caption = base.slice(0, -color.name.length).replace(/[\s,|/–—-]+$/, "");
