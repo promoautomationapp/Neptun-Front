@@ -659,6 +659,7 @@ export interface Artwork {
   bannerPhotoPlacement?: BannerContentPlacement;
   bannerBackgroundPlacement?: BannerContentPlacement;
   /** Percentages relative to the image, independent of the product and photo. */
+  imageFades?: import("../features/brochure/ImageFades").ImageFades;
   overlayFrame?: { x: number; y: number; width: number; height: number };
   bannerCopyPlacement?: BannerContentPlacement;
   bannerPricePlacement?: BannerContentPlacement;

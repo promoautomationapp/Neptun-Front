@@ -1,4 +1,5 @@
 import React from "react";
+import { campaignSaveStatus, subscribeCampaignSaveStatus } from "./campaignSaveStatus";
 import type { Campaign } from "../../domain/models";
 import { CampaignStatus } from "../campaigns/CampaignStatus";
 import { NavIcon } from "../studio/NavIcon";
@@ -22,6 +23,8 @@ export function CampaignEditorHeader({
   onMakeSocial?: () => void;
   children?: React.ReactNode;
 }) {
+  const save = React.useSyncExternalStore(subscribeCampaignSaveStatus, () => campaignSaveStatus(campaign.id));
+  const shared = save.state === "saved" && Boolean(campaign.version);
   const dates =
     campaign.startDate && campaign.endDate
       ? campaign.startDate === campaign.endDate
@@ -69,8 +72,11 @@ export function CampaignEditorHeader({
             <span>
               {pageCount} {t("brochure pages")}
             </span>
-            <span className="cs-editor-saved">
-              <span aria-hidden="true">✓</span> {t("Saved for the team")}
+            <span className="cs-editor-saved" role="status" data-sync={save.state}>
+              {shared ? <>✓ {t("Saved for the team")}</> :
+                save.state === "saving" || save.state === "saved" ? t("Saving changes…") :
+                save.state === "offline" && !save.message ? t("On this device only") :
+                t("Save not confirmed")}
             </span>
           </p>
         </div>

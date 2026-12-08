@@ -1,4 +1,5 @@
 import React from "react";
+import { FadeLayers, FadePicker } from "./ImageFades";
 import type { Artwork } from "../../domain/models";
 import { ColorField } from "./ColorField";
 import { t } from "./i18n";
@@ -22,16 +23,17 @@ function frameStyle(frame?: OverlayFrame) {
   };
 }
 
-export function ImageOverlay({ artwork }: { artwork: Pick<Artwork, "bannerOverlay" | "overlayFrame"> }) {
+export function ImageOverlay({ artwork }: { artwork: Pick<Artwork, "bannerOverlay" | "overlayFrame" | "imageFades"> }) {
   const overlay = artwork.bannerOverlay;
-  if (!overlay) return null;
-  return (
+  if (!overlay) return <FadeLayers fades={artwork.imageFades} />;
+  return (<>
     <span className="page-banner-image-overlay" data-overlay-type={overlay.type}
       style={{ ...bannerImageOverlayStyle(overlay), ...frameStyle(artwork.overlayFrame) }}
       aria-hidden="true">
       {overlay.type === "image" && overlay.image && <img src={overlay.image} alt="" draggable={false} />}
     </span>
-  );
+    <FadeLayers fades={artwork.imageFades} />
+  </>);
 }
 
 function OverlayPreview({ artwork, onChange, cover }: {
@@ -173,10 +175,10 @@ export function BannerImageFields({
           <button
             type="button"
             key={type}
-            aria-pressed={(overlay?.type || "none") === type}
+            aria-pressed={type === "none" ? !overlay && !Object.keys(artwork.imageFades ?? {}).length : overlay?.type === type}
             onClick={() =>
               type === "none"
-                ? onChange({ bannerOverlay: undefined, overlayFrame: undefined })
+                ? onChange({ bannerOverlay: undefined, overlayFrame: undefined, imageFades: undefined })
                 : update({ type })
             }
           >
@@ -192,6 +194,13 @@ export function BannerImageFields({
           </button>
         ))}
       </div>
+      <details className="np-fade-panel" open={Boolean(Object.keys(artwork.imageFades ?? {}).length) || undefined}>
+        <summary>{t("Edges and corners")} · {t("Soft shadow")}</summary>
+        <div className="banner-image-settings-preview" data-cover={coverBackground || undefined} style={{ cursor: "default", touchAction: "auto" }}>
+          <BannerImage artwork={artwork} />
+        </div>
+        <FadePicker fades={artwork.imageFades} onChange={(imageFades) => onChange({ imageFades })} />
+      </details>
       {overlay && (
         <>
           <OverlayPreview artwork={artwork} onChange={onChange} cover={coverBackground} />

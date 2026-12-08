@@ -5156,7 +5156,6 @@ export default function App({
         disposed ||
         refreshing ||
         !workspaceIsActive() ||
-        navigator.onLine === false ||
         focused?.matches?.("input, textarea, [contenteditable=true]") ||
         hasPendingSaves()
       )

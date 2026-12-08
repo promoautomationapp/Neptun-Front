@@ -156,7 +156,7 @@ function PageImage({ artwork }: { artwork: Artwork }) {
       alt={artwork.name || "Page artwork"}
       draggable={false}
     />
-    {artwork.bannerOverlay && <span className="np-cover-overlay-clip"><ImageOverlay artwork={artwork} /></span>}
+    {(artwork.bannerOverlay || artwork.imageFades) && <span className="np-cover-overlay-clip"><ImageOverlay artwork={artwork} /></span>}
     </>
   );
   return artwork.fade === COVER_PHOTO_FADE ? (

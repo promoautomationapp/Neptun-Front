@@ -53,13 +53,17 @@ const fetchCampaign = async (id: string, signal?: AbortSignal) =>
   ).campaign;
 export const getCampaigns = async (signal?: AbortSignal) => {
   await campaignDraftsReady();
-  if (isOffline() && pendingCampaignDrafts().length)
-    return recoverCampaignDrafts([]);
   const remote = await request(
     "/api/team/campaigns?includeDisabled=true",
     z.object({ campaigns: z.array(campaignSchema) }),
-    { signal },
-  );
+    { signal, timeoutMs: isOffline() ? 6000 : undefined },
+  ).catch((error: unknown) => {
+    if (!signal?.aborted && transientSaveError(error) && pendingCampaignDrafts().length && isOffline())
+      return null;
+    throw error;
+  });
+  if (!remote) return recoverCampaignDrafts([]);
+  confirmBrochureConnection();
   const campaigns = recoverCampaignDrafts(remote.campaigns);
   syncCampaignDrafts();
   return campaigns;
@@ -196,9 +200,10 @@ async function reconcileSave(
 }
 const connectionWaiters = new Set<() => void>();
 export function resumeBrochureSaves() {
+  const reconnecting = isOffline() || connectionWaiters.size > 0;
   confirmBrochureConnection();
   for (const resume of connectionWaiters) resume();
-  syncCampaignDrafts();
+  if (reconnecting) syncCampaignDrafts();
 }
 function waitUntilOnline(signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
@@ -271,11 +276,24 @@ export async function saveCampaignChanges(id: string, visible?: Campaign): Promi
     return "saved";
   }
   if (isOffline()) {
-    if (!(await rememberCampaignDraft(draft)))
-      throw new Error("This browser could not save a local copy of your edits.");
-    return "offline";
+    // Chrome on managed Windows networks may report offline for an entire
+    // session. A successful authenticated read is stronger evidence.
+    try {
+      await request(editingAccessUrl(id), z.object({ version: z.number() }), { timeoutMs: 5000 });
+      resumeBrochureSaves();
+    } catch (error) {
+      if (!transientSaveError(error)) throw error;
+      const latest = campaignDraft(id);
+      if (!latest && campaignSaveStatus(id).state === "saved") return "saved";
+      if (!latest || !(await rememberCampaignDraft(latest)))
+        throw new Error("This browser could not save a local copy of your edits.");
+      return "offline";
+    }
   }
-  await (pendingSaves.get(id)?.promise ?? retryCampaignSave(id));
+  const pending = pendingSaves.get(id);
+  if (pending) await pending.promise;
+  else if (campaignDraft(id)) await retryCampaignSave(id);
+  if (campaignSaveStatus(id).state !== "saved") throw new Error("Could not save changes.");
   return "saved";
 }
 
@@ -305,6 +323,11 @@ function scheduleDraftSync() {
     draftSyncTimer = setTimeout(syncCampaignDrafts, Math.max(0, next - Date.now()));
 }
 if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", (event) => {
+    if (!pendingCampaignDrafts().length && !pendingSaves.size) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
   window.addEventListener("online", syncCampaignDrafts);
   window.addEventListener("focus", syncCampaignDrafts);
   window.addEventListener("pageshow", syncCampaignDrafts);

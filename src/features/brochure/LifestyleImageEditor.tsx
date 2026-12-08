@@ -20,7 +20,7 @@ interface Version {
   resultId?: string;
   fadeCover?: boolean;
 }
-type PhotoOverlay = Pick<Artwork, "overlayFrame" | "bannerOverlay">;
+type PhotoOverlay = Pick<Artwork, "overlayFrame" | "bannerOverlay" | "imageFades">;
 interface Props {
   coverOverlay?: PhotoOverlay;
   source?: string;
@@ -156,7 +156,7 @@ export function LifestyleImageEditor({
   const photo = current && (
     <img src={current.image} alt={t("Full image preview")} />
   );
-  const preview = photo && overlay?.bannerOverlay
+  const preview = photo && (overlay?.bannerOverlay || overlay?.imageFades)
     ? <span className="np-cover-overlay-photo">{photo}<ImageOverlay artwork={overlay} /></span>
     : photo;
   const dialog = (

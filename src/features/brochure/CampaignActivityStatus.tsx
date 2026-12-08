@@ -7,7 +7,7 @@ import {
   subscribeCampaignSaveStatus,
 } from "./campaignSaveStatus";
 import { t } from "./i18n";
-import { retryCampaignSave, saveCampaignChanges } from "./teamStorage";
+import { resumeBrochureSaves, retryCampaignSave, saveCampaignChanges } from "./teamStorage";
 import {
   subscribeWorkspaceActivity,
   workspaceIsActive,
@@ -83,6 +83,7 @@ export function CampaignActivityStatus({
           },
         );
         if (!controller.signal.aborted) {
+          resumeBrochureSaves();
           setParticipants(
             result.participants.filter(
               (person) => person.sessionId !== sessionId.current,

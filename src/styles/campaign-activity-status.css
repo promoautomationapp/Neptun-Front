@@ -66,3 +66,7 @@
   outline: 2px solid #218ac1;
   outline-offset: 2px;
 }
+.cs-editor-header .cs-editor-saved:is([data-sync="offline"],[data-sync="error"],[data-sync="conflict"]),
+.cs-brochure-status-bar .cs-save-status.state-offline {
+  color: #894000 !important; background: #ffefce; padding: 3px 7px; border-radius: 5px; font-weight: 700;
+}

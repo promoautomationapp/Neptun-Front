@@ -653,3 +653,32 @@
 .np-cover-overlay-photo { position:relative; display:block; overflow:hidden; max-width:100%; }
 .np-cover-overlay-photo > img { display:block; max-width:100%; max-height:60vh; object-fit:contain; }
 @media(max-width:760px) { .np-cover-overlay-photo > img { max-height:32vh; } }
+.cs-modal:has(.np-banner-choices) { width: min(420px, 94vw); }
+.np-banner-choices { display: grid; gap: 4px; }
+.np-banner-choices button {
+  display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 10px;
+  border: 1px solid transparent; padding: 10px 12px; background: transparent;
+  border-radius: 9px; text-align: left; font: inherit; font-weight: 600; color: inherit; cursor: pointer;
+}
+.np-banner-choices button:hover, .np-banner-choices button:focus-visible {
+  border-color: #369cd4; background: #369cd41a;
+}
+.np-banner-choices button span:last-child { font-size: 20px; line-height: 1; opacity: .65; }
+.cs-modal .banner-overlay-types button[aria-pressed=true],
+.cs-modal .np-overlay-direction button[aria-pressed=true] { color: #10496d !important; background: #e4f5ff !important; }
+.np-fade-panel { min-width: 0; padding-block: 6px; }
+.np-fade-panel summary { font-size: 13px; font-weight: 650; cursor: pointer; padding-block: 5px; }
+.np-fade-picker { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; }
+.np-fade-map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.np-fade-map button {
+  position: relative; font-size: 19px; padding: 0; height: 36px; color: inherit; cursor: pointer;
+  border: 1px solid var(--np-border,#ccd9e3); border-radius: 8px; background: transparent;
+}
+.np-fade-map button:nth-child(5) { grid-column: 3; }
+.np-fade-map button[aria-pressed=true] { background: #298dd525; border-color: #388ac6; }
+.np-fade-map button[data-current=true] { box-shadow: inset 0 0 0 2px #299adf; }
+.np-fade-map i { position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid white; }
+.np-fade-settings { display: grid; gap: 7px; font-size: 12px; min-width: 0; }
+.np-fade-settings label { display: grid; gap: 3px; min-width: 0; }
+.np-fade-settings input[type=range] { width: 100%; accent-color: #238bc7; padding: 0; }
+@media(max-width:550px) { .np-fade-picker { grid-template-columns: 1fr; } .np-fade-map { width: 126px; margin: auto; } }

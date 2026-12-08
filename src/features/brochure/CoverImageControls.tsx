@@ -92,7 +92,7 @@ export function CoverImageEditor({
     isFeaturedCoverProduct(campaign, product.code, index, products.length),
   );
   const layer = coverPhotoLayer(campaign);
-  function apply(image: string, fadeCover?: boolean, overlay?: Pick<Artwork, "bannerOverlay" | "overlayFrame">) {
+  function apply(image: string, fadeCover?: boolean, overlay?: Pick<Artwork, "bannerOverlay" | "overlayFrame" | "imageFades">) {
     onUpdate((draft) => {
       const previous = coverPhotoLayer(draft);
       if (previous) {
@@ -136,7 +136,7 @@ export function CoverImageEditor({
   return (
     <LifestyleImageEditor
       context="brochure"
-      coverOverlay={{ bannerOverlay: layer?.bannerOverlay, overlayFrame: layer?.overlayFrame }}
+      coverOverlay={{ bannerOverlay: layer?.bannerOverlay, overlayFrame: layer?.overlayFrame, imageFades: layer?.imageFades }}
       source={coverPhotoSource(campaign)}
       products={
         monthly

@@ -1,3 +1,4 @@
+import { FadePicker, fadePhoto, type ImageFades } from "./ImageFades";
 import { isTelevision } from "./tvSpecs";
 import { requestAi } from "../ai/ai.api";
 import {
@@ -161,8 +162,36 @@ export function ProductImageEditor({
   const locked = busy || creating || loadingFile || saving;
   const selected =
     useScene && scene ? scene.image : cutout && prepared ? prepared : source;
+  const [fades, setFades] = useState<ImageFades>({});
+  const hasFades = Object.keys(fades).length > 0;
+  const [previewBlob, setPreviewBlob] = useState<{ source: string; image: Blob }>();
+  const [previewUrl, setPreviewUrl] = useState("");
+  useEffect(() => {
+    if (!hasFades || !selected) return;
+    const controller = new AbortController();
+    const url = new URL(resolveAsset(selected), document.baseURI);
+    const target = url.protocol === "https:" && /^(www\.)?neptun-ks\.com$/i.test(url.hostname)
+      ? resolveAsset("/api/export-image?url=" + encodeURIComponent(url.href)) : url.href;
+    const api = new URL(resolveAsset("/api/"), document.baseURI);
+    void fetch(target, { signal: controller.signal, credentials: new URL(target, document.baseURI).origin === api.origin ? "include" : "omit" })
+      .then(response => { if (!response.ok) throw Error(); return response.blob(); })
+      .then(image => { if (!controller.signal.aborted) setPreviewBlob({ source: selected, image }); })
+      .catch(() => { if (!controller.signal.aborted) setError(t("Could not read this image.")); });
+    return () => controller.abort();
+  }, [selected, hasFades]);
+  useEffect(() => {
+    setPreviewUrl("");
+    if (!hasFades || !previewBlob || previewBlob.source !== selected) return;
+    let disposed = false, objectUrl = "";
+    const timer = window.setTimeout(() => {
+      void fadePhoto(previewBlob.image, fades).then(file => {
+        if (!disposed) setPreviewUrl(objectUrl = URL.createObjectURL(file));
+      }).catch(() => { if (!disposed) setError(t("Could not read this image.")); });
+    }, 100);
+    return () => { disposed = true; clearTimeout(timer); if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [previewBlob, selected, fades, hasFades]);
   const [loaded, setLoaded] = useState("");
-  const ready = Boolean(selected && selected === loaded);
+  const ready = Boolean(selected && selected === loaded && (!hasFades || previewUrl));
   const [draggingUpload, setDraggingUpload] = useState(false);
   const selection = useRef("");
   const activePreparation = useRef<AbortController | null>(null);
@@ -200,7 +229,7 @@ export function ProductImageEditor({
     setError("");
   }
   const initialImage = useRef(selected);
-  const pendingPreview = selected && selected !== initialImage.current && selected !== product.image;
+  const pendingPreview = hasFades || selected && selected !== initialImage.current && selected !== product.image;
   async function close() {
     if (saving) return;
     if (pendingPreview && !(await confirmDialog({
@@ -435,12 +464,16 @@ export function ProductImageEditor({
 
   async function apply() {
     if (!ready || locked) return;
-    const usePrepared = !useScene && cutout && Boolean(prepared);
+    const usePrepared = !hasFades && !useScene && cutout && Boolean(prepared);
     const saveDefault = allowDefault && (useScene ? rememberScene : remember);
     setSaving(true);
     setError("");
     try {
       let image = selected;
+      if (hasFades) {
+        const rendered = await (await fetch(previewUrl)).blob();
+        image = await readUpload(new File([rendered], "photo.png", { type: "image/png" }));
+      }
       // A remote catalog link can expire. Keep an approved original in the
       // same durable store used for computer uploads and validated cutouts.
       if (
@@ -475,6 +508,7 @@ export function ProductImageEditor({
       if (useScene && scene) await acceptLifestyle(scene.id);
       const choices = [
         ...new Set([
+          ...(hasFades ? [selected] : []),
           product.aiOriginalImage || product.image,
           source,
           ...(product.imageChoices || []),
@@ -687,7 +721,7 @@ export function ProductImageEditor({
               {selected ? (
                 <img
                   key={selected}
-                  src={resolveAsset(selected)}
+                  src={previewUrl || resolveAsset(selected)}
                   alt={product.name}
                   referrerPolicy="no-referrer"
                   onLoad={() => setLoaded(selected)}
@@ -700,6 +734,10 @@ export function ProductImageEditor({
                 <span>{t("Choose a photo")}</span>
               )}
             </div>
+            {selected && <details className="np-fade-panel">
+              <summary>{t("Edges and corners")} · {t("Soft shadow")}</summary>
+              <FadePicker fades={fades} onChange={setFades} />
+            </details>}
             {(prepared || scene) && (
               <div
                 className="cs-image-version-options"

@@ -119,8 +119,13 @@ function worksheetInches(product: Partial<Product>) {
   return null;
 }
 
+function isTimepiece(product: Partial<Product>) {
+  const name = normalized([product.name, product.category, product.subcategory].join(" "));
+  return /\b(?:SMART\s*WATCH(?:ES)?|WATCH(?:ES)?|CLOCKS?|ORA SMART|ORE SMART|SMART BAND|FITNESS BAND)\b/i.test(name);
+}
+
 export function tvScreenInches(product: Partial<Product>, includeBareScreen = false) {
-  if (isAppleProduct(product)) return null;
+  if (isAppleProduct(product) || isTimepiece(product)) return null;
   if (!isTelevision(product)) return null;
   const supplied = worksheetInches(product);
   if (supplied) return supplied;
@@ -175,7 +180,7 @@ export function defaultProductImageScale(product: Partial<Product>) {
 }
 
 export function otherScreenInches(product: Partial<Product>, includeBareScreen = false) {
-  if (isAppleProduct(product)) return null;
+  if (isAppleProduct(product) || isTimepiece(product)) return null;
   if (product.excelSource?.separateAnnotations && !isTelevision(product)) {
     const supplied = worksheetInches(product);
     if (supplied) return supplied;
@@ -225,7 +230,7 @@ export function otherScreenInches(product: Partial<Product>, includeBareScreen =
 }
 
 export function screenAnnotationType(product: Partial<Product>) {
-  if (isAppleProduct(product)) return "none";
+  if (isAppleProduct(product) || isTimepiece(product)) return "none";
   return isTelevision(product)
     ? "television"
     : hasEditableScreen(product)
