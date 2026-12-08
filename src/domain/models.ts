@@ -127,6 +127,8 @@ export interface BrochureRecoveryEntry {
 }
 export interface Campaign {
   brochureWorkflowVersion?: 1;
+  skipDuplicateInverterDetail?: boolean;
+  wifiAbovePhoto?: boolean;
   pmCanEditBrochure?: boolean;
   brochureEditLock?: { ownerId: string; ownerName: string; lockedAt: string };
   sharedProductDefaults?: boolean;
@@ -433,6 +435,7 @@ export interface BrochureImportWarning {
 }
 
 export interface Product {
+  hasInverter?: boolean;
   brochureSavings?: {
     value: number;
     type: "amount" | "percentage";

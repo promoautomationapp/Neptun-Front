@@ -1,4 +1,6 @@
-import type { Product } from "../../domain/models";
+import type { Campaign, Product } from "../../domain/models";
+import { defaultInverterRows, withoutInverterWord } from "./conditionerDetails";
+import { effectiveProductArtworks, isAirConditioner } from "./productArtwork";
 import { useRef, useState, type PointerEvent } from "react";
 import { SearchableSelect } from "../../components/SearchableSelect";
 import {
@@ -23,10 +25,12 @@ type Change = (
 ) => void;
 
 export function ProductDetailRows({
+  campaign,
   product,
   entries,
   onChange,
 }: {
+  campaign?: Campaign;
   product: Product;
   entries: DetailEntry[];
   onChange: Change;
@@ -43,7 +47,7 @@ export function ProductDetailRows({
       ? [...sourceRows, [sourceRows.some(([key]) => key === "__warranty") ? "__warranty-fact" : "__warranty", product.warranty]]
       : sourceRows;
   const reusedWarrantyKey = rows.some(([key, text]) => key === "__warranty" && !isWarrantyDetail(key, text));
-  const nonWarrantyRows = rows.filter(([key, text]) => !isWarrantyDetail(key, text));
+  const nonWarrantyRows = defaultInverterRows(product, campaign, rows.filter(([key, text]) => !isWarrantyDetail(key, text)));
   const automaticRows = worksheet ? nonWarrantyRows : visibleOptionalProductDetails(product, brochureDefaultDetailEntries(
     product,
     nonWarrantyRows,
@@ -60,6 +64,7 @@ export function ProductDetailRows({
   };
   const [editing, setEditing] = useState<string | null>(null);
   const editedRow = rows.find(([key]) => key === editing);
+  const remainingText = editedRow && isAirConditioner(product) ? withoutInverterWord(editedRow[1]) : null;
   const editedPlacementKey = editedRow && isWarrantyDetail(...editedRow) && !reusedWarrantyKey
     ? "__warranty"
     : editing;
@@ -376,6 +381,18 @@ export function ProductDetailRows({
                   />
                 </label>
                 <div className="cs-detail-row-case-buttons" role="group" aria-label={t("Text case")}>
+                  {remainingText && (
+                    <button type="button" onClick={() => {
+                      const next = [...rows];
+                      next[index] = [key, remainingText];
+                      // Keep an automatically detected badge when this row was its only source.
+                      const keepBadge = !product.productArtworks && product.hasInverter == null &&
+                        effectiveProductArtworks(product, campaign).some(item => item.type === "inverter");
+                      save(next, keepBadge ? { hasInverter: true } : {}, key);
+                    }}>
+                      {t("Remove only Inverter")}
+                    </button>
+                  )}
                   {([
                     ["uppercase", "Uppercase"],
                     ["lowercase", "Lowercase"],

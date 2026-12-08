@@ -12,6 +12,7 @@ export function useProductImageFit({
   ready,
   base,
   placement,
+  topClearanceRatio = 0,
   externalAnnotation = false,
   allowOverflow = false,
   fitAvailableFrame = false,
@@ -25,6 +26,7 @@ export function useProductImageFit({
   ready: number;
   base: ImageFitPlacement;
   placement?: Placement | null;
+  topClearanceRatio?: number;
   externalAnnotation?: boolean;
   allowOverflow?: boolean;
   fitAvailableFrame?: boolean;
@@ -81,6 +83,7 @@ export function useProductImageFit({
         base: { ...requested, scale: maximize ? Math.max(1.45, requested.scale) : requested.scale, y: placement ? requested.y * yRatio : requested.y },
         preservePlacement: Boolean(placement),
         padding: maximize ? .006 : .015,
+        topClearanceRatio,
         externalAnnotation,
         allowOverflow,
         fitAvailableFrame,
@@ -117,6 +120,7 @@ export function useProductImageFit({
     source,
     ready,
     placement,
+    topClearanceRatio,
     externalAnnotation,
     allowOverflow,
     fitAvailableFrame,

@@ -1,14 +1,39 @@
-import type { Product } from "../../domain/models";
-import { isAirConditioner } from "./productArtwork";
+import type { Artwork, Campaign, Product } from "../../domain/models";
+import { effectiveProductArtworks, isAirConditioner } from "./productArtwork";
 import {
   catalogDetailFacts,
   detailPlainText,
   isDeniedDetail,
+  manuallyEditedDetail,
   normalizedDetail,
   savedDetailEntries,
   type CatalogDetailFact,
   type DetailEntry,
 } from "./detailFacts";
+
+// Filter only the automatic selection. The source row stays available in
+// the editor and the artwork detector still sees the original specification.
+export function defaultInverterRows(product: Product, campaign: Campaign | undefined, rows: DetailEntry[]) {
+  if (!campaign?.skipDuplicateInverterDetail || product.autoSpecsDisabled ||
+      !isAirConditioner(product) || !effectiveProductArtworks(product, campaign).some(
+        (item: Artwork) => item.type === "inverter" && item.image && !item.hidden && item.opacity !== 0,
+      )) return rows;
+  return rows.filter(([key, text]) =>
+    product.detailBlockPlacements?.[key]?.hidden === false ||
+    manuallyEditedDetail(product, key, text) ||
+    !/^(?:(?:teknologjia?|technology)\s*[:–-]?\s*)?\+?\s*inverter[.!,:;\s]*$/i.test(detailPlainText(text)),
+  );
+}
+
+// Preserve other features, including the joined "INVERTERWifi" spelling.
+export function withoutInverterWord(text: string) {
+  if (/\b(?:pa|non|no|without)\s*[- ]?inverter/i.test(text)) return null;
+  const token = /\binverter(?:\b|(?=wi[ -]?fi\b))/i;
+  if (!token.test(text)) return null;
+  const rest = text.replace(token, "").replace(/^\s*(?:(?:[+,&/|–-]|dhe\b|and\b)\s*)+/i, "")
+    .replace(/(?:\s*(?:[+,&/|–-]|\bdhe|\band))+\s*$/i, "").replace(/[ \t]{2,}/g, " ").trim();
+  return /[\p{L}\p{N}]/u.test(rest) && !/^(?:teknologjia?|technology)\s*:?$/i.test(rest) ? rest : null;
+}
 
 type ConditionerFactKind =
   "btu" | "energy" | "temperature" | "gas" | "airflow" | "technology";

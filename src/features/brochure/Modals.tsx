@@ -317,6 +317,8 @@ export function CreateCampaign({
       ...structuredClone(selectedPreset.design),
       brochurePresetId: selectedPreset.id,
       brochureWorkflowVersion: 1,
+      skipDuplicateInverterDetail: true,
+      wifiAbovePhoto: true,
       id: crypto.randomUUID(),
       name: name.trim(),
       type: type === "Other" ? "Custom campaign" : type,
@@ -2319,6 +2321,7 @@ export function Details({
                 onChange={(value) => onProductChange("detailPlacement", value)}
               />
               <ProductDetailRows
+                campaign={campaign}
                 product={product}
                 entries={savedSpecs}
                 onChange={onProductChange}

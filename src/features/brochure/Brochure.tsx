@@ -208,6 +208,7 @@ import { useProductImageFit } from "./useProductImageFit";
 import { productPhotoWithoutPlainBackdrop } from "./productPhotoBackdrop";
 import {
   conditionerDetailEntries,
+  defaultInverterRows,
   defaultFilledDetail,
   conditionerHeadlineDetails,
 } from "./conditionerDetails";
@@ -215,7 +216,7 @@ import { applianceDetailEntries, isWashingMachine } from "./applianceDetails";
 import { supportsCapacityLabel } from "./optionalProductLabels";
 import { brochureProductName } from "./brochureCopy";
 import { isCatalogAppliance } from "./applianceCatalogPhotos";
-import { isAirConditioner } from "./productArtwork";
+import { autoWifiBadge, effectiveProductArtworks, isAirConditioner, wifiClearanceRatio } from "./productArtwork";
 import { tvInchesEmbedded } from "./imageReview";
 import { StoresElement } from "./StoresElement";
 import { CompactStoresFooter } from "./CompactStoresFooter";
@@ -1999,7 +2000,10 @@ function StandardProductCard({
   const warrantyInStrip = worksheet || (referenceStrip && !blueReference) || Boolean(selectedWarranty && importedSpecs);
   const selectedSpecs = importedSpecs || product.autoSpecsDisabled;
   const explicitSelection = excelSpecs || product.autoSpecsDisabled;
-  const printableSpecs = allSpecs.filter(
+  const renderProductArtwork = !photoReplaced && (sharedBlackFridayArtwork || !blackFriday ||
+    (isBlackCollectionBrochure(campaign) && !Array.isArray(product.productArtworks)));
+  const eligibleSpecs = renderProductArtwork ? defaultInverterRows(product, campaign, allSpecs) : allSpecs;
+  const printableSpecs = eligibleSpecs.filter(
     ([key, value]) => !isWarrantyDetail(key, value) && (selectedSpecs
       ? Boolean(value.trim())
       : /[\p{L}\p{N}]/u.test(detailPlainText(value || key)) &&
@@ -2103,7 +2107,11 @@ function StandardProductCard({
       !product.brochureImagePlacement ||
       (interior && product.brochureImagePlacement.fittedFrame !== false));
   const allowPhotoOverflow = placement?.allowOverflow === true;
+  const wifiBadge = campaign.wifiAbovePhoto && renderProductArtwork && !placement
+    ? effectiveProductArtworks(product, campaign).find(autoWifiBadge)
+    : undefined;
   const fittedImagePlacement = useProductImageFit({
+    topClearanceRatio: wifiBadge ? (wifiBadge.width ?? 10) * wifiClearanceRatio / 100 : 0,
     imageRef,
     wrapRef,
     source: displayedPhoto,
@@ -3337,10 +3345,7 @@ function StandardProductCard({
           )}
         </div>
       )}
-      {!photoReplaced &&
-        (sharedBlackFridayArtwork || !blackFriday ||
-          (isBlackCollectionBrochure(campaign) &&
-            !Array.isArray(product.productArtworks))) && (
+      {renderProductArtwork && (
         <ProductArtworkLayer
           campaign={campaign}
           product={product}

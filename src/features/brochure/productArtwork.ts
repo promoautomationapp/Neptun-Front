@@ -307,6 +307,10 @@ export function defaultProductArtworks(
   const printer = isPrinter(product);
   if (!sharedDefaults && !conditioner && !printer) return [];
   const source = sourceEntries(product);
+  if (conditioner && campaign.skipDuplicateInverterDetail) {
+    for (const row of source)
+      row[1] = row[1].replace(/\b(inverter)(?=wi[ -]?fi\b)/ig, "$1 ");
+  }
   const artworks: Artwork[] = [];
   if ((campaign.brochureWorkflowVersion !== 1 || conditioner || printer) && (sharedDefaults ? hasWifi(product, source, { printer, directNetworkFacts: true })
     : conditioner ? hasFeature(source, "wifi") : hasWifi(product, source, { printer })))
@@ -356,6 +360,13 @@ export function defaultProductArtworks(
       ? []
       : [{ ...artwork, image: productBadgeImage(choice?.image || artwork.image) }];
   })];
+}
+
+// Height of the Wi-Fi artwork plus a small gap, relative to badge width.
+export const wifiClearanceRatio = 44 / 64 + 0.16;
+export function autoWifiBadge(item: Artwork) {
+  return (item.id === "ac-wifi" || item.id === "printer-wifi") &&
+    item.relativeTo === "image" && !item.manualPlacement && !item.hidden && !!item.image;
 }
 
 export function effectiveProductArtworks(

@@ -7,7 +7,7 @@ import type { Artwork, Box, Campaign, Product } from "../../domain/models";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { optionalProductLabelKind } from "./optionalProductLabels";
 import { textFontCss } from "./textFonts";
-import { effectiveProductArtworks, usesProductArtworkLayer } from "./productArtwork";
+import { autoWifiBadge, effectiveProductArtworks, usesProductArtworkLayer, wifiClearanceRatio } from "./productArtwork";
 import {
   normalizeScreenPhotoSource,
   detectedTelevisionScreenBox,
@@ -558,6 +558,13 @@ export function ProductArtworkLayer({
 
   function placedArtwork(item: Artwork) {
     const box = productArtworkPlacement(item, photoBox, photoArea);
+    if (box && photoBox && campaign.wifiAbovePhoto && autoWifiBadge(item)) {
+      const layer = layerRef.current;
+      if (layer?.offsetHeight) {
+        const clearance = box.width * layer.offsetWidth / layer.offsetHeight * wifiClearanceRatio;
+        return { ...box, x: clamp(box.x, 0, 100 - box.width), y: photoBox.y - clearance };
+      }
+    }
     if (!box || !photoBox || campaign.brochureWorkflowVersion !== 1 ||
         item.id !== "printer-wifi" || item.relativeTo !== "image" || item.manualPlacement) return box;
     const layer = layerRef.current;
