@@ -682,3 +682,12 @@
 .np-fade-settings label { display: grid; gap: 3px; min-width: 0; }
 .np-fade-settings input[type=range] { width: 100%; accent-color: #238bc7; padding: 0; }
 @media(max-width:550px) { .np-fade-picker { grid-template-columns: 1fr; } .np-fade-map { width: 126px; margin: auto; } }
+
+.np-banner-price-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
+  gap: 14px;
+}
+.np-banner-price-fields > button { grid-column: 1 / -1; justify-self: start; }
+.cs-product-banner-editor :is(select, input) { max-width: 100%; min-width: 0; }
+.cs-product-banner-editor .cs-actions > label { min-width: 0; max-width: 100%; }

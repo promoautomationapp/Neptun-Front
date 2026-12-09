@@ -43,7 +43,7 @@ export function albanianBrochureText(text: string) {
 // Catalog captions often place an SM- stock code between Samsung and the
 // family name. Insert Galaxy at the model, keeping that code and the caption.
 function galaxyCaption(product: Product, caption: string) {
-  if (/\bgalaxy/i.test(caption)) return caption;
+  if (/\bgalaxy/i.test(caption)) return caption.replace(/\bgalaxy/gi, "GALAXY");
   const brand = product.brand?.trim();
   if (brand ? !/^samsung$/i.test(brand) : !/\bsamsung\b/i.test(product.name)) return caption;
   if (/\b(?:rrip\w*|straps?|bands?|cover\w*|cases?|chargers?|mbushes\w*|mbrojt\w*|mb[ëe]shtjell\w*|kabllo\w*|cables?|protectors?|replacement|adapter\w*|keyboard\w*|gear|compatible|for|p[ëe]r)\b/i.test(caption))
@@ -51,14 +51,14 @@ function galaxyCaption(product: Product, caption: string) {
 
   const family = /\b(?:watch(?:\s*(?:\d{1,2}|ultra|active\d*|classic|fe))?|buds(?:\s*(?:\d{1,2}|pro|live|fe|core|plus))?|fit\s*(?:\d{1,2}|e)|ring|smarttag\d*|book\s*\d{1,2}(?:\s*360)?)\b/i.exec(caption);
   if (family && /^(?:(?:smart\s*watch|ora|or[ëe]|kufje|earbuds|headphones?|laptop|notebook|samsung|sm-[a-z0-9-]+)\s+)*$/i.test(caption.slice(0, family.index))) {
-    return caption.slice(0, family.index) + "Galaxy " + caption.slice(family.index);
+    return caption.slice(0, family.index) + "GALAXY " + caption.slice(family.index);
   }
   if (!(isSamsungGalaxyPhone(product) || isSamsungGalaxyTablet(product))) return caption;
   const model = /\b(?:tab\s*(?:[ase]\d|active)|[asmfjc]\d{1,2}\b|(?:z\s*)?(?:fold|flip)\s*\d|note\s*\d|x\s*cover)/i.exec(caption);
   if (model && !/SM-$/i.test(caption.slice(0, model.index)))
-    return caption.slice(0, model.index) + "Galaxy " + caption.slice(model.index);
+    return caption.slice(0, model.index) + "GALAXY " + caption.slice(model.index);
   return caption.replace(/^(?:(?:samsung|tablets?|smartphones?|telefon(?:a|e)?|mobile phone)\s+)*/i,
-    (prefix) => prefix + "Galaxy ");
+    (prefix) => prefix + "GALAXY ");
 }
 
 /** Technical values stay in the product facts. Match complete tokens so a
@@ -107,5 +107,5 @@ export function brochureProductName(
         cleaned = `${brandPrefix}GALAXY ${cleaned.slice(brandPrefix.length)}`;
     }
   }
-  return albanianBrochureText(cleaned || product.name);
+  return albanianBrochureText(cleaned || product.name).replace(/\bgalaxy\b/gi, "GALAXY");
 }

@@ -28,7 +28,7 @@ import {
 } from "./screenAnnotationGeometry";
 import { bundleMemberByCode, updateBundleMember } from "./bundleMemberUpdates";
 import { t } from "./i18n";
-import { productPhotoWithoutPlainBackdrop } from "./productPhotoBackdrop";
+import { isGroomingPhoto, productPhotoWithoutPlainBackdrop } from "./productPhotoBackdrop";
 import { hasApplePhotos, isDishwasher, isApplePhotoArtwork, isAppleProduct } from "./productTypes";
 import { useProductImageFit } from "./useProductImageFit";
 import { screenGeometryImageUrl } from "./tvWallpaperFit";
@@ -263,8 +263,9 @@ function ArtworkPhoto({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [imageReady, setImageReady] = useState(0);
   const [cutout, setCutout] = useState<{ source: string; image: string }>();
+  const refinePhoto = Boolean(member && (member.excelSource?.refineCutout || isGroomingPhoto(member.name)));
   const prepare = allowAnchorDrag && member && !member.brochureImageManual &&
-    (!member.aiCutoutValidated || member.excelSource?.refineCutout) && !isTelevision(member) && !hasApplePhotos(member);
+    (!member.aiCutoutValidated || refinePhoto) && !isTelevision(member) && !hasApplePhotos(member);
   const photo = prepare && cutout && cutout.source === artwork.image ? cutout.image : artwork.image;
   const base = { x: 50, y: 50, scale: 1 };
   const fitted = useProductImageFit({
@@ -360,7 +361,7 @@ function ArtworkPhoto({
         onLoad={(event) => {
           if (prepare && photo && photo === artwork.image) {
             const image = productPhotoWithoutPlainBackdrop(event.currentTarget,
-              isDishwasher(member) || /\b(?:furr[eëa]|oven)\b/i.test(member.name), member.excelSource?.refineCutout);
+              isDishwasher(member) || /\b(?:furr[eëa]|oven)\b/i.test(member.name), refinePhoto);
             if (image) setCutout({ source: photo, image });
           }
           setImageReady((current) => current + 1);

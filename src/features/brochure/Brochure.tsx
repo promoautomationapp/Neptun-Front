@@ -205,7 +205,7 @@ import {
   editDisplayedDetail,
 } from "./detailRows";
 import { useProductImageFit } from "./useProductImageFit";
-import { productPhotoWithoutPlainBackdrop } from "./productPhotoBackdrop";
+import { isGroomingPhoto, productPhotoWithoutPlainBackdrop } from "./productPhotoBackdrop";
 import {
   conditionerDetailEntries,
   defaultInverterRows,
@@ -1266,7 +1266,7 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
     campaign={campaign}
     product={product}
     priceLogo={priceLogoSource(campaign)}
-    installments={installmentCount(campaign)}
+    installments={offer.brochureInstallmentCount ?? installmentCount(campaign)}
     style={style}
     savingMode={savingMode}
   />;
@@ -1476,7 +1476,7 @@ function BannerOfferPhoto({ source, name, cutout, onPointerDown, refine }: {
     data-brochure-photo-source={src !== source ? source : undefined}
     title={onPointerDown ? t("Drag banner product photo") : undefined} onPointerDown={onPointerDown}
     onLoad={cutout && src === source ? (event) => {
-      const image = productPhotoWithoutPlainBackdrop(event.currentTarget, false, refine);
+      const image = productPhotoWithoutPlainBackdrop(event.currentTarget, false, refine || isGroomingPhoto(name));
       if (image && image !== source) setPrepared({ source, image });
     } : undefined}
   />;
@@ -2078,9 +2078,11 @@ function StandardProductCard({
     ? screenGeometryImageUrl(product.image)
     : product.image;
   const [localCutout, setLocalCutout] = React.useState<{ source: string; image: string }>();
+  const refinePhoto = product.excelSource?.refineCutout ||
+    (campaign.brochureWorkflowVersion === 1 && isGroomingPhoto(product.name));
   const canUseLocalCutout = !hasApplePhotos(product) &&
     !(sharedDefaults && product.brochureImageManual) &&
-    (product.excelSource?.refineCutout || Boolean(driloninDesign(campaign)) ||
+    (refinePhoto || Boolean(driloninDesign(campaign)) ||
       Boolean(product.aiOriginalImage || product.imageSearch) ||
       !(product.skipAiCutout && product.aiReviewedImageSource === product.image));
   const displayedPhoto = canUseLocalCutout && localCutout?.source === originalPhoto
@@ -2685,7 +2687,7 @@ function StandardProductCard({
                 referrerPolicy="no-referrer"
                 onLoad={(event) => {
                   if (canUseLocalCutout && originalPhoto && displayedPhoto === originalPhoto) {
-                    const image = productPhotoWithoutPlainBackdrop(event.currentTarget, allowAnchorDrag && (isDishwasher(product) || largePhoto || /\b(?:furre|furra|oven)\b/.test(normalize(product.name))), product.excelSource?.refineCutout);
+                    const image = productPhotoWithoutPlainBackdrop(event.currentTarget, allowAnchorDrag && (isDishwasher(product) || largePhoto || /\b(?:furre|furra|oven)\b/.test(normalize(product.name))), refinePhoto);
                     if (image) setLocalCutout({ source: originalPhoto, image });
                   }
                   setImageReady((value) => value + 1);

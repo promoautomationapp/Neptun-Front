@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useEffect, useRef, useState } from "react";
 import type { Campaign, Product } from "../../domain/models";
 import { savingModeFor } from "./offerStyles";
@@ -130,7 +131,7 @@ export function InlinePriceEditor({
   }, []);
   const saving =
     regularValue > saleValue && saleValue > 0 ? regularValue - saleValue : 0;
-  return (
+  return createPortal(
     <form
       ref={ref}
       className="cs-inline-price-editor"
@@ -204,7 +205,8 @@ export function InlinePriceEditor({
       <button type="submit" disabled={!valid}>
         {t("Save")}
       </button>
-    </form>
+    </form>,
+    document.body,
   );
 }
 

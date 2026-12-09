@@ -51,12 +51,15 @@ export function normalizeLegacyInstallmentCount(
 }
 
 export function productInstallmentAmount(
-  product: Pick<Product, "sale" | "regular">,
+  product: Pick<Product, "sale" | "regular" | "bannerMonthly">,
   installments: number | string = DEFAULT_PRODUCT_INSTALLMENTS,
 ) {
   const count =
     parseProductInstallmentCount(installments) ?? DEFAULT_PRODUCT_INSTALLMENTS;
   const sale = Number(product.sale);
+  const override = product.bannerMonthly;
+  if (override && override.sale === sale && override.count === count &&
+      Number.isFinite(override.amount) && override.amount > 0) return override.amount;
   const payable = sale > 0 ? sale : Number(product.regular) || 0;
   const cents = Math.round((payable + Number.EPSILON) * 100);
   return Math.round(cents / count) / 100;

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useEffect } from "react";
 import { t } from "../features/brochure/i18n";
 import { CloseButton } from "./CloseButton";
@@ -38,7 +39,7 @@ export function Modal({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
+  return createPortal(
     <div
       ref={backdrop}
       className="cs-modal-backdrop"
@@ -66,6 +67,7 @@ export function Modal({
         <div className="cs-modal-body">{content}</div>
         {footer && <div className="cs-modal-footer">{footer}</div>}
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

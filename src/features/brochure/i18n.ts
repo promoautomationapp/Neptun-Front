@@ -2463,6 +2463,8 @@ const translations: Record<string, string> = {
   "Changes requested": "Kërkohen ndryshime",
   "open comments": "komente të hapura",
   "Send for PM review": "Dërgo për shqyrtim te PM",
+  "Monthly installment (€)": "Vlera e këstit (€)",
+  "Recalculate savings and installments": "Rillogarit kursimin dhe këstet",
   "Remove only Inverter": "Hiq vetëm Inverter",
   "On this device only": "Vetëm në këtë pajisje",
   "Save not confirmed": "Ruajtja nuk u konfirmua",

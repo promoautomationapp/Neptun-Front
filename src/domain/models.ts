@@ -443,6 +443,7 @@ export interface Product {
     sale: number;
   };
   brochureInstallment?: { amount: number; count: number; sale: number };
+  bannerMonthly?: { amount: number; count: number; sale: number };
   brochureInstallmentCount?: number;
   brochureCode?: string;
   /** Imported offers remain editable even when their code is absent from the catalog. */
@@ -622,6 +623,7 @@ export type BannerProduct = Pick<
   | "sale"
   | "confirmedAboveRegular"
   | "brochureInstallment"
+  | "bannerMonthly"
   | "brochureInstallmentCount"
   | "brochureVariants"
   | "catalogMissing"

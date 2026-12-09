@@ -26,7 +26,6 @@ import { Button, Field, Modal } from "./Modals";
 import { confirmDialog } from "../../components/dialogs";
 import { FileUpload } from "../../components/FileUpload";
 import { neptunProductUrl } from "../products/productUrls";
-import { savingModeFor } from "./offerStyles";
 import {
   blackCollectionHeadingInset,
   materializeBlackCollectionPageArtworks,
@@ -36,11 +35,7 @@ import {
   defaultBannerPlacement,
   minimumBannerScale,
 } from "./useBannerPlacement";
-import {
-  parseProductInstallmentCount,
-  productInstallmentAmount,
-  productInstallmentCount,
-} from "./productInstallment";
+import { BannerPriceFields } from "./BannerPriceFields";
 import { t } from "./i18n";
 import "../../styles/page-banners.css";
 
@@ -330,7 +325,7 @@ function ProductBannerEditor({
         productBanner: {
           ...banner,
           offer: { ...offer, ...value },
-          manualOffer: layerEditor || banner.manualOffer,
+          manualOffer: true,
         },
       });
     else
@@ -363,9 +358,6 @@ function ProductBannerEditor({
         },
       });
   }
-  const installments = offer
-    ? productInstallmentCount(offer, campaign)
-    : undefined;
   function setProductPhoto(image?: string, code?: string) {
     if (offer)
       updateOffer(
@@ -489,7 +481,7 @@ function ProductBannerEditor({
       "price",
       "price",
       "Prices and savings",
-      layerEditor && offer && banner.layout !== "image-only",
+      offer && banner.layout !== "image-only",
     ],
     ["background", "sparkles", "Background image", artwork.type !== "text"],
     [
@@ -648,63 +640,8 @@ function ProductBannerEditor({
             )}
           </>
         )}
-        {panel === "price" && (
-          <>
-            {layerEditor && offer && banner.layout !== "image-only" && (
-              <Field label={t("Number of installments")}>
-                <input
-                  key={`${offer.code}-${installments}`}
-                  type="number"
-                  min={1}
-                  step={1}
-                  inputMode="numeric"
-                  defaultValue={installments}
-                  onBlur={(event) => {
-                    const input = event.currentTarget;
-                    const count = parseProductInstallmentCount(input.value);
-                    if (count === undefined) input.value = String(installments);
-                    else if (count !== installments)
-                      updateOffer({ brochureInstallmentCount: count });
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                  }}
-                />
-                {Number(offer.sale) > 0 && (
-                  <small aria-live="polite">
-                    {productInstallmentAmount(offer, installments).toFixed(2)} €
-                    / {t("month")}
-                  </small>
-                )}
-              </Field>
-            )}
-            {layerEditor &&
-              offer &&
-              Number(offer.regular) > Number(offer.sale) &&
-              Number(offer.sale) > 0 && (
-                <Field label={t("Show savings as")}>
-                  <select
-                    value={savingModeFor(campaign, offer)}
-                    onChange={(event) => {
-                      const savingMode = event.target.value;
-                      if (
-                        savingMode === "amount" ||
-                        savingMode === "percentage"
-                      )
-                        updateOffer({ savingMode, brochureSavings: undefined });
-                    }}
-                  >
-                    {savingModeFor(campaign, offer) === "none" && (
-                      <option value="none" disabled>
-                        {t("None")}
-                      </option>
-                    )}
-                    <option value="percentage">{t("Discount %")}</option>
-                    <option value="amount">{t("Save €")}</option>
-                  </select>
-                </Field>
-              )}
-          </>
+        {panel === "price" && offer && (
+          <BannerPriceFields key={offer.code} campaign={campaign} offer={offer} update={updateOffer} />
         )}
         {panel === "background" && (
           <>

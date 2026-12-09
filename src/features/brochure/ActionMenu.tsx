@@ -47,20 +47,22 @@ export function ActionMenu({
         ?.getBoundingClientRect();
       if (!trigger) return;
       const width = Math.min(310, window.innerWidth - 24);
+      const viewportHeight = window.innerHeight;
+      const top = Math.max(12, Math.min(trigger.bottom + 6, viewportHeight - 92));
+      const bottom = Math.max(12, Math.min(viewportHeight - trigger.top + 6, viewportHeight - 92));
       const below = window.innerHeight - trigger.bottom - 18;
       const above = trigger.top - 18;
       const flip = below < 230 && above > below;
       setPosition({
         position: "fixed",
         width,
+        minWidth: 0,
         left: Math.max(
           12,
           Math.min(trigger.left, window.innerWidth - width - 12),
         ),
-        ...(flip
-          ? { bottom: window.innerHeight - trigger.top + 6 }
-          : { top: trigger.bottom + 6 }),
-        maxHeight: Math.max(80, Math.min(440, flip ? above : below)),
+        ...(flip ? { bottom } : { top }),
+        maxHeight: Math.min(440, viewportHeight - (flip ? bottom : top) - 12),
       });
     };
     place();

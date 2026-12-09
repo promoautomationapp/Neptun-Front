@@ -37,7 +37,8 @@ export function ToolbarTooltip({ label }: { label: string }) {
     if (!bounds || !node) return;
     const { offsetWidth: width, offsetHeight: height } = node;
     node.style.left = `${Math.max(8, Math.min(bounds.left + (bounds.width - width) / 2, window.innerWidth - width - 8))}px`;
-    node.style.top = `${bounds.bottom + height + 16 <= window.innerHeight ? bounds.bottom + 8 : bounds.top - height - 8}px`;
+    const top = bounds.bottom + height + 16 <= window.innerHeight ? bounds.bottom + 8 : bounds.top - height - 8;
+    node.style.top = `${Math.max(8, Math.min(top, window.innerHeight - height - 8))}px`;
     const hide = () => setBounds(null);
     const dismiss = (event: KeyboardEvent) => {
       if (event.key === "Escape") hide();

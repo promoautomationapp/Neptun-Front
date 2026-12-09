@@ -3,6 +3,12 @@ import { visibleImageBoundsFromPixels } from "./screenGeometry";
 
 type Pixels = Uint8ClampedArray;
 
+// Earlier imports predate the per-row refinement flag. Comb teeth in studio
+// photos need the same edge treatment as newly imported grooming kits.
+export function isGroomingPhoto(name: string) {
+  return /\b(?:qethj\w*|rruaj\w*|trimm?er\w*|multigroom\w*|grooming|clippers?|shavers?)\b/i.test(name);
+}
+
 function plainBackdrop(pixels: Pixels, width: number, height: number, cabinet = false) {
   const corners = [0, width - 1, width * (height - 1), width * height - 1];
   if (width < 3 || height < 3) return null;
