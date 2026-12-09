@@ -1,3 +1,4 @@
+import { bannerPriceSources, withBannerPrice } from "./bannerPricing";
 import { createPortal } from "react-dom";
 import { blackFridayStoresContent, blackFridayStoresPageContent } from "./blackFridayStores";
 import { brandLogoRenderMode } from "./brandLogoAppearance";
@@ -1202,7 +1203,9 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
   const photoRef = React.useRef<HTMLDivElement>(null);
   const placement = useBannerPlacement(artwork, onChange);
   const banner = artwork.productBanner;
-  const offer = banner?.offer;
+  const offer = banner?.offer && !(Number(banner.offer.sale) > 0)
+    ? withBannerPrice(banner.offer, bannerPriceSources(campaign))
+    : banner?.offer;
   const savingsEvents = useSavingsToggle(onChange && banner && offer ? () => {
     onChange({ productBanner: {
       ...banner,
@@ -1233,7 +1236,7 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
     </BannerImage>
   );
   const image = background && backgroundTarget ? createPortal(background, backgroundTarget) : background;
-  if (!offer || banner.layout === "image-only")
+  if (!banner || !offer || banner.layout === "image-only")
     return layerEditing && image ? <div className="brochure-banner-background-only" {...interactions}>{image}</div> : image || null;
   const product: Product = { ...offer, source: "import" };
   const style = offerStyleFor(campaign, product);

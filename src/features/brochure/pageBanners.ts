@@ -58,6 +58,7 @@ export function bannerProductOffer(
     regular: product.regular,
     sale: product.sale,
     confirmedAboveRegular: product.confirmedAboveRegular,
+    bannerMonthly: product.bannerMonthly,
     brochureInstallment: product.brochureInstallment,
     brochureInstallmentCount: product.brochureInstallmentCount,
     brochureVariants: product.brochureVariants,

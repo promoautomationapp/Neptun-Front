@@ -1,3 +1,4 @@
+import { bannerPriceSources, withBannerPrice } from "./bannerPricing";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { Campaign, Product } from "../../domain/models";
 import { money, validOffer } from "./Brochure";
@@ -26,6 +27,8 @@ export function BannerProductPicker({
   onChoose: (products: Product[]) => void;
   onClose: () => void;
 }) {
+  const prices = useMemo(() => bannerPriceSources(campaign),
+    [campaign.products, campaign.brochureRecovery, campaign.removedBannerOffers]);
   const { brochureProducts, removedCodes } = useMemo(() => {
     const active = new Map(campaign.products.map(product => [importCode(product.code), product]));
     for (const layers of Object.values(campaign.pageArtworks ?? {})) {
@@ -138,7 +141,8 @@ export function BannerProductPicker({
           />
         </Field>
         <div className="cs-picker-results cs-banner-product-results">
-          {results.slice(0, visible).map((product, index) => {
+          {results.slice(0, visible).map((row, index) => {
+            const product = withBannerPrice(row, prices, source === "catalog");
             const price = validOffer(product) ? product.sale : product.regular;
             const checked = selected.some(({ code }) => code === product.code);
             return (

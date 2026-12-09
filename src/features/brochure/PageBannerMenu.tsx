@@ -1,3 +1,4 @@
+import { bannerPriceSources, withBannerPrice } from "./bannerPricing";
 import React, { useRef, useState } from "react";
 import type {
   Artwork,
@@ -321,7 +322,11 @@ function ProductBannerEditor({
   const layerEditor = campaign.brochureWorkflowVersion === 1;
   const banner: NonNullable<Artwork["productBanner"]> =
     artwork.productBanner ?? { layout: "image-left" };
-  const offers = bannerOffers(artwork);
+  const prices = React.useMemo(() => bannerPriceSources(campaign),
+    [campaign.products, campaign.brochureRecovery, campaign.removedBannerOffers]);
+  const offers = bannerOffers(artwork).map(entry => ({
+    ...entry, offer: withBannerPrice(entry.offer, prices),
+  }));
   const entry =
     offers.find(({ offer }) => offer.code === selectedOffer) ?? offers[0];
   const offer = entry?.offer;
