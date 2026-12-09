@@ -59,6 +59,7 @@ import { isMobilePhone, mobileDetailEntries } from "./mobileDetails";
 import { conditionerDetailEntries } from "./conditionerDetails";
 import { isAirConditioner } from "./productArtwork";
 import { isAppleProduct } from "./priceDesign";
+import { InchValueFields } from "./InchValueFields";
 import { ProductLayoutControls } from "./ProductLayoutControls";
 import { displaySpecs } from "./tvSpecs";
 import { warrantyText } from "./warranty";
@@ -2288,6 +2289,11 @@ export function Details({
           </div>
           {onProductChange && (
             <div className="cs-spec-edit">
+              <InchValueFields
+                product={product}
+                anchored={campaign?.brochureWorkflowVersion === 1}
+                onChange={onProductChange}
+              />
               <details
                 className="cs-detail-appearance"
                 name="product-extra-settings"

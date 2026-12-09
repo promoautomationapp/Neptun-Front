@@ -16,7 +16,7 @@ import type {
 import "../../styles/product-layout-controls.css";
 
 interface EditableScreenAnnotationProps {
-  product: { code?: string; name?: string; screenAnnotationPlacement?: ScreenAnnotationPlacement };
+  product: { code?: string; name?: string; screenLabelInches?: number; screenAnnotationPlacement?: ScreenAnnotationPlacement };
   inches: number | string | null;
   type: ScreenAnnotationType;
   anchorToPhoto?: boolean;
@@ -167,7 +167,8 @@ export function EditableScreenAnnotation({
     <ScreenSizeAnnotation
       textPosition={placement.textPosition}
       televisionVariant={televisionVariant}
-      inches={inches}
+      inches={product.screenLabelInches ?? inches}
+      manualValue={product.screenLabelInches != null}
       type={type}
       className={`${className} ${onChange ? "cs-editable-inch" : ""} ${anchorToPhoto ? "cs-anchored-inch" : ""} ${draggable ? "cs-draggable-inch" : ""}`}
       data-photo-anchor-editable={allowAnchorDrag && anchorToPhoto ? "true" : undefined}

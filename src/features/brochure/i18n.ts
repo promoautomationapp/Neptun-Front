@@ -2104,6 +2104,7 @@ const translations: Record<string, string> = {
   "Product details · one per line, in order":
     "Detajet e produktit · një për rresht, sipas renditjes",
   "Block style": "Stili i kutisë",
+  "Screen size (inches)": "Madhësia e ekranit (inç)",
   "Inch label & lines": "Etiketa e inçëve dhe vijat",
   "Horizontal offset": "Zhvendosja horizontale",
   "Vertical offset": "Zhvendosja vertikale",

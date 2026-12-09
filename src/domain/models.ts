@@ -522,6 +522,7 @@ export interface Product {
   hideWarranty?: boolean;
   hideColors?: boolean;
   postImagePlacement?: Placement;
+  screenLabelInches?: number;
   screenAnnotationPlacement?: ScreenAnnotationPlacement;
   features?: JsonValue;
 

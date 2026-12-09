@@ -7,6 +7,7 @@ import "../../styles/screen-size-annotation.css";
 
 export interface ScreenSizeAnnotationProps extends React.HTMLAttributes<HTMLSpanElement> {
   inches?: number | string | null;
+  manualValue?: boolean;
   type?: ScreenAnnotationType;
   textPosition?: "balanced" | "original";
   televisionVariant?: "default" | "black-friday";
@@ -18,6 +19,7 @@ export interface ScreenSizeAnnotationProps extends React.HTMLAttributes<HTMLSpan
 
 export function ScreenSizeAnnotation({
   inches,
+  manualValue,
   type = "other",
   className = "",
   style,
@@ -39,6 +41,9 @@ export function ScreenSizeAnnotation({
       ? "37"
       : "32.0116815921";
   if (!inches) return null;
+  const fitNumber = manualValue && String(inches).length > (type === "television" ? 3 : 4)
+    ? { textLength: type === "television" ? 65 : 64, lengthAdjust: "spacingAndGlyphs" as const }
+    : {};
   const ink = televisionVariant === "black-friday" ? "#000000" : "#243a6a";
   return (
     <span
@@ -106,6 +111,7 @@ export function ScreenSizeAnnotation({
             />
           </g>
           <text
+            {...fitNumber}
             x={labelX}
             y={labelY}
             transform={`rotate(53 ${labelX} ${labelY})`}
@@ -125,6 +131,7 @@ export function ScreenSizeAnnotation({
           <g fill="currentColor" fontFamily="SkolaSans,Arial,sans-serif">
             <text
               x="0"
+              {...fitNumber}
               y="17.7387065136"
               fontSize={type === "phone" ? "27.2" : "23.6516086847"}
               fontWeight="900"
