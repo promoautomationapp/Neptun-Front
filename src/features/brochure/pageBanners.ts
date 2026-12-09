@@ -315,7 +315,7 @@ export function createProductBanner(
     ...banner,
     height: 16,
     y: productBannerY(campaign, pageKey, 16),
-    backgroundColor: "#5996ba",
+    backgroundColor: "#00000000",
     color: "#ffffff",
     productBanner: {
       layout: "image-left",

@@ -103,6 +103,7 @@ export function PageArtwork({
           <ArtworkItem
             key={artwork.id}
             artwork={artwork}
+            pageLayers={artworks}
             preferredFonts={preferredTextFonts(
               campaign.brochureReferenceDesign === "black-friday"
                 ? "neptun-black-friday"
@@ -170,6 +171,7 @@ function PageImage({ artwork }: { artwork: Artwork }) {
 
 function ArtworkItem({
   artwork,
+  pageLayers = [],
   preferredFonts,
   resolveColor,
   onChange,
@@ -180,6 +182,7 @@ function ArtworkItem({
   onSelect,
 }: {
   artwork: PageArtworkLayer;
+  pageLayers?: Artwork[];
   preferredFonts: readonly string[];
   resolveColor: (value?: string) => string;
   onChange?: PageArtworkProps["onChange"];
@@ -456,6 +459,18 @@ function ArtworkItem({
           : position.fade === "edges"
           ? `radial-gradient(ellipse, transparent 25%, ${color} 100%)`
           : color;
+  // Legacy offer banners have an opaque default fill. A separate photo
+  // in the same frame must remain visible regardless of insertion order.
+  const usePhoto = imageBanner && position.productBanner?.offer &&
+    position.backgroundColor?.toLowerCase() === "#5996ba" &&
+    (position.image || pageLayers.some(layer =>
+      layer.id !== position.id && layer.layoutRole === "banner" &&
+      layer.image && !layer.hidden && layer.opacity !== 0 &&
+      (!layer.productBanner?.offer || layer.productBanner.layout === "image-only") &&
+      layer.x < position.x + position.width && position.x < layer.x + layer.width &&
+      layer.y < position.y + (position.height ?? 0) && position.y < layer.y + (layer.height ?? 0)
+    ));
+  const bannerFill = usePhoto ? "transparent" : position.backgroundColor;
   const frame: React.CSSProperties = {
     left: `${position.x}%`,
     top: `${position.y}%`,
@@ -471,7 +486,7 @@ function ArtworkItem({
     {separateBackground && (
       <div ref={setBackgroundTarget}
         className="brochure-floating-artwork layered-banner banner-backdrop-slot"
-        style={{ ...frame, zIndex: 0, background: position.backgroundColor }} />
+        style={{ ...frame, zIndex: 0, background: bannerFill }} />
     )}
     <div
       data-banner-foreground={separateBackground || undefined}
@@ -491,7 +506,7 @@ function ArtworkItem({
           ? Math.max(position.zIndex ?? 2, 20)
           : (position.zIndex ?? 2),
         ...(!separateBackground && isBanner && position.backgroundColor
-          ? { background: position.backgroundColor }
+          ? { background: bannerFill }
           : {}),
         ...(position.shadow
           ? {
