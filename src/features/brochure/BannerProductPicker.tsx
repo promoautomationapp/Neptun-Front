@@ -26,20 +26,32 @@ export function BannerProductPicker({
   onChoose: (products: Product[]) => void;
   onClose: () => void;
 }) {
-  const brochureProducts = useMemo(() => {
-    const products = [...campaign.products];
-    const codes = new Set(products.map(({ code }) => code));
+  const { brochureProducts, removedCodes } = useMemo(() => {
+    const active = new Map(campaign.products.map(product => [importCode(product.code), product]));
     for (const layers of Object.values(campaign.pageArtworks ?? {})) {
       for (const layer of layers) {
         for (const { offer } of bannerOffers(layer)) {
-          if (codes.has(offer.code)) continue;
-          products.push(offer);
-          codes.add(offer.code);
+          const code = importCode(offer.code);
+          if (!active.has(code)) active.set(code, offer);
         }
       }
     }
-    return products;
-  }, [campaign.products, campaign.pageArtworks]);
+    const removed = new Map<string, Product>();
+    const include = (product: Product) => {
+      const code = importCode(product.code);
+      if (code && !active.has(code) && !removed.has(code)) removed.set(code, product);
+    };
+    [...(campaign.removedBannerOffers ?? [])].reverse().forEach(include);
+    for (const entry of [...(campaign.brochureRecovery ?? [])].reverse()) {
+      entry.products?.forEach(include);
+      for (const layer of entry.artwork ?? [])
+        for (const { offer } of bannerOffers(layer)) include(offer);
+    }
+    return {
+      brochureProducts: [...removed.values(), ...active.values()],
+      removedCodes: new Set(removed.keys()),
+    };
+  }, [campaign.products, campaign.pageArtworks, campaign.brochureRecovery, campaign.removedBannerOffers]);
   const [source, setSource] = useState<"brochure" | "catalog">(
     brochureProducts.length || !catalog ? "brochure" : "catalog",
   );
@@ -151,7 +163,9 @@ export function BannerProductPicker({
                 <div>
                   <strong>{product.name}</strong>
                   <small>
-                    {[product.brand, product.code].filter(Boolean).join(" · ")}
+                    {[product.brand, product.code,
+                      source === "brochure" && removedCodes.has(importCode(product.code)) && t("Previously removed"),
+                    ].filter(Boolean).join(" · ")}
                   </small>
                 </div>
                 <b>{price && Number(price) > 0 ? `${money(price)} €` : ""}</b>

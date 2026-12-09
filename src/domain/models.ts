@@ -135,6 +135,7 @@ export interface Campaign {
   /** Retain the product defaults saved by the original Monthly release. */
   monthlyProductDefaults?: boolean;
   brochureRecovery?: BrochureRecoveryEntry[];
+  removedBannerOffers?: BannerProduct[];
   pageAppearances?: Record<string, PageAppearance>;
   uppercaseFirstFilledDetail?: boolean;
   updatedBy?: string;

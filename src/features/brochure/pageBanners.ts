@@ -136,6 +136,20 @@ export function bannerOffers(artwork: Artwork): BannerOfferEntry[] {
   ];
 }
 
+// Removing an offer from a banner only removes its placement. Keep a
+// reusable copy for products that never occupied a regular grid slot.
+export function rememberRemovedBannerOffers(campaign: Campaign, before: Artwork, after?: Artwork) {
+  const remaining = new Set(after ? bannerOffers(after).map(({ offer }) => offer.code) : []);
+  const removed = bannerOffers(before).filter(({ offer }) => !remaining.has(offer.code));
+  if (!removed.length) return;
+  const previous = new Map((campaign.removedBannerOffers ?? []).map(offer => [offer.code, offer]));
+  for (const { offer } of removed) {
+    previous.delete(offer.code);
+    previous.set(offer.code, offer);
+  }
+  campaign.removedBannerOffers = [...previous.values()];
+}
+
 export function bannerOfferChanges(
   artwork: Artwork,
   entries: BannerOfferEntry[],

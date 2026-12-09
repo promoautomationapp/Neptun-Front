@@ -17,6 +17,7 @@ import {
   createPageBanner,
   createProductBanner,
   moveProductBanner,
+  rememberRemovedBannerOffers,
   type PageBannerKind,
 } from "./pageBanners";
 import { BannerImageFields, PageBannerFields } from "./PageBannerFields";
@@ -208,7 +209,11 @@ export function PageBannerMenu({
               const layer = draft.pageArtworks?.[pageKey]?.find(
                 ({ id }) => id === banner.id,
               );
-              if (layer) Object.assign(layer, changes);
+              if (layer) {
+                if ("productBanner" in changes)
+                  rememberRemovedBannerOffers(draft, layer, { ...layer, ...changes });
+                Object.assign(layer, changes);
+              }
             })
           }
           close={() => setEditing("")}
@@ -225,6 +230,8 @@ export function PageBannerMenu({
               return;
             onUpdate((draft) => {
               const layers = draft.pageArtworks?.[pageKey];
+              const removed = layers?.find(({ id }) => id === banner.id);
+              if (removed) rememberRemovedBannerOffers(draft, removed);
               if (layers)
                 draft.pageArtworks![pageKey] = layers.filter(
                   ({ id }) => id !== banner.id,

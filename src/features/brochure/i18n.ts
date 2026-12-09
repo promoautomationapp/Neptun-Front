@@ -2305,6 +2305,7 @@ const translations: Record<string, string> = {
   "Reset order and alignment": "Rivendos renditjen dhe rreshtimin",
 
   "Create social post": "Krijo postim për rrjetet sociale",
+  "Previously removed": "Hequr më parë",
   "From this brochure": "Nga kjo broshurë",
   "PAGE BACKGROUND": "SFONDI I FAQES",
   "Changes this page only": "Ndryshon vetëm këtë faqe",
