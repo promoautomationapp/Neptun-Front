@@ -660,6 +660,8 @@ export type BannerOfferPlacement = Partial<Pick<Artwork,
 export interface Artwork {
   /** A page banner reserves the product grid beneath its visible frame. */
   layoutRole?: "banner";
+  bannerGradient?: { endColor: string; angle: number };
+  bannerFillOpacity?: number;
   bannerProductLink?: { url: string; area?: "whole" | "right" };
   bannerSavingsOffset?: { x: number; y: number };
   bannerOfferPlacement?: BannerContentPlacement;

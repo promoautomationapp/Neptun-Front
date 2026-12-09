@@ -6,7 +6,7 @@ import { t } from "./i18n";
 import { FileUpload } from "../../components/FileUpload";
 import { EditorIcon } from "./EditorIcon";
 import { LayerOpacityControl } from "./LayerOpacityControl";
-import { bannerImageOverlayStyle } from "./pageBanners";
+import { bannerFillStyle, bannerImageOverlayStyle } from "./pageBanners";
 import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { neptunProductUrl } from "../products/productUrls";
 import "../../styles/page-banners.css";
@@ -310,7 +310,7 @@ export function PageBannerFields({
         compact
         label={t("Banner background")}
         value={artwork.backgroundColor || "#00000000"}
-        onChange={(backgroundColor) => onChange({ backgroundColor })}
+        onChange={(backgroundColor) => onChange({ backgroundColor, bannerGradient: undefined, bannerFillOpacity: undefined })}
       />
       <button
         type="button"
@@ -321,7 +321,7 @@ export function PageBannerFields({
           !artwork.backgroundColor ||
           /^#[0-9a-f]{6}00$/i.test(artwork.backgroundColor)
         }
-        onClick={() => onChange({ backgroundColor: "#00000000" })}
+        onClick={() => onChange({ backgroundColor: "#00000000", bannerGradient: undefined, bannerFillOpacity: undefined })}
       >
         ∅
       </button>
@@ -351,5 +351,63 @@ export function PageBannerFields({
         </label>
       ))}
     </span>
+  );
+}
+
+export function BannerFillFields({ artwork, onChange }: {
+  artwork: Artwork;
+  onChange: (changes: Partial<Artwork>) => void;
+}) {
+  const gradient = artwork.bannerGradient;
+  const clear = !artwork.backgroundColor || /^#[a-f0-9]{6}00$/i.test(artwork.backgroundColor);
+  const mode = gradient ? "gradient" : clear ? "none" : "color";
+  const start = clear && !gradient ? "#205184" : artwork.backgroundColor;
+  return (
+    <fieldset className="banner-image-settings">
+      <legend>{t("Banner background")}</legend>
+      <div className="banner-overlay-types" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+        {(["none", "color", "gradient"] as const).map(type => (
+          <button key={type} type="button" aria-pressed={mode === type}
+            onClick={() => onChange({
+              backgroundColor: type === "none" ? "#00000000" : start,
+              bannerGradient: type === "gradient" ? gradient ?? { endColor: "#37b9e9", angle: 90 } : undefined,
+              bannerFillOpacity: type === "none" ? undefined : artwork.bannerFillOpacity,
+            })}>
+            <i className={`banner-overlay-sample ${type}`} aria-hidden="true" />
+            {t(type === "none" ? "Transparent" : type === "color" ? "Solid color" : "Gradient")}
+          </button>
+        ))}
+      </div>
+      {mode !== "none" && <>
+        <div className="banner-image-settings-preview" style={{ height: 52, cursor: "default" }}>
+          <div style={{ height: "100%", background: bannerFillStyle(artwork) }} />
+        </div>
+        <div className="banner-overlay-colors">
+          <label>{t(gradient ? "Gradient start" : "Background color")}
+            <ColorField label={t(gradient ? "Gradient start" : "Background color")} value={start}
+              onChange={backgroundColor => onChange({ backgroundColor })} />
+          </label>
+          {gradient && <label>{t("Gradient end")}
+            <ColorField label={t("Gradient end")} value={gradient.endColor}
+              onChange={endColor => onChange({ bannerGradient: { ...gradient, endColor } })} />
+          </label>}
+        </div>
+        {gradient && <div className="np-overlay-direction">
+          {[90, 180, 270, 0].map((angle, index) => (
+            <button type="button" key={angle} aria-pressed={gradient.angle === angle}
+              aria-label={t("Gradient direction") + " " + angle + "°"}
+              onClick={() => onChange({ bannerGradient: { ...gradient, angle } })}>
+              {["→", "↓", "←", "↑"][index]}
+            </button>
+          ))}
+          <label className="banner-overlay-angle">{t("Gradient direction")}
+            <input type="number" min={0} max={360} value={gradient.angle}
+              onChange={event => onChange({ bannerGradient: { ...gradient, angle: clamp(Number(event.target.value), 0, 360) } })} />°
+          </label>
+        </div>}
+        <LayerOpacityControl label={t("Opacity")} value={artwork.bannerFillOpacity ?? 1}
+          onChange={bannerFillOpacity => onChange({ bannerFillOpacity })} />
+      </>}
+    </fieldset>
   );
 }

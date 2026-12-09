@@ -176,6 +176,20 @@ export function bannerOfferChanges(
   };
 }
 
+/** Apply opacity only to the banner fill, leaving products and prices opaque. */
+export function bannerFillStyle(artwork: Artwork) {
+  const { backgroundColor, bannerGradient, bannerFillOpacity } = artwork;
+  if (!bannerGradient && bannerFillOpacity == null) return backgroundColor;
+  function tint(value?: string) {
+    if (!value || !/^#[a-f0-9]{6}(?:[a-f0-9]{2})?$/i.test(value)) return "transparent";
+    const alpha = parseInt(value.slice(7) || "ff", 16);
+    return value.slice(0, 7) + Math.round(alpha * bounded(bannerFillOpacity ?? 1, 0, 1)).toString(16).padStart(2, "0");
+  }
+  return bannerGradient
+    ? `linear-gradient(${bounded(bannerGradient.angle, 0, 360)}deg, ${tint(backgroundColor)}, ${tint(bannerGradient.endColor)})`
+    : tint(backgroundColor);
+}
+
 /** The overlay stays in its own clipped layer, including in PDF export. */
 export function bannerImageOverlayStyle(
   overlay: Artwork["bannerOverlay"],

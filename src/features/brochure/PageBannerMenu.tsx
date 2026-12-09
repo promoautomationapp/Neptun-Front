@@ -21,7 +21,7 @@ import {
   rememberRemovedBannerOffers,
   type PageBannerKind,
 } from "./pageBanners";
-import { BannerImageFields, PageBannerFields } from "./PageBannerFields";
+import { BannerFillFields, BannerImageFields, PageBannerFields } from "./PageBannerFields";
 import { LifestyleImageEditor } from "./LifestyleImageEditor";
 import { ProductImageEditor } from "./ProductImageEditor";
 import { Button, Field, Modal } from "./Modals";
@@ -657,6 +657,9 @@ function ProductBannerEditor({
         )}
         {panel === "background" && (
           <>
+            {artwork.image
+              ? <BannerImageFields artwork={artwork} onChange={change} />
+              : <BannerFillFields artwork={artwork} onChange={change} />}
             {layerEditor && artwork.type !== "text" && (
               <>
                 <div className="cs-actions">

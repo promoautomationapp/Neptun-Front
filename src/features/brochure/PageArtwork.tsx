@@ -16,7 +16,7 @@ import { COVER_PHOTO_FADE, CoverPhotoFades } from "./CoverPhotoFades";
 import { artworkTextColor } from "./pageAppearance";
 import { preferredTextFonts, textFontCss } from "./textFonts";
 import { BannerImage, ImageOverlay, PageBannerFields } from "./PageBannerFields";
-import { productBannerHasContent } from "./pageBanners";
+import { bannerFillStyle, productBannerHasContent } from "./pageBanners";
 import { artworkRotationTarget } from "./brochureRotation";
 import { COVER_BACKGROUND_LAYER_ID, coverBackgroundLayer } from "./coverBackgroundLayer";
 import "../../styles/page-banners.css";
@@ -471,7 +471,7 @@ function ArtworkItem({
     {separateBackground && (
       <div ref={setBackgroundTarget}
         className="brochure-floating-artwork layered-banner banner-backdrop-slot"
-        style={{ ...frame, zIndex: 0, background: position.backgroundColor }} />
+        style={{ ...frame, zIndex: 0, background: bannerFillStyle(position) }} />
     )}
     <div
       data-banner-foreground={separateBackground || undefined}
@@ -491,7 +491,7 @@ function ArtworkItem({
           ? Math.max(position.zIndex ?? 2, 20)
           : (position.zIndex ?? 2),
         ...(!separateBackground && isBanner && position.backgroundColor
-          ? { background: position.backgroundColor }
+          ? { background: bannerFillStyle(position) }
           : {}),
         ...(position.shadow
           ? {
