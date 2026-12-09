@@ -392,3 +392,14 @@ export function usesProductArtworkLayer(artwork: Artwork) {
     artwork.relativeTo === "photo-area" || artwork.relativeTo === "product";
 }
 import { defaultBundleImages, isBundleOffer } from "./productBundles";
+
+export function isExtraProductImage(item: Artwork) {
+  return item.type === "image" && item.relativeTo === "product" &&
+    Boolean(item.image) && !item.usesPrimaryImage && item.id !== "lg-magic-remote";
+}
+
+export function toggleImageDepth(items: Artwork[], index: number) {
+  return items.map((item, i) => i === index
+    ? { ...item, zIndex: (item.zIndex ?? 14) < 0 ? 14 : -1 }
+    : item);
+}

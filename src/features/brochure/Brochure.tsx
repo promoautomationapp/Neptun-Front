@@ -33,6 +33,7 @@ import { EditorIcon } from "./EditorIcon";
 import { useImagePicker } from "./ImagePickerProvider";
 import { PageDecorations, type PageDecorationChange } from "./PageDecorations";
 import { isOctoberBrochure, OCTOBER_ASSETS } from "./octoberDesign";
+import { useExtraProductImage } from "./ExtraProductImage";
 import { ActionMenu } from "./ActionMenu";
 import { ImageCornerHandles } from "./ImageCornerHandles";
 import {
@@ -1532,6 +1533,7 @@ interface ProductCardProps extends ProductEditingProps {
   photoReplaced?: boolean;
   sourceFrame?: BlackFridayFrame;
   quickEdit?: ReturnType<typeof useProductQuickEdit>;
+  extraImage?: ReturnType<typeof useExtraProductImage>;
   campaign: Campaign;
   product: Product;
   light?: boolean;
@@ -1620,17 +1622,23 @@ export function ProductCard(props: ProductCardProps) {
       : undefined,
     onEditImage: props.onEditImage,
   });
-  return isLargeBundleOffer(props.product) && !props.product.brochureSharedBundleDetails ? (
-    <LargeBundleProductCard {...props} quickEdit={quickEdit} />
-  ) : (
-    <StandardProductCard {...props} quickEdit={quickEdit} />
-  );
+  // The chooser finishes after the pen menu closes. Keep its input mounted on the card.
+  const extraImage = useExtraProductImage({
+    product: props.product,
+    campaign: props.campaign,
+    save: items => props.onProductChange?.(props.product, "productArtworks", items),
+  });
+  const editable = props.onProductChange && !props.photoReplaced;
+  const Card = isLargeBundleOffer(props.product) && !props.product.brochureSharedBundleDetails
+    ? LargeBundleProductCard : StandardProductCard;
+  return <Card {...props} quickEdit={quickEdit} extraImage={editable ? extraImage : undefined} />;
 }
 function LargeBundleProductCard(props: ProductCardProps) {
   const {
     campaign,
     product,
     photoReplaced,
+    extraImage,
     quickEdit,
     light,
     priceLogo,
@@ -1714,6 +1722,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
       onDrop={(event) => onProductDrop?.(product, event)}
       onDragEnd={onProductDragEnd}
     >
+      {extraImage?.fileInput}
       {quickEdit?.editor}
       {appleBranding === "offer" && (
         <AppleOfferBranding campaign={campaign} product={product} onChange={onCampaignAssetChange} />
@@ -1845,6 +1854,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
                 Replace images
               </button>
             )}
+            {extraImage?.actions}
             {onMove && (
               <button type="button" onClick={() => onMove(product)}>
                 Move offer
@@ -1883,6 +1893,7 @@ function StandardProductCard({
   sourceFrame,
   product,
   photoReplaced = false,
+  extraImage,
   quickEdit,
   light = false,
   hero = false,
@@ -2568,6 +2579,7 @@ function StandardProductCard({
         ),
       }}
     >
+      {extraImage?.fileInput}
       {quickEdit?.editor}
       {!appleResellerWithCopy && appleReseller}
       {nameAtTop && (
@@ -2905,6 +2917,7 @@ function StandardProductCard({
               {t("Change image")}
             </button>
           )}
+          {extraImage?.actions}
           {onEditScreen && hasEditableScreen(product) && (
             <button
               type="button"
@@ -2925,16 +2938,6 @@ function StandardProductCard({
             >
               <EditorIcon name="edit" />
               {t("Product details")}
-            </button>
-          )}
-          {onEditDetails && onProductChange && (
-            <button
-              type="button"
-              onClick={() => onEditDetails(product, "__artwork")}
-              aria-label={`${t("Add image layer")}: ${product.name}`}
-            >
-              <EditorIcon name="image" />
-              {t("Add image layer")}
             </button>
           )}
           {onMove && (

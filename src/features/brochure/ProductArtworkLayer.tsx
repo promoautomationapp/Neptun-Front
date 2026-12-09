@@ -7,7 +7,7 @@ import type { Artwork, Box, Campaign, Product } from "../../domain/models";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { optionalProductLabelKind } from "./optionalProductLabels";
 import { textFontCss } from "./textFonts";
-import { autoWifiBadge, effectiveProductArtworks, usesProductArtworkLayer, wifiClearanceRatio } from "./productArtwork";
+import { autoWifiBadge, effectiveProductArtworks, isExtraProductImage, toggleImageDepth, usesProductArtworkLayer, wifiClearanceRatio } from "./productArtwork";
 import {
   normalizeScreenPhotoSource,
   detectedTelevisionScreenBox,
@@ -752,10 +752,20 @@ export function ProductArtworkLayer({
           return null;
         const label = artwork.label || t("Additional image");
         const member = bundleArtworkMember(product, artwork);
+        const extra = isExtraProductImage(artwork);
         return (
           <div
             key={key}
             className={`product-artwork-item${artwork.type === "bundle-product" ? " bundle-product-image" : ""}${selected === key ? " selected" : ""}`}
+            data-extra-image={extra || undefined}
+            title={extra && canEdit ? t("Drag to move, resize from a corner, or double-click to switch layers") : undefined}
+            onDoubleClick={extra && canEdit ? event => {
+              if ((event.target as Element).closest("button")) return;
+              event.preventDefault();
+              event.stopPropagation();
+              const current = artworkIndex(latest.current, artwork, index);
+              if (current >= 0) onChange?.("productArtworks", toggleImageDepth(latest.current, current));
+            } : undefined}
             data-bundle-artwork-code={
               artwork.type === "bundle-product" ? artwork.memberCode : undefined
             }

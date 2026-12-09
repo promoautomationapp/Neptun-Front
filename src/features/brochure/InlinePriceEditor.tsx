@@ -16,6 +16,7 @@ export function isSavingsTarget(target: Element) {
 // Resolve the badge at the pointer, without raising or moving any artwork.
 function badgeAt(event: React.MouseEvent<HTMLElement>) {
   const target = event.target as Element;
+  if (target.closest("[data-extra-image]")) return null;
   if (isSavingsTarget(target)) return target.closest(".brochure-saving,.red-reference-saving,.reference-saving-tab,.brochure-banner-saving,.social-saving") ?? target;
   if (!target.closest(".brochure-product-image,.product-artwork-item,.large-bundle-photo-area,.brochure-banner-photo-frame,.page-banner-image") ||
       target.closest("button,input,[data-export-hide='true']")) return null;
@@ -260,7 +261,7 @@ export function useProductQuickEdit({
             const target = event.target as Element;
             if (
               target.closest(
-                ".cs-inline-price-editor,button,input,[data-export-hide='true']",
+                "[data-extra-image],.cs-inline-price-editor,button,input,[data-export-hide='true']",
               )
             )
               return;
@@ -296,7 +297,7 @@ export function useProductQuickEdit({
             const target = event.target as Element;
             if (
               target.closest(
-                "input,button,[contenteditable='true'],.cs-inline-price-editor",
+                "[data-extra-image],input,button,[contenteditable='true'],.cs-inline-price-editor",
               )
             )
               return;

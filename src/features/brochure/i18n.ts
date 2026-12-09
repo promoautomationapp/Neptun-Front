@@ -1139,7 +1139,12 @@ const translations: Record<string, string> = {
   "Automatic updates run every 3 days at 03:00. You can update the catalog at any time.":
     "Përditësimet automatike bëhen çdo 3 ditë në orën 03:00. Katalogun mund ta përditësoni në çdo kohë.",
   "Open full preview": "Hap parapamjen e plotë",
-  "Add image layer": "Shto shtresë imazhi",
+  "Add image layer": "Shto imazh shtesë",
+  "Add extra image": "Shto imazh shtesë",
+  "Bring in front": "Sill përpara",
+  "Send behind product": "Vendos pas produktit",
+  "Drag to move, resize from a corner, or double-click to switch layers":
+    "Tërhiq për ta lëvizur, ndrysho madhësinë nga cepi ose kliko dy herë për ta kaluar para ose pas produktit",
   "Campaign dates": "Datat e fushatës",
   "Campaign date image": "Imazhi i datave të fushatës",
   "Date text on this page": "Datat si tekst në këtë faqe",

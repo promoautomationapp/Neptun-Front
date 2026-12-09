@@ -12,3 +12,7 @@
 .product-artwork-resize{bottom:-9px;cursor:nwse-resize}
 .product-artwork-remove{top:-9px;cursor:pointer}
 .product-artwork-chrome>button:focus-visible{outline:2px solid #1688cf;outline-offset:2px}
+
+/* Keep a rear image above the page background and below this offer's photo. */
+.brochure-product:has([data-extra-image]) { isolation: isolate; }
+.product-artwork-item[data-extra-image] > img { touch-action: none; }
