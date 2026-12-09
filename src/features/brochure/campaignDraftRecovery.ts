@@ -60,12 +60,30 @@ async function writeDraft(
   }
 }
 
+// Older editor tabs allowed moving the frame outside the page. Repair the
+// local copy before validation so the rest of the pending edits can sync.
+function readDraftCampaign(copy: Campaign) {
+  for (const layers of Object.values(copy.pageArtworks ?? {})) {
+    if (!Array.isArray(layers)) continue;
+    for (const layer of layers) {
+      if (layer?.layoutRole !== "banner") continue;
+      for (const key of ["x", "y", "width", "height"] as const) {
+        const value = layer[key];
+        const size = key === "width" || key === "height";
+        if (typeof value === "number" && Math.abs(value) <= 500 && (!size || value > 0))
+          layer[key] = Math.min(100, Math.max(size ? 1 : 0, value));
+      }
+    }
+  }
+  return campaignSchema.parse(copy);
+}
+
 function restoreDraft(value: CampaignDraft) {
   // IndexedDB can contain undefined properties that the JSON API omits.
   value = JSON.parse(JSON.stringify(value)) as CampaignDraft;
-  const latest = campaignSchema.parse(value.latest);
+  const latest = readDraftCampaign(value.latest);
   const attempted = value.attempted
-    ? campaignSchema.parse(value.attempted)
+    ? readDraftCampaign(value.attempted)
     : undefined;
   if (attempted && attempted.id !== latest.id) return;
   const previous = drafts.get(latest.id);

@@ -77,6 +77,20 @@
 .brochure-page .page-banner-artwork {
   box-sizing: border-box;
 }
+/* The photo and every effect on it share one background layer, even
+   when the editor transforms the photo or reverses the grid order. */
+.brochure-product-banner,
+.brochure-banner-multiple {
+  isolation: isolate;
+}
+.brochure-product-banner > .page-banner-image,
+.brochure-banner-multiple-background {
+  z-index: 0;
+}
+.brochure-product-banner > .brochure-banner-offer,
+.brochure-banner-multiple > .brochure-banner-offer-slots {
+  z-index: 1;
+}
 .brochure-product-banner {
   display: grid;
   width: 100%;
@@ -691,3 +705,30 @@
 .np-banner-price-fields > button { grid-column: 1 / -1; justify-self: start; }
 .cs-product-banner-editor :is(select, input) { max-width: 100%; min-width: 0; }
 .cs-product-banner-editor .cs-actions > label { min-width: 0; max-width: 100%; }
+
+/* Empty foreground space passes gestures through to the movable photo. */
+.brochure-page .brochure-floating-artworks.editable .brochure-floating-artwork:is(
+  .banner-backdrop-slot, [data-banner-foreground]
+) { pointer-events: none; }
+.brochure-page .brochure-floating-artworks.editable .banner-backdrop-slot { outline: none; }
+.banner-backdrop-slot > .page-banner-image {
+  position: absolute;
+  inset: 0;
+}
+.brochure-floating-artworks.editable .banner-backdrop-slot > .page-banner-image {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Keep the photo handles inside the clip and separate from frame handles. */
+.brochure-page .layered-banner .page-banner-image > .banner-part-resize {
+  left: 14px;
+  top: 14px;
+}
+.brochure-page .layered-banner .page-banner-image > .banner-part-resize[data-resize-corner$="right"] {
+  left: calc(100% - 14px);
+}
+.brochure-page .layered-banner .page-banner-image > .banner-part-resize[data-resize-corner^="bottom"] {
+  top: calc(100% - 14px);
+}

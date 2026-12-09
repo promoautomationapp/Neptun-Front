@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { blackFridayStoresContent, blackFridayStoresPageContent } from "./blackFridayStores";
 import { brandLogoRenderMode } from "./brandLogoAppearance";
 import {
@@ -132,7 +133,7 @@ import {
   backgroundReadabilityStyle,
 } from "./backgroundContrast";
 import { NeptunWordmark } from "./NeptunWordmark";
-import { CoverBackgroundArtwork, PageArtwork } from "./PageArtwork";
+import { BannerBackgroundTarget, CoverBackgroundArtwork, PageArtwork } from "./PageArtwork";
 import { coverBackgroundLayer } from "./coverBackgroundLayer";
 import { CoverElement } from "./CoverElement";
 import {
@@ -1225,11 +1226,13 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
     onPointerCancel: (event: React.PointerEvent) => placement.finish(event, false),
     onLostPointerCapture: (event: React.PointerEvent) => placement.finish(event, false),
   } : {};
-  const image = artwork.image && (
+  const backgroundTarget = React.useContext(BannerBackgroundTarget);
+  const background = artwork.image && (
     <BannerImage artwork={artwork} enableProductLink={!onChange} {...(layerEditing ? region("bannerBackgroundPlacement", t("Move banner background image")) : {})}>
       {resizeRegion("bannerBackgroundPlacement", t("Banner background"))}
     </BannerImage>
   );
+  const image = background && backgroundTarget ? createPortal(background, backgroundTarget) : background;
   if (!offer || banner.layout === "image-only")
     return layerEditing && image ? <div className="brochure-banner-background-only" {...interactions}>{image}</div> : image || null;
   const product: Product = { ...offer, source: "import" };

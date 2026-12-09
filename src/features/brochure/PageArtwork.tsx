@@ -21,6 +21,8 @@ import { artworkRotationTarget } from "./brochureRotation";
 import { COVER_BACKGROUND_LAYER_ID, coverBackgroundLayer } from "./coverBackgroundLayer";
 import "../../styles/page-banners.css";
 
+// An offer and its background have separate page-level stacking contexts.
+export const BannerBackgroundTarget = React.createContext<HTMLDivElement | null>(null);
 export const EditCoverPhoto = React.createContext<(() => void) | undefined>(undefined);
 export const EditPageBanner = React.createContext<
   ((id: string) => void) | undefined
@@ -201,6 +203,14 @@ function ArtworkItem({
   const [textRevision, setTextRevision] = useState(0);
   const isText = artwork.type === "text";
   const isBanner = artwork.layoutRole === "banner";
+  // A separate photo banner can overlap an offer when moved or enlarged.
+  // Keep it between the page background (-1) and the product grid (1),
+  // including while selected. Selection must not change the printed order.
+  const imageBanner = (isBanner || Boolean(position.productBanner)) && (position.type === "image" || (!position.type && !!position.image));
+  const backgroundBanner = imageBanner &&
+    (!position.productBanner?.offer || position.productBanner.layout === "image-only");
+  const separateBackground = layeredBanner && imageBanner && !backgroundBanner && Boolean(renderProductBanner);
+  const [backgroundTarget, setBackgroundTarget] = useState<HTMLDivElement | null>(null);
   const isCoverBackground = artwork.id === COVER_BACKGROUND_LAYER_ID;
   const editBanner = isBanner || artwork.productBanner ? openBanner : undefined;
   const bannerButtonLabel = t(
@@ -369,6 +379,11 @@ function ArtworkItem({
                 : {}),
             };
           })();
+    if (isBanner) {
+      action.next.x = clamp(action.next.x, 0, 100);
+      action.next.y = clamp(action.next.y, 0, 100);
+      if (action.next.height != null) action.next.height = clamp(action.next.height, 1, 100);
+    }
     setPosition(action.next);
   }
   function end() {
@@ -441,8 +456,25 @@ function ArtworkItem({
           : position.fade === "edges"
           ? `radial-gradient(ellipse, transparent 25%, ${color} 100%)`
           : color;
+  const frame: React.CSSProperties = {
+    left: `${position.x}%`,
+    top: `${position.y}%`,
+    width: `${position.width}%`,
+    ...(artwork.type === "overlay" || position.height != null
+      ? { height: `${position.height || 35}%` }
+      : {}),
+    transform: `rotate(${position.rotation || 0}deg)`,
+    opacity: position.opacity ?? 1,
+  };
   return (
+    <>
+    {separateBackground && (
+      <div ref={setBackgroundTarget}
+        className="brochure-floating-artwork layered-banner banner-backdrop-slot"
+        style={{ ...frame, zIndex: 0, background: position.backgroundColor }} />
+    )}
     <div
+      data-banner-foreground={separateBackground || undefined}
       className={`brochure-floating-artwork${isText ? " page-text-artwork" : ""}${isBanner ? " page-banner-artwork" : ""}${isBanner && layeredBanner ? " layered-banner" : ""}${selected ? " is-selected" : ""}`}
       data-has-banner-text-offer={hasTextOffer || undefined}
       {...(onChange
@@ -454,21 +486,13 @@ function ArtworkItem({
           )
         : {})}
       style={{
-        left: `${position.x}%`,
-        top: `${position.y}%`,
-        width: `${position.width}%`,
-        ...(artwork.type === "overlay" || position.height != null
-          ? { height: `${position.height || 35}%` }
-          : {}),
-        zIndex:
-          onChange && selected
-            ? Math.max(position.zIndex ?? 2, 20)
-            : (position.zIndex ?? 2),
-        opacity: position.opacity ?? 1,
-        ...(isBanner && position.backgroundColor
+        ...frame,
+        zIndex: backgroundBanner ? 0 : onChange && selected
+          ? Math.max(position.zIndex ?? 2, 20)
+          : (position.zIndex ?? 2),
+        ...(!separateBackground && isBanner && position.backgroundColor
           ? { background: position.backgroundColor }
           : {}),
-        transform: `rotate(${position.rotation || 0}deg)`,
         ...(position.shadow
           ? {
               filter: `drop-shadow(0 1cqw 1.5cqw ${position.shadowColor || "#1c4075"})`,
@@ -696,7 +720,9 @@ function ArtworkItem({
       ) : artwork.type === "overlay" ? (
         <div className="page-layer-overlay" style={{ background: fill }} />
       ) : (artwork.productBanner || (layeredBanner && isBanner)) && renderProductBanner ? (
-        renderProductBanner(position, onChange ? change : undefined)
+        <BannerBackgroundTarget.Provider value={separateBackground ? backgroundTarget : null}>
+          {renderProductBanner(position, onChange ? change : undefined)}
+        </BannerBackgroundTarget.Provider>
       ) : isBanner ? (
         <BannerImage artwork={position} enableProductLink={!onChange} />
       ) : (
@@ -803,5 +829,6 @@ function ArtworkItem({
         </div>
       )}
     </div>
+    </>
   );
 }

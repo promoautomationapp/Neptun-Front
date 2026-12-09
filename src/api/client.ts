@@ -103,6 +103,10 @@ export async function request<T>(
       const error = z
         .object({
           error: z.string().optional(),
+          issues: z.array(z.object({
+            path: z.array(z.union([z.string(), z.number()])),
+            message: z.string(),
+          })).optional().catch(undefined),
           code: z.string().optional(),
           retryAfterSeconds: z.number().positive().optional(),
         })
@@ -112,7 +116,10 @@ export async function request<T>(
         response,
         error.success ? error.data.error : undefined,
       );
+      const issue = error.success && path === "/api/team/campaigns"
+        ? error.data.issues?.[0] : undefined;
       throw new ApiError(
+        issue ? [issue.path.slice(1).join("."), issue.message].filter(Boolean).join(" · ") :
         error.success
           ? (error.data.error ?? `Request failed (${response.status})`)
           : `Request failed (${response.status})`,
