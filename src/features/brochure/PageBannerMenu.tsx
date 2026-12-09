@@ -495,7 +495,7 @@ function ProductBannerEditor({
       "Prices and savings",
       offer && banner.layout !== "image-only",
     ],
-    ["background", "image", artwork.image ? "Background image" : "Upload background image", artwork.type !== "text"],
+    ["background", "sparkles", "Background image", artwork.type !== "text"],
     [
       "effects",
       "palette",
@@ -684,6 +684,17 @@ function ProductBannerEditor({
                         : "Upload background image",
                     )}
                   </FileUpload>
+                  {artwork.image && (
+                    <Button onClick={() => setBackgroundPhoto()}>
+                      {t("Remove background image")}
+                    </Button>
+                  )}
+                  <Button onClick={() => setImageMode("lifestyle")}>
+                    {t("Generate banner background with AI")}
+                  </Button>
+                </div>
+                <details className="cs-banner-placement-controls">
+                  <summary>{t("Banner artwork options")}</summary>
                   {chooseImage && (
                     <Button
                       onClick={() =>
@@ -698,17 +709,6 @@ function ProductBannerEditor({
                       {t("Choose saved background image")}
                     </Button>
                   )}
-                  {artwork.image && (
-                    <Button onClick={() => setBackgroundPhoto()}>
-                      {t("Remove background image")}
-                    </Button>
-                  )}
-                  <Button onClick={() => setImageMode("lifestyle")}>
-                    {t("Generate banner background with AI")}
-                  </Button>
-                </div>
-                <details className="cs-banner-placement-controls">
-                  <summary>{t("Banner artwork options")}</summary>
                   <Button onClick={() => setImageMode("layout")}>
                     {t("Upload full banner layout")}
                   </Button>
