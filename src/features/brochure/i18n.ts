@@ -2678,6 +2678,8 @@ const translations: Record<string, string> = {
   Descriptions: "Përshkrimet",
 
   "Product name": "Emri i produktit",
+  "Only the name in this banner will change.": "Ndryshon vetëm emri në këtë baner.",
+  "Restore original name": "Rikthe emrin origjinal",
 
   "Payment message": "Mesazhi i pagesës",
   "Choose products": "Zgjidhni produktet",

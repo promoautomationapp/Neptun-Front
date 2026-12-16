@@ -68,6 +68,7 @@ interface ScreenGesture {
   startY: number;
   initial: Box;
   initialDetectedFor: string;
+  initialManual: boolean;
   rect: DOMRect;
 }
 export function ScreenImageEditor({
@@ -104,12 +105,10 @@ export function ScreenImageEditor({
     screenArtworkFit(product),
   );
   const [screen, setScreen] = useState(product.screenArtwork?.image || "");
-  const [box, setBox] = useState(
-    savedScreenBoxForPhoto(product) || defaultBox(product),
-  );
+  const savedBox = savedScreenBoxForPhoto(product);
+  const [box, setBox] = useState(savedBox || defaultBox(product));
   const [detectedFor, setDetectedFor] = useState(
-    savedScreenBoxForPhoto(product) &&
-      !isDefaultScreenFallback(savedScreenBoxForPhoto(product))
+    savedBox && (product.screenArtwork?.manualBox || !isDefaultScreenFallback(savedBox))
       ? screenPhotoSource(product)
       : "",
   );
@@ -125,7 +124,7 @@ export function ScreenImageEditor({
   const scopeRef = useRef<HTMLElement>(null);
   const [error, setError] = useState("");
   const gesture = useRef<ScreenGesture | null>(null);
-  const manuallyAdjusted = useRef(false);
+  const manuallyAdjusted = useRef(Boolean(product.screenArtwork?.manualBox && savedBox));
   const imageRef = useRef<HTMLImageElement | null>(null);
   const television = isTelevision(product);
   useEffect(
@@ -146,10 +145,10 @@ export function ScreenImageEditor({
     fitting.current?.abort();
     fitting.current = null;
     gesture.current = null;
-    manuallyAdjusted.current = false;
     setDetecting(false);
     setSaving(false);
     const saved = savedScreenBoxForPhoto(product);
+    manuallyAdjusted.current = Boolean(saved && product.screenArtwork?.manualBox);
     wallpaperSelection.current++;
     setScreen(product.screenArtwork?.image || "");
     setFit(screenArtworkFit(product));
@@ -157,7 +156,7 @@ export function ScreenImageEditor({
     setAdjusting(false);
     setBox(saved || defaultBox(product));
     setDetectedFor(
-      saved && !isDefaultScreenFallback(saved)
+      saved && (product.screenArtwork?.manualBox || !isDefaultScreenFallback(saved))
         ? screenPhotoSource(product)
         : "",
     );
@@ -186,7 +185,11 @@ export function ScreenImageEditor({
     setSaving(true);
     setError("");
     try {
-      const artwork = { image: screen, box, detectedFor, fit, fitExplicit: true };
+      const manualBox = television && manuallyAdjusted.current;
+      const artwork = {
+        image: screen, box, detectedFor, fit, fitExplicit: true,
+        ...(manualBox ? { manualBox: true } : {}),
+      };
       let plan: TvWallpaperFitPlan | undefined;
       if (television && !restoring) {
         const targets =
@@ -195,7 +198,7 @@ export function ScreenImageEditor({
           signal: controller.signal,
           allowAi: allowAiFit,
           ...(detectedFor && validScreenBox(box)
-            ? { selectedFit: { code: String(product.code), box, detectedFor } }
+            ? { selectedFit: { code: String(product.code), box, detectedFor, manualBox } }
             : {}),
         });
         if (
@@ -245,7 +248,6 @@ export function ScreenImageEditor({
     event.preventDefault();
     event.stopPropagation();
     cancelDetection();
-    manuallyAdjusted.current = true;
     const preview = event.currentTarget.closest(".cs-screen-editor-preview");
     if (!preview) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -257,6 +259,7 @@ export function ScreenImageEditor({
       startY: event.clientY,
       initial: box,
       initialDetectedFor: detectedFor,
+      initialManual: manuallyAdjusted.current,
       rect: preview.getBoundingClientRect(),
     };
   }
@@ -265,6 +268,7 @@ export function ScreenImageEditor({
     if (!action || !action.rect.width || !action.rect.height) return;
     const dx = (event.clientX - action.startX) / action.rect.width;
     const dy = (event.clientY - action.startY) / action.rect.height;
+    manuallyAdjusted.current = true;
     if (action.kind === "move")
       setBox({
         ...action.initial,
@@ -285,7 +289,7 @@ export function ScreenImageEditor({
             : 1 - action.initial.y,
         }),
       );
-    setDetectedFor(screenPhotoSource(product, imageRef.current));
+    setDetectedFor(screenPhotoSource(product));
   }
   function endGesture() {
     gesture.current = null;
@@ -293,6 +297,7 @@ export function ScreenImageEditor({
   function cancelGesture(event: { stopPropagation: () => void }) {
     event.stopPropagation();
     if (gesture.current) {
+      manuallyAdjusted.current = gesture.current.initialManual;
       setBox(gesture.current.initial);
       setDetectedFor(gesture.current.initialDetectedFor);
     }
@@ -338,7 +343,7 @@ export function ScreenImageEditor({
           ? televisionScreenBox({ ...product, screenArtwork: undefined }, image)
           : defaultBox(product)),
     );
-    setDetectedFor(frame ? screenPhotoSource(product, image) : "");
+    setDetectedFor(frame ? screenPhotoSource(product) : "");
     setError(
       frame
         ? ""
@@ -350,7 +355,6 @@ export function ScreenImageEditor({
   async function fitWithAi() {
     if (detection.current || saving) return;
     const source = screenPhotoSource(product);
-    manuallyAdjusted.current = true;
     const selectedPhoto = photoIdentity;
     if (!source) return;
     const controller = new AbortController();
@@ -373,6 +377,7 @@ export function ScreenImageEditor({
         throw new Error(
           "The screen could not be identified. Adjust the fit manually or try another photo.",
         );
+      manuallyAdjusted.current = true;
       setBox({
         x: result.x,
         y: result.y,
@@ -408,7 +413,7 @@ export function ScreenImageEditor({
         ),
       };
     });
-    setDetectedFor(screenPhotoSource(product, imageRef.current));
+    setDetectedFor(screenPhotoSource(product));
   }
   return (
     <Modal
@@ -731,7 +736,7 @@ export function ScreenImageEditor({
                     x: clamp(box.x + (box.width - width) / 2, 0, 1 - width),
                     y: clamp(box.y + (box.height - height) / 2, 0, 1 - height),
                   });
-                  setDetectedFor(screenPhotoSource(product, imageRef.current));
+                  setDetectedFor(screenPhotoSource(product));
                 }}
               />
             </label>

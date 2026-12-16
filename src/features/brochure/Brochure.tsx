@@ -1242,9 +1242,10 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
   const colors = productColors(product);
-  const name = brochureProductName(product, undefined, campaign);
+  const manualName = offer.bannerDisplayName?.trim();
+  const name = manualName || brochureProductName(product, undefined, campaign);
   const tefal = /^TEFAL$/i.test(product.brand?.trim() || "");
-  const model = tefal && !product.excelSource?.preserveWorksheet
+  const model = tefal && !manualName && !product.excelSource?.preserveWorksheet
     ? name.match(/\s+((?:DUETTO\+\s+)?(?=[A-Z0-9-]{5,}$)(?=[A-Z0-9-]*\d)[A-Z0-9-]+)$/i)
     : null;
   const details = layerEditing
@@ -1349,7 +1350,9 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
           ) : (
             <ProductBrandArtwork campaign={campaign} product={product} />
           )}
-          <span data-product-name>{model ? name.slice(0, model.index) : name}</span>
+          <span data-product-name style={manualName ? { whiteSpace: "pre-line", textTransform: "none" } : undefined}>
+            {model ? name.slice(0, model.index) : name}
+          </span>
           {model && <span className="brochure-banner-model brochure-product-code">{model[1]}</span>}
           {resizeRegion("bannerCopyPlacement", t("Product name"))}
           {removePart("hideBannerCopy")}

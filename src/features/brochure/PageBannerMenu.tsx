@@ -38,6 +38,7 @@ import {
   minimumBannerScale,
 } from "./useBannerPlacement";
 import { BannerPriceFields } from "./BannerPriceFields";
+import { brochureProductName } from "./brochureCopy";
 import { t } from "./i18n";
 import "../../styles/page-banners.css";
 
@@ -203,6 +204,15 @@ export function PageBannerMenu({
           key={banner.id}
           artwork={banner}
           campaign={campaign}
+          rename={(code, name) =>
+            onUpdate((draft) => {
+              const layer = draft.pageArtworks?.[pageKey]?.find(({ id }) => id === banner.id);
+              const target = layer && bannerOffers(layer).find(({ offer }) => offer.code === code)?.offer;
+              if (!target) return;
+              if (name == null) delete target.bannerDisplayName;
+              else target.bannerDisplayName = name;
+            })
+          }
           catalog={catalog}
           catalogLoading={catalogLoading}
           change={(changes) =>
@@ -281,6 +291,7 @@ export function PageBannerMenu({
 }
 
 function ProductBannerEditor({
+  rename,
   artwork,
   campaign,
   catalog,
@@ -299,6 +310,7 @@ function ProductBannerEditor({
   catalog?: Product[];
   catalogLoading?: boolean;
   change: (changes: Partial<Artwork>) => void;
+  rename: (code: string, name?: string) => void;
   close: () => void;
   remove: () => void;
   previous?: string;
@@ -488,6 +500,7 @@ function ProductBannerEditor({
   }
   const options = [
     ["products", "layout", "Products", true],
+    ["name", "edit", "Product name", offer && banner.layout !== "image-only"],
     ["photo", "image", "Product photos", Boolean(offer)],
     [
       "price",
@@ -567,7 +580,7 @@ function ProductBannerEditor({
             </div>
           </>
         )}
-        {["products", "photo", "price", "position"].includes(panel) && (
+        {["products", "name", "photo", "price", "position"].includes(panel) && (
           <>
             {layerEditor && offer && (
               <div className="cs-actions">
@@ -580,7 +593,7 @@ function ProductBannerEditor({
                   >
                     {offers.map(({ offer }) => (
                       <option value={offer.code} key={offer.code}>
-                        {offer.name}
+                        {offer.bannerDisplayName?.trim() || offer.name}
                       </option>
                     ))}
                   </select>
@@ -629,6 +642,32 @@ function ProductBannerEditor({
             )}
           </>
         )}
+        {panel === "name" && offer && (
+          <>
+            <Field label={t("Product name")} hint={t("Only the name in this banner will change.")}>
+              <textarea
+                key={offer.code}
+                rows={3}
+                autoFocus
+                value={offer.bannerDisplayName ?? brochureProductName(offer, undefined, campaign)}
+                onChange={(event) => rename(offer.code, event.currentTarget.value)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.value.trim()) rename(offer.code);
+                }}
+              />
+            </Field>
+            <div className="cs-actions">
+              <Button disabled={offer.bannerDisplayName == null} onClick={() => rename(offer.code)}>
+                {t("Restore original name")}
+              </Button>
+              {offer.hideBannerCopy && (
+                <Button onClick={() => updateOffer({ hideBannerCopy: false })}>
+                  {t("Restore banner name and logo")}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
         {panel === "size" && (
           <>
             {layerEditor && (
@@ -657,9 +696,8 @@ function ProductBannerEditor({
         )}
         {panel === "background" && (
           <>
-            {artwork.image
-              ? <BannerImageFields artwork={artwork} onChange={change} />
-              : <BannerFillFields artwork={artwork} onChange={change} />}
+            {artwork.image && <BannerImageFields artwork={artwork} onChange={change} />}
+            <BannerFillFields artwork={artwork} onChange={change} />
             {layerEditor && artwork.type !== "text" && (
               <>
                 <div className="cs-actions">

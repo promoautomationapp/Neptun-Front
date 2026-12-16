@@ -9,6 +9,7 @@ import {
   needsImagePreparation,
 } from "./imageReview";
 import { productImageBackgroundContext } from "./pageBackground";
+import { screenArtworkForPhotoChange } from "./screenGeometry";
 import { isDishwasher, usesSharedProductDefaults } from "./productTypes";
 
 const metadataFields = [
@@ -344,6 +345,8 @@ export function applyPreparedProductPhoto(
   const metadata = imagePreparationMetadata(result);
   const { offer, product } = current;
   product.aiOriginalImage ||= target.source;
+  if (product.screenArtwork)
+    product.screenArtwork = screenArtworkForPhotoChange(product.screenArtwork, product.image, result.image);
   product.image = result.image;
   product.skipAiCutout = false;
   Object.assign(product, metadata);
@@ -353,7 +356,6 @@ export function applyPreparedProductPhoto(
     "aiReviewedBackgroundSignature",
   ] as const)
     delete product[field];
-  if (product.screenArtwork) delete product.screenArtwork.detectedFor;
   if (target.memberCode) {
     offer.productArtworks = offer.productArtworks?.map((artwork) =>
       artwork.type === "bundle-product" &&

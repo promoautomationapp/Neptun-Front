@@ -147,6 +147,7 @@ export function applyTvWallpaper(
         ...(artwork.fitExplicit ? { fitExplicit: true } : {}),
         box: { ...fitted.box },
         detectedFor: fitted.detectedFor,
+        ...(fitted.manualBox ? { manualBox: true } : {}),
       };
     } else if (product === selected) {
       product.screenArtwork = structuredClone(artwork);

@@ -490,7 +490,7 @@ function ArtworkItem({
         zIndex: backgroundBanner ? 0 : onChange && selected
           ? Math.max(position.zIndex ?? 2, 20)
           : (position.zIndex ?? 2),
-        ...(!separateBackground && isBanner && position.backgroundColor
+        ...(!separateBackground && isBanner
           ? { background: bannerFillStyle(position) }
           : {}),
         ...(position.shadow

@@ -179,7 +179,8 @@ export function bannerOfferChanges(
 /** Apply opacity only to the banner fill, leaving products and prices opaque. */
 export function bannerFillStyle(artwork: Artwork) {
   const { backgroundColor, bannerGradient, bannerFillOpacity } = artwork;
-  if (!bannerGradient && bannerFillOpacity == null) return backgroundColor;
+  if (!bannerGradient && bannerFillOpacity == null)
+    return backgroundColor || "transparent";
   function tint(value?: string) {
     if (!value || !/^#[a-f0-9]{6}(?:[a-f0-9]{2})?$/i.test(value)) return "transparent";
     const alpha = parseInt(value.slice(7) || "ff", 16);
@@ -390,6 +391,7 @@ export function importProductBanners(
         );
         existing.productBanner.offer = {
           ...offer,
+          bannerDisplayName: existing.productBanner.offer?.bannerDisplayName,
           image: existing.productBanner.offer?.image || offer.image,
         };
       }

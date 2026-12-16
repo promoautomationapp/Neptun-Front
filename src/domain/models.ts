@@ -639,6 +639,7 @@ export type BannerProduct = Pick<
 > & {
   hideBannerDetails?: boolean;
   hideBannerCopy?: boolean;
+  bannerDisplayName?: string;
   bundlePhotos?: {
     code: string;
     name: string;
@@ -744,6 +745,7 @@ export interface Artwork {
 export interface ScreenArtwork {
   fit?: "contain" | "cover";
   fitExplicit?: boolean;
+  manualBox?: boolean;
   image?: string;
   box?: Box;
   scale?: number;

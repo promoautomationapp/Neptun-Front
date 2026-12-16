@@ -13,6 +13,7 @@ export interface TvWallpaperFit {
   code: string;
   box: Box;
   detectedFor: string;
+  manualBox?: boolean;
 }
 export interface TvWallpaperFitPlan {
   fits: TvWallpaperFit[];
@@ -157,7 +158,7 @@ export async function fitTvWallpaperTargets(
       if (!product) return;
       const source = screenPhotoSource(product);
       let box: Box | null = savedScreenBoxForPhoto(product);
-      if (isDefaultScreenFallback(box)) box = null;
+      if (!product.screenArtwork?.manualBox && isDefaultScreenFallback(box)) box = null;
       const selectedForPhoto = Boolean(
         selectedFit?.code === String(product.code) &&
         normalizeScreenPhotoSource(selectedFit.detectedFor) ===
@@ -165,16 +166,18 @@ export async function fitTvWallpaperTargets(
         validScreenBox(selectedFit.box),
       );
       if (selectedForPhoto) box = selectedFit!.box;
-      // An old saved rectangle can include the bezel or feet. Re-read each
-      // actual photo first; saved/manual coordinates only help when its pixels
-      // cannot establish a display boundary. Never copy another TV's box.
-      try {
-        const measured = source
-          ? await measure(source, allowAi && !selectedForPhoto)
-          : null;
-        if (validScreenBox(measured)) box = measured;
-      } catch (error) {
-        if (signal?.aborted) throw error;
+      // Only an explicit adjustment for this photo overrides detection.
+      // The auto-fit button can also release a previously saved manual box.
+      const manualBox = selectedForPhoto
+        ? selectedFit!.manualBox
+        : Boolean(box && product.screenArtwork?.manualBox);
+      if (source && !manualBox) {
+        try {
+          const measured = await measure(source, allowAi && !selectedForPhoto);
+          if (validScreenBox(measured)) box = measured;
+        } catch (error) {
+          if (signal?.aborted) throw error;
+        }
       }
       if (!source || !validScreenBox(box))
         plan.unfittedCodes.push(String(product.code));
@@ -183,6 +186,7 @@ export async function fitTvWallpaperTargets(
           code: String(product.code),
           box: { ...box },
           detectedFor: source,
+          ...(manualBox ? { manualBox: true } : {}),
         });
     }
   }

@@ -91,6 +91,7 @@ export function screenPhotoSource(
   image?: HTMLImageElement | null,
 ) {
   return (
+    image?.dataset?.brochurePhotoSource ||
     image?.currentSrc ||
     image?.src ||
     product.image ||
@@ -116,6 +117,7 @@ export function screenArtworkForPhotoChange(
   const next = { ...artwork };
   delete next.box;
   delete next.detectedFor;
+  delete next.manualBox;
   return next;
 }
 
@@ -319,12 +321,18 @@ export function televisionScreenBoxFromPixels(
     length: number,
   ) => {
     let previous = line(vertical, origin);
-    for (
-      let depth = 1;
-      depth <= Math.max(2, Math.ceil(length * 0.16));
-      depth++
-    ) {
+    // A lower speaker can be deep. On the other sides, looking too far
+    // inward finds lettering or a bright object in the stock wallpaper.
+    const lowerBezel = !vertical && direction < 0;
+    const limit = Math.max(2, Math.ceil(length * (lowerBezel ? 0.16 : 0.06)));
+    for (let depth = 1; depth <= limit; depth++) {
       const current = line(vertical, origin + direction * depth);
+      // OLED artwork can start with a flat black area. Detect the step
+      // from the grey frame into that area before looking for colour.
+      if (previous.light >= 20 && current.light <= 10 &&
+          current.spread < 12 && depth + 2 < length &&
+          line(vertical, origin + direction * (depth + 2)).light <= 12)
+        return depth;
       const difference =
         current.means.reduce(
           (sum, value, channel) =>
@@ -353,8 +361,8 @@ export function televisionScreenBoxFromPixels(
     edge(false, best.start, 1, panelHeight),
     edge(false, best.end - 1, -1, panelHeight),
   ];
-  const insetLeft = edges[0] || Math.max(1, Math.round(panelWidth * 0.003));
-  const insetRight = edges[1] || Math.max(1, Math.round(panelWidth * 0.003));
+  const insetLeft = edges[0] || edges[1] || Math.max(1, Math.round(panelWidth * 0.003));
+  const insetRight = edges[1] || insetLeft;
   const insetTop = edges[2] || Math.max(1, Math.round(panelHeight * 0.003));
   const insetBottom = edges[3] || Math.max(1, Math.round(panelHeight * 0.003));
   const innerWidth = panelWidth - insetLeft - insetRight;
@@ -480,9 +488,10 @@ export function detectedTelevisionScreenBox(
   product: ProductPhoto = {},
   image?: HTMLImageElement | null,
 ): Box | null {
+  const saved = savedScreenBoxForPhoto(product, image);
+  if (saved && product.screenArtwork?.manualBox) return saved;
   const screen = sampledGeometry(image, true)?.screen;
   if (screen) return { ...screen };
-  const saved = savedScreenBoxForPhoto(product, image);
   return saved &&
     !(
       Math.abs(saved.x - 0.04) < 0.000001 &&
@@ -498,9 +507,10 @@ export function televisionScreenBox(
   product: ProductPhoto = {},
   image?: HTMLImageElement | null,
 ): Box {
+  const saved = savedScreenBoxForPhoto(product, image);
+  if (saved && product.screenArtwork?.manualBox) return saved;
   const geometry = sampledGeometry(image, true);
   if (geometry?.screen) return { ...geometry.screen };
-  const saved = savedScreenBoxForPhoto(product, image);
   if (saved) return saved;
   const bounds = geometry?.bounds || { left: 0, top: 0, right: 1, bottom: 1 };
   const width = bounds.right - bounds.left,
