@@ -222,6 +222,10 @@ export function brochureColorVariantProducts(
   const slots = new Map<string, number[]>();
   const pageOffers = new Map<number, number[]>();
   for (const source of products) {
+    if (source.brochureKeepSlot) {
+      result.push(source);
+      continue;
+    }
     const product = displayColorChoice(
       legacyColorChoice(retainedColorSlot(source)),
     );

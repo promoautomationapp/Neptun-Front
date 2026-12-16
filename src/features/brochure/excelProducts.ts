@@ -101,7 +101,7 @@ export function inferExcelProductColumns(headers: readonly unknown[]) {
     imageCol: find(/^(?:image|image url|photo|photo url|foto|fotografia)$/),
     discountCol: find(/^(?:discount(?: \(?(?:percent|percentage|%)\)?)?|zbritj[ae] \(?(?:percent|percentage|perqindje|perqind|%)\)?)$/),
     savingsEuroCol: find(/^(?:zbritj[ae] \(?(?:euro|eur|€)\)?|kurs(?:e|im|imi|ime|eni)?(?: \(?(?:euro|eur|€)\)?)?|savings \(?(?:euro|eur|€)\)?)$/),
-    installmentCountCol: find(/^(?:(?:(?:no|nr)\.?|number)\s+(?:of\s+)?installments?|installments?(?: count| months)?|numri i kesteve|nr\.? i kesteve|keste)$/),
+    installmentCountCol: find(/^(?:(?:(?:no|nr)\.?|number)\s+(?:of\s+)?installments?|installments?(?: count| months)?|numri i kesteve|nr\.? i kesteve|kestet?)$/),
     headers,
   };
 }

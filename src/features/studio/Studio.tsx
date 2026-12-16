@@ -232,6 +232,11 @@ import { reuseSavedPhotos } from "../brochure/savedWorksheetPhotos";
 import { brochureColorVariantCampaign, materializeCampaignColorVariants } from "../brochure/campaignColorVariants";
 import { hasExcelPageAssignments, restoreExcelPageAssignments } from "../brochure/excelPageAssignments";
 import { mergeBrochureImportProducts } from "../brochure/brochureReimport";
+import {
+  applyReviewedBrochureCorrections,
+  type BrochureCorrection,
+  type BrochureCorrectionSheet,
+} from "../brochure/brochureCorrections";
 import { withImportedCatalogBrand } from "../brochure/excelProducts";
 import { usesSharedProductDefaults } from "../brochure/productTypes";
 import { CampaignHistoryControls } from "../brochure/CampaignHistoryControls";
@@ -6322,6 +6327,27 @@ export default function App({
       { retrySearch },
     );
   }
+  function applyExcelCorrections(
+    sheet: BrochureCorrectionSheet,
+    selected: BrochureCorrection[],
+  ) {
+    if (!campaign) return;
+    let applied = 0;
+    const result = updateCampaign(draft => {
+      applied = applyReviewedBrochureCorrections(draft, sheet, selected);
+    }, { id: campaign.id, group: null, preserveLayout: true });
+    if (!result || !applied) {
+      setToast(t("The brochure changed. Review the corrections again."));
+      return;
+    }
+    setModal(null);
+    setToast(
+      applied === selected.length
+        ? `${t("Excel corrections applied")} · ${applied}`
+        : `${t("Excel corrections applied")} · ${applied}. ${t("Review the remaining corrections against the latest brochure.")}`,
+    );
+  }
+
   function addProducts(
     products: Product[],
     skipped = 0,
@@ -7402,7 +7428,10 @@ export default function App({
       )}
       {modal === "import" && campaign && (
         <ImportSales
+          key={campaign.id}
           catalog={catalog}
+          correctionCampaign={storedCampaign || campaign}
+          onApplyCorrections={applyExcelCorrections}
           preserveWorksheet={campaign.brochureWorkflowVersion === 1}
           preferCatalogBrand={campaign.brochureWorkflowVersion !== 1 && usesSharedProductDefaults(campaign)}
           showReplaceProducts

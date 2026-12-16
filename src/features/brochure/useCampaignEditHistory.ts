@@ -122,15 +122,15 @@ export function useCampaignEditHistory({
   const updateCampaign = useCallback(
     (
       mutator: CampaignMutator,
-      options: { id?: string; group?: string | number | null } = {},
+      options: { id?: string; group?: string | number | null; preserveLayout?: boolean } = {},
     ) => {
       const id = options.id || optionsRef.current.activeId;
       const before = campaignsRef.current.find(
         (campaign) => campaign.id === id,
       );
       if (!before || before.disabledAt || optionsRef.current.canEdit?.(before) === false) return null;
-      const after = structuredClone(withoutInheritedMonthlyDates(before));
-      materializeCampaignColorVariants(after);
+      const after = structuredClone(options.preserveLayout ? before : withoutInheritedMonthlyDates(before));
+      if (!options.preserveLayout) materializeCampaignColorVariants(after);
       mutator(after);
       const interaction = interactionRef.current;
       const group = Object.hasOwn(options, "group")

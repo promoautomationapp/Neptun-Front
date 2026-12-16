@@ -477,6 +477,8 @@ export interface Product {
   screenArtwork?: ScreenArtwork;
   brochurePage?: number;
   brochureOrder?: number;
+  /** Keep the existing card when a worksheet correction changes its caption or finishes. */
+  brochureKeepSlot?: boolean;
   /** A worksheet position marker, converted to page artwork on import. */
   brochureBanner?: true;
   brochureCardSize?: { width: number; height: number };

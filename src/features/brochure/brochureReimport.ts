@@ -12,6 +12,7 @@ const importFields = [
   "brochureDetails",
   "brochurePage",
   "brochureOrder",
+  "brochureKeepSlot",
   "excelSource",
   "catalogMissing",
   "missingCatalogCodes",

@@ -34,6 +34,12 @@ import { productCategoryPath } from "../settings/categoryHierarchy";
 import type { ImportTable, ImportSheet } from "./importAnalysis";
 import type { ImportRow } from "./importRowGroups";
 import type { BrochureImportColumns } from "./brochureImport";
+import {
+  correctionSaleColumn,
+  planBrochureCorrections,
+  type BrochureCorrection,
+  type BrochureCorrectionSheet,
+} from "./brochureCorrections";
 import { analyzeImportRows, selectImportTable } from "./importAnalysis";
 import {
   analyzeBrochureRows,
@@ -766,6 +772,8 @@ export interface ImportSalesProps {
   showReplaceProducts?: boolean;
   preferCatalogBrand?: boolean;
   preserveWorksheet?: boolean;
+  correctionCampaign?: Pick<Campaign, "products" | "pageArtworks">;
+  onApplyCorrections?: (sheet: BrochureCorrectionSheet, selected: BrochureCorrection[]) => void;
   onApply: (
     products: Product[],
     skipped?: number,
@@ -808,6 +816,8 @@ export function ImportSales({
   showReplaceProducts = false,
   preferCatalogBrand = false,
   preserveWorksheet = false,
+  correctionCampaign,
+  onApplyCorrections,
   onApply,
   onClose,
 }: ImportSalesProps) {
@@ -836,14 +846,31 @@ export function ImportSales({
     brandCol: -1,
     setCol: -1,
   });
+  const [correctionColumns, setCorrectionColumns] = useState(brochureColumns);
   const [decisions, setDecisions] = useState<Record<string, FinishDecision>>({});
   const [includeHigher, setIncludeHigher] = useState(false);
   const [includeIncomplete, setIncludeIncomplete] = useState(true);
   const [replaceCurrentProducts, setReplaceCurrentProducts] = useState(false);
+  const [correctionsOnly, setCorrectionsOnly] = useState(false);
+  const [correctionPriceCol, setCorrectionPriceCol] = useState(-1);
+  const [excludedCorrections, setExcludedCorrections] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { checkingPhotos, lookupError, lookup } = usePhotoLookup(preserveWorksheet);
   const activeSheet = sheets.find((sheet) => sheet.name === sheetName);
+  const mappedColumns = correctionsOnly ? correctionColumns : brochureColumns;
+  const setMappedColumns = correctionsOnly ? setCorrectionColumns : setBrochureColumns;
+  const canCorrect = Boolean(correctionCampaign?.products.length && onApplyCorrections);
+  const tableProducts = useMemo(() => [
+    ...catalog,
+    ...(correctionCampaign?.products || []).flatMap(product => [
+      product,
+      ...(product.bundleProducts || []),
+      ...(product.brochureVariants || []).flatMap(variant =>
+        variant.code ? [{ ...product, code: variant.code }] : [],
+      ),
+    ]),
+  ], [catalog, correctionCampaign?.products]);
   function applyTable(table: ImportTable) {
     setHeaders(table.headers);
     setDecisions({});
@@ -853,10 +880,19 @@ export function ImportSales({
     setHeaderIndex(table.headerIndex);
     setCodeCol(table.codeCol);
     setPriceCol(table.priceCol);
+    const saleColumn = correctionSaleColumn(table.headers);
+    setCorrectionPriceCol(saleColumn);
+    setExcludedCorrections(new Set());
     setBrochureColumns(
       inferBrochureColumns(table.headers, table.rows, [
         table.codeCol,
         table.priceCol,
+      ]),
+    );
+    setCorrectionColumns(
+      inferBrochureColumns(table.headers, table.rows, [
+        table.codeCol,
+        saleColumn,
       ]),
     );
     setIncludeHigher(false);
@@ -893,7 +929,7 @@ export function ImportSales({
           }),
         };
       });
-      const table = selectImportTable(sheets, catalog);
+      const table = selectImportTable(sheets, tableProducts);
       if (!table)
         throw new Error(
           t("The file needs at least two columns and one product row."),
@@ -982,9 +1018,20 @@ export function ImportSales({
   const ready = isBrochureImport
     ? sortBrochureProducts(candidates)
     : candidates;
+  const correctionSheet = useMemo((): BrochureCorrectionSheet => ({
+    rows,
+    columns: {
+      ...correctionColumns, headers, codeCol, priceCol: correctionPriceCol,
+      preserveWorksheet,
+    },
+  }), [correctionColumns, codeCol, correctionPriceCol, headers, preserveWorksheet, rows]);
+  const corrections = useMemo(() => correctionsOnly && correctionCampaign
+    ? planBrochureCorrections(correctionCampaign, correctionSheet)
+    : null, [correctionsOnly, correctionCampaign, correctionSheet]);
+  const selectedCorrections = corrections?.updates.filter(({ key }) => !excludedCorrections.has(key)) || [];
   return (
     <Modal
-      title={t("Import sale prices")}
+      title={t(correctionsOnly ? "Update brochure from Excel" : "Import sale prices")}
       kicker={t("MATCH PRODUCTS BY CODE")}
       onClose={onClose}
       wide
@@ -992,14 +1039,14 @@ export function ImportSales({
       <div className="cs-import-intro">
         <div>
           <strong>{t("CSV or Excel")}</strong>
-          <p>
+          <p>{correctionsOnly ? t("Review corrections by product code. Banners, photos, sizes and positions are kept.") : <>
             {t(
               "We find codes, names and sale prices. If the workbook has brochure positions, the import also builds page order and product details.",
             )}{" "}
             {t(
               "Multiple codes in one cell become one offer with a shared price.",
             )}
-          </p>
+          </>}</p>
         </div>
         <FileUpload
           accept=".csv,.xlsx,.xls"
@@ -1013,7 +1060,20 @@ export function ImportSales({
           {busy ? t("Reading spreadsheet…") : t("Choose file")}
         </FileUpload>
       </div>
-      {showReplaceProducts && (
+      {canCorrect && (
+        <div className="cs-import-sheet-rules cs-import-corrections-option">
+          <label>
+            <input type="checkbox" checked={correctionsOnly} disabled={busy || checkingPhotos}
+              onChange={(event) => {
+                setCorrectionsOnly(event.currentTarget.checked);
+                setReplaceCurrentProducts(false);
+              }} />
+            <span>{t("Apply Excel changes only")}</span>
+          </label>
+          <small>{t("Update products already in this brochure and keep the design.")}</small>
+        </div>
+      )}
+      {showReplaceProducts && !correctionsOnly && (
         <div className="cs-import-sheet-rules">
           <label>
             <input
@@ -1048,6 +1108,7 @@ export function ImportSales({
               <strong>{fileName}</strong>
               <small>
                 {sheetName} · {rows.length} {t("rows")} ·{" "}
+                {correctionsOnly ? <>{corrections?.matched || 0} {t("matching product codes")}</> : <>
                 {isBrochureImport
                   ? brochureAnalysis.products.length
                   : analysis.discounted.length +
@@ -1061,7 +1122,7 @@ export function ImportSales({
                 }{" "}
                 {t("unmatched or invalid")} ·{" "}
                 {isBrochureImport ? brochureAnalysis.ignored : analysis.ignored}{" "}
-                {t("heading or empty rows ignored")}
+                {t("heading or empty rows ignored")}</>}
               </small>
             </div>
           </div>
@@ -1071,7 +1132,7 @@ export function ImportSales({
                 <SearchableSelect
                   value={sheetName}
                   onChange={(event) => {
-                    const table = selectImportTable(sheets, catalog, {
+                    const table = selectImportTable(sheets, tableProducts, {
                       sheetName: event.target.value,
                     });
                     if (table) applyTable(table);
@@ -1091,7 +1152,7 @@ export function ImportSales({
               </small>
             </div>
           )}
-          {isBrochureImport && (
+          {!correctionsOnly && isBrochureImport && (
             <div className="cs-import-sheet-rules">
               <p>
                 {t(
@@ -1103,7 +1164,7 @@ export function ImportSales({
           <details
             className="cs-create-options cs-import-mapping"
             open={
-              !isBrochureImport &&
+              !correctionsOnly && !isBrochureImport &&
               analysis.discounted.length +
                 analysis.withoutRegular.length +
                 analysis.higher.length +
@@ -1117,7 +1178,7 @@ export function ImportSales({
                 <SearchableSelect
                   value={headerIndex}
                   onChange={(event) => {
-                    const table = selectImportTable(sheets, catalog, {
+                    const table = selectImportTable(sheets, tableProducts, {
                       sheetName,
                       headerIndex: Number(event.target.value),
                     });
@@ -1156,22 +1217,23 @@ export function ImportSales({
               />
               <FilterSelect
                 label={t("New sale price column")}
-                value={priceCol}
+                value={correctionsOnly ? correctionPriceCol : priceCol}
                 onChange={(value: React.SetStateAction<number>) => {
-                  setPriceCol(value);
+                  if (correctionsOnly) setCorrectionPriceCol(value);
+                  else setPriceCol(value);
                   setIncludeHigher(false);
                 }}
-                options={headers.map((header, index) => ({
+                options={[...(correctionsOnly ? [{ value: -1, label: t("Not mapped") }] : []), ...headers.map((header, index) => ({
                   value: index,
                   label: `${spreadsheetColumn(index + (activeSheet?.startColumn || 0))} · ${header || `${t("Column")} ${index + 1}`}`,
-                }))}
+                }))]}
               />
             </div>
             <Field label={t("Set column (Pulla, optional)")}>
               <SearchableSelect
-                value={brochureColumns.setCol}
+                value={mappedColumns.setCol}
                 onChange={(event) =>
-                  setBrochureColumns((current) => ({
+                  setMappedColumns((current) => ({
                     ...current,
                     setCol: Number(event.target.value),
                   }))
@@ -1193,11 +1255,11 @@ export function ImportSales({
             {rows.length > 0 && (
               <div className="cs-import-brochure-fields">
                 <strong>{t("Brochure columns")}</strong>
-                <p>
+                {!correctionsOnly && <p>
                   {t(
                     "Page 1 is the cover. Products with the same position and model become one card with color choices.",
                   )}
-                </p>
+                </p>}
                 {(
                   [
                     ["positionCol", t("Brochure position")],
@@ -1209,13 +1271,17 @@ export function ImportSales({
                     ["warrantyCol", t("Warranty")],
                     ["imageCol", t("Product image")],
                     ["colorCol", t("Color (optional)")],
+                    ["installmentCountCol", t("Number of installments")],
                   ] satisfies Array<[keyof BrochureImportColumns, string]>
+                ).filter(([field]) => correctionsOnly
+                  ? field !== "imageCol" && field !== "categoryCol"
+                  : field !== "installmentCountCol"
                 ).map(([field, label]) => (
                   <Field key={field} label={label}>
                     <SearchableSelect
-                      value={brochureColumns[field]}
+                      value={mappedColumns[field]}
                       onChange={(event) =>
-                        setBrochureColumns((current) => ({
+                        setMappedColumns((current) => ({
                           ...current,
                           [field]: Number(event.target.value),
                         }))
@@ -1236,6 +1302,49 @@ export function ImportSales({
               </div>
             )}
           </details>
+          {correctionsOnly && corrections ? (
+            <section className="cs-excel-corrections">
+              <h3>{t("Review Excel corrections")}</h3>
+              {corrections.updates.length ? (
+                <div className="cs-excel-correction-list">
+                  {corrections.updates.map(({ key, before, changes }) => (
+                    <div className="cs-excel-correction" key={key}>
+                      <label>
+                        <input type="checkbox" checked={!excludedCorrections.has(key)}
+                          onChange={(event) => {
+                            const checked = event.currentTarget.checked;
+                            setExcludedCorrections(previous => {
+                              const next = new Set(previous);
+                              if (checked) next.delete(key);
+                              else next.add(key);
+                              return next;
+                            });
+                          }} />
+                        <strong>{before.name}</strong>
+                        <small>{before.code}{before.brochurePage ? ` · ${t("Page")} ${before.brochurePage}` : ""}</small>
+                      </label>
+                      <ul>
+                        {changes.map(({ field, before, after }, index) => (
+                          <li key={index}>
+                            <span>{t(field)}</span>
+                            {before && <del>{before}</del>}
+                            {before && <span aria-hidden="true">→</span>}
+                            <b>{after}</b>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="cs-import-no-match">{t("No Excel corrections to apply to matching products.")}</p>
+              )}
+              {corrections.unmatched > 0 && <p>{corrections.unmatched} {t("codes outside this brochure were skipped.")}</p>}
+              {corrections.protectedFields.length > 0 && (
+                <p>{t("Kept existing values where edits or conflicting rows need review.")} {corrections.protectedFields.map(field => t(field)).join(" · ")}</p>
+              )}
+            </section>
+          ) : <>
           {isBrochureImport && (
             <div className="cs-import-brochure-summary" role="status">
               <strong>
@@ -1511,21 +1620,26 @@ export function ImportSales({
               </details>
             )}
           </div>
+          </>}
         </>
       )}
       {error && <p className="cs-error">{error}</p>}
-      {lookupError && <p className="cs-error">{lookupError}</p>}
-      <p className="cs-control-help">
+      {!correctionsOnly && lookupError && <p className="cs-error">{lookupError}</p>}
+      {!correctionsOnly && <p className="cs-control-help">
         {t(
           "Newly imported product photos are prepared with AI. Existing prepared images are reused; new processing may use credits.",
         )}
-      </p>
+      </p>}
       <div className="cs-modal-actions">
         <Button onClick={onClose}>{t("Cancel")}</Button>
         <Button
           tone="primary"
-          disabled={!ready.length || busy || checkingPhotos || needsDecision}
+          disabled={busy || checkingPhotos || (correctionsOnly ? !selectedCorrections.length : !ready.length || needsDecision)}
           onClick={async () => {
+            if (correctionsOnly) {
+              onApplyCorrections?.(correctionSheet, selectedCorrections);
+              return;
+            }
             const products = await lookup(ready);
             if (!products) return;
             onApply(
@@ -1545,7 +1659,7 @@ export function ImportSales({
             );
           }}
         >
-          {needsDecision ? t("Choose colors or set above") : checkingPhotos ? t("Checking saved product photos…") : <>
+          {correctionsOnly ? `${t("Apply corrections")} (${selectedCorrections.length})` : needsDecision ? t("Choose colors or set above") : checkingPhotos ? t("Checking saved product photos…") : <>
             {t(replaceCurrentProducts ? "Replace with" : "Add")} {ready.length}{" "}
             {t(ready.length === 1 ? "product" : "products")} →
           </>}
