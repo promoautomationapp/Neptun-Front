@@ -1,4 +1,5 @@
 import { isCatalogAppliance } from "./applianceCatalogPhotos";
+import { screenArtworkForPhotoChange, screenPhotoSource } from "./screenGeometry";
 import { z } from "zod";
 import type { Campaign, Product } from "../../domain/models";
 import { normalizeApiDocument, request } from "../../api/client";
@@ -69,6 +70,8 @@ type Photo = z.infer<typeof photoSchema>;
 
 function withPhoto(p: Product, photo: Photo): Product {
   const next = { ...p, image: photo.image };
+  if (p.screenArtwork)
+    next.screenArtwork = screenArtworkForPhotoChange(p.screenArtwork, screenPhotoSource(p), photo.image);
   delete next.imageSearch;
   if (photo.prepared) {
     Object.assign(next, {

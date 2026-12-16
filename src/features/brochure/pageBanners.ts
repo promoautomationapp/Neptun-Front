@@ -16,6 +16,19 @@ import { isBundleOffer } from "./productBundles";
 import type { CSSProperties } from "react";
 
 export type PageBannerKind = "color" | "text" | "image";
+export const TRANSPARENT_BANNER_COLOR = "#00000000";
+
+// A previous gradient or opacity must not survive a switch to a plain fill.
+// The background photo and its separately chosen effects stay intact.
+export function plainBannerFill(backgroundColor = TRANSPARENT_BANNER_COLOR) {
+  return { backgroundColor, bannerGradient: undefined, bannerFillOpacity: undefined };
+}
+
+export function transparentBannerFill(artwork: Artwork) {
+  return !artwork.bannerGradient &&
+    (!artwork.backgroundColor || /^#[a-f0-9]{6}00$/i.test(artwork.backgroundColor));
+}
+
 const bounded = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(high, value));
 
@@ -300,7 +313,7 @@ export function createPageBanner(
     imageFit: "cover",
     ...(options.text != null ? { text: options.text } : {}),
     color: kind === "color" ? "#ffffff" : ink,
-    backgroundColor: kind === "color" ? "#ff3b1f" : "#00000000",
+    backgroundColor: kind === "color" ? "#ff3b1f" : TRANSPARENT_BANNER_COLOR,
     fontFamily:
       campaign.brochurePresetId === "neptun-black-friday" ||
       campaign.brochureReferenceDesign === "black-friday"
@@ -330,7 +343,6 @@ export function createProductBanner(
     ...banner,
     height: 16,
     y: productBannerY(campaign, pageKey, 16),
-    backgroundColor: "#00000000",
     color: "#ffffff",
     productBanner: {
       layout: "image-left",

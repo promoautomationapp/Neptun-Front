@@ -13,6 +13,7 @@ import {
   blackFridaySourceOfferCode,
 } from "./blackFridaySourceImages";
 import { discardPreparedProductPhoto } from "./imageReview";
+import { screenArtworkForPhotoChange, screenPhotoSource } from "./screenGeometry";
 import { parseProductInstallmentCount } from "./productInstallment";
 import {
   createCatalogProductUrlResolver,
@@ -228,6 +229,10 @@ export function excelRowProduct(
     useCatalogBrand: Boolean(columns.preferCatalogBrand && catalogBrand),
     preserveWorksheet: columns.preserveWorksheet,
   });
+  if (catalogProduct && product.screenArtwork)
+    product.screenArtwork = screenArtworkForPhotoChange(
+      product.screenArtwork, screenPhotoSource(catalogProduct), screenPhotoSource(product),
+    );
   if (columns.preserveWorksheet) {
     product.brand = sheetBrand;
     product.warranty = warranty;

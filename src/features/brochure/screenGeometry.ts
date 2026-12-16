@@ -355,16 +355,23 @@ export function televisionScreenBoxFromPixels(
     }
     return 0;
   };
-  const edges = [
-    edge(true, left, 1, panelWidth),
-    edge(true, right - 1, -1, panelWidth),
-    edge(false, best.start, 1, panelHeight),
-    edge(false, best.end - 1, -1, panelHeight),
-  ];
-  const insetLeft = edges[0] || edges[1] || Math.max(1, Math.round(panelWidth * 0.003));
-  const insetRight = edges[1] || insetLeft;
-  const insetTop = edges[2] || Math.max(1, Math.round(panelHeight * 0.003));
-  const insetBottom = edges[3] || Math.max(1, Math.round(panelHeight * 0.003));
+  const leftEdge = edge(true, left, 1, panelWidth);
+  const rightEdge = edge(true, right - 1, -1, panelWidth);
+  const topEdge = edge(false, best.start, 1, panelHeight);
+  // A dark picture can hide a bezel seam. Don't mirror a deep content
+  // edge onto the opposite side or treat one unusually deep band as frame.
+  // Compare thickness in pixels, since the panel is wider than it is tall.
+  const thin = Math.max(1, Math.round(panelWidth * 0.003));
+  const reference = median([leftEdge || thin, rightEdge || thin, topEdge || thin]);
+  const limit = Math.max(Math.ceil(panelHeight * 0.03), reference * 2.5);
+  const bezel = (depth: number, fallback: number) =>
+    depth > limit ? reference : depth || fallback;
+  const insetLeft = bezel(leftEdge, bezel(rightEdge, thin));
+  const insetRight = bezel(rightEdge, insetLeft);
+  const insetTop = bezel(topEdge, Math.max(1, Math.round(panelHeight * 0.003)));
+  // A real speaker strip at the bottom can be much taller than the sides.
+  const insetBottom = edge(false, best.end - 1, -1, panelHeight) ||
+    Math.max(1, Math.round(panelHeight * 0.003));
   const innerWidth = panelWidth - insetLeft - insetRight;
   const innerHeight = panelHeight - insetTop - insetBottom;
   return {

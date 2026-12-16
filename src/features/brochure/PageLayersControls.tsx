@@ -4,7 +4,8 @@ import { SearchableSelect } from "../../components/SearchableSelect";
 import { t } from "./i18n";
 import { EditorIcon } from "./EditorIcon";
 import { LayerOpacityControl } from "./LayerOpacityControl";
-import { BannerImageFields } from "./PageBannerFields";
+import { BannerFillFields, BannerImageFields } from "./PageBannerFields";
+import { plainBannerFill, transparentBannerFill, TRANSPARENT_BANNER_COLOR } from "./pageBanners";
 import type { Campaign, CampaignMutator } from "../../domain/models";
 import type { PageArtworkLayer } from "./PageArtwork";
 import React from "react";
@@ -288,12 +289,13 @@ export function PageLayersControls({
               <legend>{t("Banner background")}</legend>
               <ColorField
                 label={t("Banner background")}
-                value={selected.backgroundColor || "#00000000"}
-                onChange={(backgroundColor) => change({ backgroundColor })}
+                value={selected.backgroundColor || TRANSPARENT_BANNER_COLOR}
+                onChange={(backgroundColor) => change(plainBannerFill(backgroundColor))}
               />
               <button
                 type="button"
-                onClick={() => change({ backgroundColor: "#00000000" })}
+                aria-pressed={transparentBannerFill(selected)}
+                onClick={() => change(plainBannerFill())}
               >
                 {t("Transparent background")}
               </button>
@@ -316,7 +318,10 @@ export function PageLayersControls({
               </label>
             </fieldset>
           )}
-          {selected.type === "image" && (
+          {selected.type === "image" && selected.layoutRole === "banner" && (
+            <BannerFillFields artwork={selected} onChange={change} />
+          )}
+          {selected.type === "image" && selected.image && (
             <BannerImageFields artwork={selected} onChange={change} coverBackground={pageKey === "cover" && selected.layoutRole !== "banner"} />
           )}
           {selected.type === "text" ||

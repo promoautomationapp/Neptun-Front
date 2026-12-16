@@ -6,7 +6,10 @@ import { t } from "./i18n";
 import { FileUpload } from "../../components/FileUpload";
 import { EditorIcon } from "./EditorIcon";
 import { LayerOpacityControl } from "./LayerOpacityControl";
-import { bannerFillStyle, bannerImageOverlayStyle } from "./pageBanners";
+import {
+  bannerFillStyle, bannerImageOverlayStyle, plainBannerFill,
+  transparentBannerFill, TRANSPARENT_BANNER_COLOR,
+} from "./pageBanners";
 import { readBrochureImage as readImage } from "./brochureDraftImages";
 import { neptunProductUrl } from "../products/productUrls";
 import "../../styles/page-banners.css";
@@ -309,19 +312,16 @@ export function PageBannerFields({
       <ColorField
         compact
         label={t("Banner background")}
-        value={artwork.backgroundColor || "#00000000"}
-        onChange={(backgroundColor) => onChange({ backgroundColor, bannerGradient: undefined, bannerFillOpacity: undefined })}
+        value={artwork.backgroundColor || TRANSPARENT_BANNER_COLOR}
+        onChange={(backgroundColor) => onChange(plainBannerFill(backgroundColor))}
       />
       <button
         type="button"
         className="page-banner-transparent"
         aria-label={t("Transparent banner background")}
         title={t("Transparent banner background")}
-        aria-pressed={
-          !artwork.backgroundColor ||
-          /^#[0-9a-f]{6}00$/i.test(artwork.backgroundColor)
-        }
-        onClick={() => onChange({ backgroundColor: "#00000000", bannerGradient: undefined, bannerFillOpacity: undefined })}
+        aria-pressed={transparentBannerFill(artwork)}
+        onClick={() => onChange(plainBannerFill())}
       >
         ∅
       </button>
@@ -359,19 +359,18 @@ export function BannerFillFields({ artwork, onChange }: {
   onChange: (changes: Partial<Artwork>) => void;
 }) {
   const gradient = artwork.bannerGradient;
-  const clear = !artwork.backgroundColor || /^#[a-f0-9]{6}00$/i.test(artwork.backgroundColor);
+  const clear = transparentBannerFill(artwork);
   const mode = gradient ? "gradient" : clear ? "none" : "color";
-  const start = clear && !gradient ? "#205184" : artwork.backgroundColor;
+  const start = clear ? "#205184" : artwork.backgroundColor;
   return (
     <fieldset className="banner-image-settings">
       <legend>{t("Banner background")}</legend>
       <div className="banner-overlay-types" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
         {(["none", "color", "gradient"] as const).map(type => (
           <button key={type} type="button" aria-pressed={mode === type}
-            onClick={() => onChange({
-              backgroundColor: type === "none" ? "#00000000" : start,
+            onClick={() => onChange(type === "none" ? plainBannerFill() : {
+              backgroundColor: start,
               bannerGradient: type === "gradient" ? gradient ?? { endColor: "#37b9e9", angle: 90 } : undefined,
-              bannerFillOpacity: type === "none" ? undefined : artwork.bannerFillOpacity,
             })}>
             <i className={`banner-overlay-sample ${type}`} aria-hidden="true" />
             {t(type === "none" ? "Transparent" : type === "color" ? "Solid color" : "Gradient")}

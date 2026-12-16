@@ -1305,6 +1305,10 @@ function ProductEditor({
                                   String(item.code) === String(product.code),
                               );
                               if (current?.aiOriginalImage) {
+                                if (current.screenArtwork)
+                                  current.screenArtwork = screenArtworkForPhotoChange(
+                                    current.screenArtwork, screenPhotoSource(current), current.aiOriginalImage,
+                                  );
                                 current.image = current.aiOriginalImage;
                                 current.aiReviewedImageSource = current.image;
                                 current.aiReviewedPreparationRevision =
@@ -5806,6 +5810,10 @@ export default function App({
             const { offer, product } = current;
             const oldImage = product.image;
             Object.assign(product, discardPreparedProductPhoto(product));
+            if (product.screenArtwork)
+              product.screenArtwork = screenArtworkForPhotoChange(
+                product.screenArtwork, oldImage, product.image,
+              );
             product.imageChoices = product.imageChoices?.filter(
               (image) => image !== oldImage || image === product.image,
             );
