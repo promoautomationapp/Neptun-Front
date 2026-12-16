@@ -1,26 +1,28 @@
 import type { Campaign, Product } from "../../domain/models";
-import { brandLogoFor, brochureBrandLogoSource } from "./brandLogos";
+import { brandLogoFor, brochureBrandLogoSource, brochureBrandName } from "./brandLogos";
 import { isBlackFridayBrochure } from "./blackFridayDesign";
 import { isAppleProduct } from "./productTypes";
 
 export function bundleBrandArtworks(campaign: Campaign, product: Product) {
   const pageAppleBrand = isBlackFridayBrochure(campaign) && product.hideBrandLogo !== false;
   if (pageAppleBrand && isAppleProduct(product)) return [];
+  const brand = brochureBrandName(product);
   const composite =
     product.brandLogo ||
-    (String(product.brand || "").includes(" / ")
-      ? brandLogoFor(campaign, product.brand)
+    (brand.includes(" / ")
+      ? brandLogoFor(campaign, brand)
       : "");
   if (composite)
-    return [{ name: product.brand || "NEPTUN", source: composite }];
+    return [{ name: brand || "NEPTUN", source: composite }];
 
   const members = product.bundleProducts || [];
-  const candidates = members.some((member) => member.brand)
-    ? members.map((member) => ({
-        name: String(member.brand || "").trim(),
-        source: member.brandLogo || brandLogoFor(campaign, member.brand),
-      }))
-    : String(product.brand || "NEPTUN")
+  const memberLogos = members.map((member) => {
+    const name = brochureBrandName(member);
+    return { name, source: member.brandLogo || brandLogoFor(campaign, name) };
+  });
+  const candidates = memberLogos.some(({ name }) => name)
+    ? memberLogos
+    : (brand || "NEPTUN")
         .split(/\s+\/\s+/)
         .map((name) => ({ name, source: brandLogoFor(campaign, name) }));
   const unique = new Map<string, { name: string; source: string }>();

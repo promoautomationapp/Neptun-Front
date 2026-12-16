@@ -222,7 +222,7 @@ import {
   IMAGE_PREPARATION_REVISION,
 } from "../brochure/imageReview";
 import { BrandLogoManager } from "../brochure/BrandLogoManager";
-import { loadPreparedBrandLogos } from "../brochure/brandLogos";
+import { brochureBrandName, loadPreparedBrandLogos } from "../brochure/brandLogos";
 import {
   mergeCampaignSnapshots,
   confirmMissingCampaign,
@@ -7532,7 +7532,7 @@ export default function App({
                       const changes =
                         typeof field === "object" ? field : { [field]: value };
                       if ((usesSharedProductDefaults(draft) || current.excelSource?.preserveWorksheet) && typeof changes.brand === "string" &&
-                          normalize(changes.brand) !== normalize(current.brand || "")) {
+                          normalize(changes.brand) !== normalize(brochureBrandName(current))) {
                         current.brochureBrandManual = true;
                         delete current.brandLogo;
                         delete current.brandImageUrl;

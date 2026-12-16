@@ -1,6 +1,6 @@
 import React from "react";
 import { ProductDetailBlock } from "./ProductDetailBlock";
-import { brandLogoFor, brochureBrandLogoSource, BUILTIN_BRAND_LOGOS, normalizeBrandLogoName } from "./brandLogos";
+import { brandLogoFor, brochureBrandLogoSource, brochureBrandName, BUILTIN_BRAND_LOGOS, normalizeBrandLogoName } from "./brandLogos";
 import { readImage } from "./utils";
 import { t } from "./i18n";
 import { useImagePicker } from "./ImagePickerProvider";
@@ -17,18 +17,18 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
   const upload = React.useRef<HTMLInputElement>(null);
   const chooseImage = useImagePicker();
   const [error, setError] = React.useState("");
-  const providedLogo = product.brandLogo || brandLogoFor(campaign, product.brand);
+  const name = brochureBrandName(product);
   const [unavailable, setUnavailable] = React.useState<string[]>([]);
-  const key = normalizeBrandLogoName(product.brand);
+  const key = normalizeBrandLogoName(name);
   const source = [
-    providedLogo,
-    brandLogoFor(campaign, product.brand),
-    brandLogoFor(null, product.brand),
+    product.brandLogo,
+    brandLogoFor(campaign, name),
+    brandLogoFor(null, name),
     key === "PHILIPS" ? "/brochure-presets/brands/philips.png" : BUILTIN_BRAND_LOGOS[key],
   ].map((url) => brochureBrandLogoSource(url || ""))
     .find((url) => url && !unavailable.includes(url));
   const defaultLogoSize = !product.detailBlockPlacements?.__brand;
-  const brand = product.brand?.trim().toUpperCase();
+  const brand = name.toUpperCase();
   // Apple uses a separate page/offer Authorised Reseller mark. A saved source logo
   // is not a request to repeat it on every offer; staff can explicitly restore it.
   if (
@@ -70,7 +70,7 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
     }
     chooseImage({
       source,
-      title: `${t("Replace brand logo")}: ${product.brand || product.name}`,
+      title: `${t("Replace brand logo")}: ${name || product.name}`,
       kind: "logo",
       onSelect: (image) => {
         onChange("brandLogo", image);
@@ -106,7 +106,7 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
         {source && (
           <img
             src={source}
-            alt={product.brand || "NEPTUN"}
+            alt={name || "NEPTUN"}
             loading="eager"
             draggable={false}
             onError={() => setUnavailable((failed) => [...failed, source])}

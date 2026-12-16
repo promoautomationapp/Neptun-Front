@@ -1,4 +1,4 @@
-import type { Campaign } from "../../domain/models";
+import type { Campaign, Product } from "../../domain/models";
 import { request, resolveAsset } from "../../api/client";
 import { z } from "zod";
 import arieteLogo from "./brand-logos/ariete.png?inline";
@@ -11,6 +11,7 @@ import electroluxLogo from "./brand-logos/electrolux.svg?inline";
 import lgLogo from "./brand-logos/lg.svg?inline";
 import mieleLogo from "./brand-logos/miele.svg?inline";
 import remingtonLogo from "./brand-logos/remington.svg?inline";
+import thrustmasterLogo from "./brand-logos/thrustmaster.png?inline";
 
 const brochureBrandLogos: Readonly<Record<string, string>> = {
   GARMIN: "/brochure-presets/drilonin/brands/garmin.png",
@@ -36,6 +37,7 @@ export const BUILTIN_BRAND_LOGOS: Readonly<Record<string, string>> =
       MIELE: mieleLogo,
       NINJA: "/brochure-presets/brands/ninja.png",
       REMINGTON: remingtonLogo,
+      THRUSTMASTER: thrustmasterLogo,
       ROWENTA: "/brochure-presets/black-friday/images/p11-im6.webp",
       BEKO: "/api/assets/legacy/assets/brand-prepared/beko.png",
       FUEGO: "/api/assets/legacy/assets/brand-prepared/fuego.png",
@@ -56,6 +58,14 @@ export const BUILTIN_BRAND_LOGOS: Readonly<Record<string, string>> =
   );
 let sharedLogos: Record<string, string> = {};
 let loading: Promise<Record<string, string>> | undefined;
+
+export function brochureBrandName(product: Pick<Product, "brand" | "brochureBrandManual" | "excelSource">): string {
+  const brand = product.brand?.trim() || "";
+  if (brand || product.brochureBrandManual || product.excelSource?.sheetBrand?.trim())
+    return brand;
+  return product.excelSource?.catalogBrand?.trim() || "";
+}
+
 export function normalizeBrandLogoName(brand: unknown): string {
   return String(brand ?? "")
     .normalize("NFKC")

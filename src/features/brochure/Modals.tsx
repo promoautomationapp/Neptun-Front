@@ -77,6 +77,7 @@ import { brochureFormatSelection } from "./brochureFormat";
 import { lightBackground, pageBackgroundContrastColor } from "./pageBackground";
 import { BrandLogoPreview, applyBrandLogoAppearance } from "./BrandLogoPreview";
 import type { BrandLogoMode } from "./brandLogoAppearance";
+import { brochureBrandName } from "./brandLogos";
 
 function spreadsheetColumn(index: number): string {
   let value = index + 1;
@@ -1997,9 +1998,10 @@ export function Details({
   const worksheetBrand = product.excelSource?.preserveWorksheet
     ? product.excelSource.sheetBrand || "" : undefined;
   const catalogBrand = product.excelSource?.catalogBrand || catalogPhotos.product?.brand;
+  const displayedBrand = brochureBrandName(product);
   const useCatalogBrand = Boolean(worksheetBrand !== undefined && catalogBrand &&
     normalize(catalogBrand) !== normalize(worksheetBrand) &&
-    normalize(product.brand || "") === normalize(catalogBrand));
+    normalize(displayedBrand) === normalize(catalogBrand));
   const website = productWebsiteLink(product.url);
   const specs = Object.entries(displaySpecs(product)).filter(
     ([, value]) => value,
@@ -2077,7 +2079,7 @@ export function Details({
                 <div className="cs-detail-edit-fields">
                   <Field label={t("Brand shown in brochure")}>
                     <input
-                      value={product.brand || ""}
+                      value={displayedBrand}
                       onChange={(event) =>
                         onProductChange("brand", event.target.value)
                       }
