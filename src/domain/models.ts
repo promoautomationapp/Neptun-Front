@@ -524,6 +524,7 @@ export interface Product {
   autoSpecsDisabled?: boolean;
   hideWarranty?: boolean;
   hideColors?: boolean;
+  brochureColorSwatches?: BrochureColorSwatch[];
   postImagePlacement?: Placement;
   screenLabelInches?: number;
   screenAnnotationPlacement?: ScreenAnnotationPlacement;
@@ -631,6 +632,8 @@ export type BannerProduct = Pick<
   | "bannerMonthly"
   | "brochureInstallmentCount"
   | "brochureVariants"
+  | "brochureColorSwatches"
+  | "hideColors"
   | "catalogMissing"
   | "category"
   | "categoryPath"
@@ -765,6 +768,12 @@ export interface DetailStyle {
   italic?: boolean;
   underline?: boolean;
   align?: string;
+}
+export interface BrochureColorSwatch {
+  name: string;
+  hex: string;
+  id?: string;
+  variantCode?: string;
 }
 export interface BrochureVariant {
   code?: string;

@@ -47,9 +47,11 @@ export function worksheetDetailKeys(product: Product, rows: [string, string][]) 
 // Keep stripping the finish from the caption even when a single swatch
 // is unnecessary. Multiple choices and deliberately placed dots stay visible.
 export function showProductColors(product: Product, count: number) {
+  if (!count || product.hideColors === true) return false;
+  if (product.brochureColorSwatches || product.hideColors === false) return true;
   if (count > 1) return true;
-  if (!count || !worksheetFinish(product)) return false;
-  if (product.detailBlockPlacements?.__colors || product.hideColors === false) return true;
+  if (!worksheetFinish(product)) return false;
+  if (product.detailBlockPlacements?.__colors) return true;
   const text = normalize([product.brand, product.name, product.category, product.categoryPath, product.subcategory].join(" "));
   return !/\b(?:dyson|logitech|logitec|logi|chairs?|karrig(?:e|et|a|esh)?)\b/.test(text);
 }

@@ -2,6 +2,7 @@ import { bannerPriceSources, withBannerPrice } from "./bannerPricing";
 import React, { useRef, useState } from "react";
 import type {
   Artwork,
+  BannerProduct,
   BannerContentPlacement,
   Campaign,
   CampaignMutator,
@@ -39,8 +40,11 @@ import {
 } from "./useBannerPlacement";
 import { BannerPriceFields } from "./BannerPriceFields";
 import { brochureProductName } from "./brochureCopy";
+import { ProductColorFields } from "./ProductColorControls";
 import { t } from "./i18n";
 import "../../styles/page-banners.css";
+
+type BannerOfferCopy = Partial<Pick<BannerProduct, "bannerDisplayName" | "hideColors" | "brochureColorSwatches">>;
 
 export function PageBannerMenu({
   campaign,
@@ -204,13 +208,14 @@ export function PageBannerMenu({
           key={banner.id}
           artwork={banner}
           campaign={campaign}
-          rename={(code, name) =>
+          patchOffer={(code, changes) =>
             onUpdate((draft) => {
               const layer = draft.pageArtworks?.[pageKey]?.find(({ id }) => id === banner.id);
               const target = layer && bannerOffers(layer).find(({ offer }) => offer.code === code)?.offer;
               if (!target) return;
-              if (name == null) delete target.bannerDisplayName;
-              else target.bannerDisplayName = name;
+              Object.assign(target, changes);
+              for (const field of ["bannerDisplayName", "hideColors", "brochureColorSwatches"] as const)
+                if (Object.hasOwn(changes, field) && changes[field] === undefined) delete target[field];
             })
           }
           catalog={catalog}
@@ -291,7 +296,7 @@ export function PageBannerMenu({
 }
 
 function ProductBannerEditor({
-  rename,
+  patchOffer,
   artwork,
   campaign,
   catalog,
@@ -310,7 +315,7 @@ function ProductBannerEditor({
   catalog?: Product[];
   catalogLoading?: boolean;
   change: (changes: Partial<Artwork>) => void;
-  rename: (code: string, name?: string) => void;
+  patchOffer: (code: string, changes: BannerOfferCopy) => void;
   close: () => void;
   remove: () => void;
   previous?: string;
@@ -501,6 +506,7 @@ function ProductBannerEditor({
   const options = [
     ["products", "layout", "Products", true],
     ["name", "edit", "Product name", offer && banner.layout !== "image-only"],
+    ["colors", "palette", "Color circles", offer && banner.layout !== "image-only"],
     ["photo", "image", "Product photos", Boolean(offer)],
     [
       "price",
@@ -580,7 +586,7 @@ function ProductBannerEditor({
             </div>
           </>
         )}
-        {["products", "name", "photo", "price", "position"].includes(panel) && (
+        {["products", "name", "colors", "photo", "price", "position"].includes(panel) && (
           <>
             {layerEditor && offer && (
               <div className="cs-actions">
@@ -650,14 +656,15 @@ function ProductBannerEditor({
                 rows={3}
                 autoFocus
                 value={offer.bannerDisplayName ?? brochureProductName(offer, undefined, campaign)}
-                onChange={(event) => rename(offer.code, event.currentTarget.value)}
+                onChange={(event) => patchOffer(offer.code, { bannerDisplayName: event.currentTarget.value })}
                 onBlur={(event) => {
-                  if (!event.currentTarget.value.trim()) rename(offer.code);
+                  if (!event.currentTarget.value.trim()) patchOffer(offer.code, { bannerDisplayName: undefined });
                 }}
               />
             </Field>
             <div className="cs-actions">
-              <Button disabled={offer.bannerDisplayName == null} onClick={() => rename(offer.code)}>
+              <Button disabled={offer.bannerDisplayName == null}
+                onClick={() => patchOffer(offer.code, { bannerDisplayName: undefined })}>
                 {t("Restore original name")}
               </Button>
               {offer.hideBannerCopy && (
@@ -667,6 +674,10 @@ function ProductBannerEditor({
               )}
             </div>
           </>
+        )}
+        {panel === "colors" && offer && (
+          <ProductColorFields key={offer.code} product={offer}
+            onChange={(changes) => patchOffer(offer.code, changes)} />
         )}
         {panel === "size" && (
           <>

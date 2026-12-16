@@ -7,7 +7,8 @@ function variantMembers(product: Product): Product[] {
   if (product.hideColors) return [];
   if (product.bundleProducts?.length)
     return product.bundleProducts.flatMap(variantMembers);
-  return (product.brochureVariants?.length ?? 0) > 1 || worksheetFinish(product) ? [product] : [];
+  return product.brochureColorSwatches || product.hideColors === false ||
+    (product.brochureVariants?.length ?? 0) > 1 || worksheetFinish(product) ? [product] : [];
 }
 
 /** Keep each model's color choices together inside a shared offer. */
@@ -37,7 +38,7 @@ export function BundleVariantColors({
           <span className="bundle-variant-color-dots">
             {productColors(member).map((color) => (
               <i
-                key={color.name}
+                key={color.id || color.name}
                 role="img"
                 aria-label={color.name}
                 title={color.name}

@@ -117,6 +117,7 @@ import {
 import { isWarrantyDetail, productWarranty } from "./warranty";
 import { productColors } from "./colors";
 import { BundleVariantColors } from "./BundleVariantColors";
+import { ProductColorEditor } from "./ProductColorControls";
 import { offerStyleFor, savingModeFor } from "./offerStyles";
 import { t } from "./i18n";
 import { MissingCatalogNotice } from "./MissingCatalogNotice";
@@ -1335,9 +1336,9 @@ function ProductBannerOfferArtwork({ artwork, campaign, onChange }: {
               className="brochure-banner-colors"
               aria-label={colors.map(({ name }) => name).join(", ")}
             >
-              {colors.map(({ name, hex }) => (
+              {colors.map(({ id, name, hex }) => (
                 <i
-                  key={name}
+                  key={id || name}
                   className="brochure-color-dot"
                   title={name}
                   style={{ backgroundColor: hex }}
@@ -1543,6 +1544,7 @@ interface ProductCardProps extends ProductEditingProps {
   sourceFrame?: BlackFridayFrame;
   quickEdit?: ReturnType<typeof useProductQuickEdit>;
   extraImage?: ReturnType<typeof useExtraProductImage>;
+  onEditColors?: () => void;
   campaign: Campaign;
   product: Product;
   light?: boolean;
@@ -1615,6 +1617,7 @@ interface CardGesture {
   next?: { width: number; height: number };
 }
 export function ProductCard(props: ProductCardProps) {
+  const [editingColors, setEditingColors] = React.useState(false);
   if (props.photoReplaced)
     props = {
       ...props,
@@ -1637,10 +1640,19 @@ export function ProductCard(props: ProductCardProps) {
     campaign: props.campaign,
     save: items => props.onProductChange?.(props.product, "productArtworks", items),
   });
-  const editable = props.onProductChange && !props.photoReplaced;
+  const editable = props.onProductChange;
   const Card = isLargeBundleOffer(props.product) && !props.product.brochureSharedBundleDetails
     ? LargeBundleProductCard : StandardProductCard;
-  return <Card {...props} quickEdit={quickEdit} extraImage={editable ? extraImage : undefined} />;
+  return <>
+    <Card {...props} quickEdit={quickEdit}
+      extraImage={editable && !props.photoReplaced ? extraImage : undefined}
+      onEditColors={editable ? () => setEditingColors(true) : undefined} />
+    {editable && editingColors && (
+      <ProductColorEditor product={props.product}
+        onChange={(changes) => editable(props.product, changes)}
+        onClose={() => setEditingColors(false)} />
+    )}
+  </>;
 }
 function LargeBundleProductCard(props: ProductCardProps) {
   const {
@@ -1864,6 +1876,9 @@ function LargeBundleProductCard(props: ProductCardProps) {
               </button>
             )}
             {extraImage?.actions}
+            {props.onEditColors && (
+              <button type="button" onClick={props.onEditColors}>{t("Color circles")}</button>
+            )}
             {onMove && (
               <button type="button" onClick={() => onMove(product)}>
                 Move offer
@@ -1898,6 +1913,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
 }
 
 function StandardProductCard({
+  onEditColors,
   campaign,
   sourceFrame,
   product,
@@ -2452,12 +2468,13 @@ function StandardProductCard({
   const colorsWithReseller = colorsWithBrand && appleBranding === "offer";
   const colorsAboveDetails =
     blueReference && !colorsWithBrand && !product.detailBlockPlacements?.__colors;
-  const colorsRow = showProductColors(product, colors.length) && product.hideColors !== true && (
+  const colorsRow = showProductColors(product, colors.length) && (
     <ProductDetailBlock
       product={product}
       detailKey="__colors"
       className={`brochure-colors ${blueReference ? "blue-reference-colors" : ""} ${colorsWithBrand ? "brochure-colors-above-brand" : ""}`}
       onChange={changeProduct}
+      onEdit={onEditColors}
       onRemove={
         changeProduct ? () => changeProduct("hideColors", true) : undefined
       }
@@ -2465,11 +2482,13 @@ function StandardProductCard({
     >
       {colors.map((color) => (
         <i
-          key={color.name}
+          key={color.id || color.name}
           className="brochure-color-dot"
           title={color.name}
-          data-variant-code={product.brochureVariants?.find((variant) => variant.color?.name === color.name)?.code}
-          {...rotate(`color:${color.name}`, color.name, { backgroundColor: color.hex })}
+          data-variant-code={product.brochureColorSwatches
+            ? color.variantCode
+            : product.brochureVariants?.find((variant) => variant.color?.name === color.name)?.code}
+          {...rotate(`color:${color.id || color.name}`, color.name, { backgroundColor: color.hex })}
         />
       ))}
     </ProductDetailBlock>
@@ -2906,7 +2925,7 @@ function StandardProductCard({
           onCancel={(event) => endImageGesture(event, true)}
         />
       )}
-      {(onEditImage || onEditDetails || onMove || onRemoveProduct) && (
+      {(onEditImage || onEditDetails || onEditColors || onMove || onRemoveProduct) && (
         <ActionMenu
           portal
           portalClassName="cs-product-menu-popover"
@@ -2927,6 +2946,11 @@ function StandardProductCard({
             </button>
           )}
           {extraImage?.actions}
+          {onEditColors && (
+            <button type="button" onClick={onEditColors}>
+              <EditorIcon name="palette" /> {t("Color circles")}
+            </button>
+          )}
           {onEditScreen && hasEditableScreen(product) && (
             <button
               type="button"

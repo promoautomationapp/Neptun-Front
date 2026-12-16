@@ -76,6 +76,8 @@ export function bannerProductOffer(
     brochureInstallment: product.brochureInstallment,
     brochureInstallmentCount: product.brochureInstallmentCount,
     brochureVariants: product.brochureVariants,
+    brochureColorSwatches: product.brochureColorSwatches,
+    hideColors: product.hideColors,
     catalogMissing: product.catalogMissing,
     category: product.category,
     categoryPath: product.categoryPath,
@@ -405,6 +407,8 @@ export function importProductBanners(
         existing.productBanner.offer = {
           ...offer,
           bannerDisplayName: existing.productBanner.offer?.bannerDisplayName,
+          brochureColorSwatches: existing.productBanner.offer?.brochureColorSwatches ?? offer.brochureColorSwatches,
+          hideColors: existing.productBanner.offer?.hideColors ?? offer.hideColors,
           image: existing.productBanner.offer?.image || offer.image,
         };
       }

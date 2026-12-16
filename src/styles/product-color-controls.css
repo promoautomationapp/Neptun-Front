@@ -1,0 +1,25 @@
+.cs-product-color-controls {
+  display: grid;
+  gap: 10px;
+}
+.cs-product-color-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 4px;
+}
+.cs-product-color-swatch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.cs-product-color-swatch input {
+  width: 100%;
+  min-width: 0;
+}
+.cs-product-color-controls .cs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

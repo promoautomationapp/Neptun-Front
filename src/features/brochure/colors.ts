@@ -1,4 +1,4 @@
-import type {Product}from '../../domain/models';
+import type { BrochureColorSwatch, Product } from "../../domain/models";
 import { worksheetFinish } from "./worksheetDisplay";
 import { normalize } from "./utils";
 
@@ -19,7 +19,12 @@ const COLORS = [
   { name: "Beige", hex: "#dcc9ad", pattern: /\b(?:bezhe|beige)\b/ },
 ];
 
-export function productColors(product: Product) {
+export function productColors(product: Product): BrochureColorSwatch[] {
+  if (Array.isArray(product.brochureColorSwatches))
+    return product.brochureColorSwatches.filter(
+      (swatch) => swatch && typeof swatch.name === "string" &&
+        /^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(swatch.hex),
+    );
   const finish = worksheetFinish(product);
   if (finish) return [finish.color];
   if (Array.isArray(product.brochureVariants) && product.brochureVariants.length) {
