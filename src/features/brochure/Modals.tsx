@@ -1,4 +1,6 @@
-import type { FinishDecision } from "./finishReview";
+import { needsFinishDecision, type FinishDecision } from "./finishReview";
+import { catalogFinishReview } from "./catalogFinishReview";
+import { FinishChoices } from "./FinishChoices";
 import { reuseImportedProductPhotos } from "./savedWorksheetPhotos";
 import { driloninDesign, setDriloninValidity } from "./driloninPresets";
 import { DetailsPlacementChoices } from "./DetailsPlacementChoices";
@@ -991,11 +993,6 @@ export function ImportSales({
   const isBrochureImport =
     brochureColumns.positionCol >= 0 &&
     rows.some((row) => parseBrochurePosition(row[brochureColumns.positionCol]));
-  const needsDecision = brochureAnalysis.finishReviews.some(review => {
-    const decision = decisions[review.key];
-    return !decision || (decision.mode === "colors" && review.items.some(item =>
-      !item.hex && !decision.swatches?.[item.code]));
-  });
   const candidates = [
     ...(isBrochureImport && includeIncomplete
       ? brochureAnalysis.incompleteProducts
@@ -1015,9 +1012,14 @@ export function ImportSales({
         }))
       : []),
   ];
+  const unpositioned = !isBrochureImport && preserveWorksheet
+    ? catalogFinishReview(candidates, decisions) : null;
+  const finishReviews = unpositioned?.reviews ?? brochureAnalysis.finishReviews;
+  const needsDecision = finishReviews.some(review =>
+    needsFinishDecision(review, decisions[review.key]));
   const ready = isBrochureImport
     ? sortBrochureProducts(candidates)
-    : candidates;
+    : unpositioned?.products ?? candidates;
   const correctionSheet = useMemo((): BrochureCorrectionSheet => ({
     rows,
     columns: {
@@ -1385,31 +1387,10 @@ export function ImportSales({
                 </span>
               </label>
             )}
-          {brochureAnalysis.finishReviews.map(({ key, items, caption }) => {
-            const decision = decisions[key];
-            const setDecision = (value: FinishDecision) => setDecisions(prev => ({ ...prev, [key]: value }));
-            return <fieldset key={key} className="cs-finish-review">
-              <legend>{t("Colors or a set?")} · {caption}</legend>
-              {items.map(item => <div key={item.code}>
-                {decision?.mode === "colors" && <input type="color" aria-label={item.name}
-                  value={decision.swatches?.[item.code] || item.hex || "#808080"}
-                  onChange={event => setDecision({ ...decision, swatches: {
-                    ...decision.swatches, [item.code]: event.currentTarget.value,
-                  } })} />}
-                <span>{item.name} · {item.code}
-                  {decision?.mode === "colors" && !item.hex && !decision.swatches?.[item.code] &&
-                    <strong> · {t("Choose a color")}</strong>}
-                </span>
-              </div>)}
-              <label><input type="radio" name={key} checked={decision?.mode === "colors"}
-                onChange={() => setDecision({ ...decision, mode: "colors" })} />
-                {t("Same product in different colors, one price")}</label>
-              <label><input type="radio" name={key} checked={decision?.mode === "set"}
-                onChange={() => setDecision({ ...decision, mode: "set" })} />
-                {t("Different products sold together")}</label>
-              {decision?.mode === "colors" && <small>{t("Click a swatch to choose the color.")}</small>}
-            </fieldset>;
-          })}
+          {finishReviews.map(review => (
+            <FinishChoices manual={!isBrochureImport} key={review.key} review={review} decision={decisions[review.key]}
+              setDecisions={setDecisions} />
+          ))}
           {isBrochureImport && (
             <BrochureImportNotices
               warnings={brochureAnalysis.warnings}
@@ -1659,7 +1640,7 @@ export function ImportSales({
             );
           }}
         >
-          {correctionsOnly ? `${t("Apply corrections")} (${selectedCorrections.length})` : needsDecision ? t("Choose colors or set above") : checkingPhotos ? t("Checking saved product photos…") : <>
+          {correctionsOnly ? `${t("Apply corrections")} (${selectedCorrections.length})` : needsDecision ? t("Review color choices above") : checkingPhotos ? t("Checking saved product photos…") : <>
             {t(replaceCurrentProducts ? "Replace with" : "Add")} {ready.length}{" "}
             {t(ready.length === 1 ? "product" : "products")} →
           </>}
@@ -1815,7 +1796,10 @@ export function ManualPicker({
       return product ? { ...current, [code]: { ...product, sale } } : current;
     });
   }
-  const ready = selectedList.filter(validSale);
+  const [decisions, setDecisions] = useState<Record<string, FinishDecision>>({});
+  const { reviews, products: ready } = useMemo(() =>
+    catalogFinishReview(Object.values(selected).filter(validSale), decisions), [selected, decisions]);
+  const needsDecision = reviews.some(review => needsFinishDecision(review, decisions[review.key]));
   return (
     <Modal
       title={t("Select products")}
@@ -1927,6 +1911,10 @@ export function ManualPicker({
             </div>
           )}
           <div className="cs-selected-list">
+            {reviews.map(review => (
+              <FinishChoices manual key={review.key} review={review} decision={decisions[review.key]}
+                setDecisions={setDecisions} />
+            ))}
             {selectedList.map((product: Product) => (
               <div className="cs-selected-item" key={product.code}>
                 <div className="cs-selected-title">
@@ -1998,7 +1986,7 @@ export function ManualPicker({
         <Button onClick={onClose}>{t("Cancel")}</Button>
         <Button
           tone="primary"
-          disabled={!ready.length || checkingPhotos}
+          disabled={!ready.length || checkingPhotos || needsDecision}
           onClick={async () => {
             const products = await lookup(ready);
             if (products) onApply(products);

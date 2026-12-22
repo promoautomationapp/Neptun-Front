@@ -1,4 +1,4 @@
-import { combineReviewedFinishes, possibleFinishes, type FinishDecision, type FinishReview } from "./finishReview";
+import { combineReviewedFinishes, possibleFinishes, unknownFinishColumn, type FinishDecision, type FinishReview } from "./finishReview";
 import type { BrochureImportWarning, Product } from "../../domain/models";
 import { catalogByCode, importCode } from "./importAnalysis";
 import { normalize, parsePrice } from "./utils";
@@ -119,7 +119,7 @@ export function inferBrochureColumns(
     ),
   );
   const colorCol = find((value: string) =>
-    /^(colour|color|ngjyra)$/.test(value),
+    /^(?:colou?r(?: name)?|ngjyra|finish)$/.test(value),
   );
   const regularCol = find((value: string) =>
     /retail price before promo|regular price|original price|[cq]mimi? i rregullt/.test(
@@ -420,12 +420,16 @@ export function analyzeBrochureRows(
         };
       });
       let collapsed = collapseImportedColorVariants(candidates, exactPosition);
-      if (worksheetPositionSet && exactPosition && !explicitSet && collapsed.length > 1) {
-        const review = possibleFinishes(collapsed);
+      if (exactPosition && !explicitSet && (collapsed.length > 1 ||
+          candidates.some(c => unknownFinishColumn(c.product)))) {
+        // Check every original SKU, including finishes the local matcher
+        // already grouped, so none disappear from the review or the offer.
+        const review = possibleFinishes(candidates);
         if (review) {
           finishReviews.push(review);
           const choice = decisions[review.key];
-          if (choice?.mode === "colors") collapsed = combineReviewedFinishes(collapsed, review, choice);
+          if (choice?.mode === "colors") collapsed = combineReviewedFinishes(candidates, review, choice);
+          else if (choice?.mode === "set" && collapsed.length === 1) collapsed = candidates;
         }
       }
       const members = collapsed.map(({ product }) => product);

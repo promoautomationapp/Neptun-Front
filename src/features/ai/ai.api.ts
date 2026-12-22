@@ -28,6 +28,7 @@ const proofreadResult = z
   })
   .catchall(jsonValue);
 const schemas = {
+  "ai/jobs": z.object({ text: z.string().min(1) }),
   "ai-find-product-image": z.discriminatedUnion("found", [
     z.object({
       found: z.literal(false),
