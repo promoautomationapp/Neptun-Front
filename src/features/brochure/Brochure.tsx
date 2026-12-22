@@ -269,6 +269,7 @@ import { brochureFormatStyle, CANONICAL_BROCHURE_RATIO } from "./brochureFormat"
 import {
   brochureColorVariantCampaign,
   brochureColorVariantProducts,
+  worksheetColorGroup,
 } from "./campaignColorVariants";
 import { formatDates } from "./brochureDates";
 import {
@@ -1959,7 +1960,8 @@ function StandardProductCard({
   const style = offerStyleFor(campaign, product);
   const savingMode = savingModeFor(campaign, product);
   const legacySavingsWidth = brochureSavingsFrameWidth(product, "default", true);
-  const colors = productColors(product);
+  const colorGroup = worksheetColorGroup(product);
+  const colors = colorGroup?.colors ?? productColors(product);
   const blueReference = usesBlueReferencePrice(product, campaign);
   const conditioner = isAirConditioner(product);
   const worksheet = product.excelSource?.preserveWorksheet === true;
@@ -2098,7 +2100,7 @@ function StandardProductCard({
     : regions;
   const nameAtTop =
     brandHeaderAtTop && isAppleProduct(product) && !contentPlacement.details;
-  const printedName = brochureProductName(product, undefined, campaign);
+  const printedName = colorGroup?.caption ?? brochureProductName(product, undefined, campaign);
   const preserveAppleName = campaign.uppercaseFirstFilledDetail && isAppleProduct(product);
   const displayName = preserveAppleName && !worksheet
     ? formatDetailTextCase(printedName, "original")
@@ -2468,7 +2470,10 @@ function StandardProductCard({
   const colorsWithReseller = colorsWithBrand && appleBranding === "offer";
   const colorsAboveDetails =
     blueReference && !colorsWithBrand && !product.detailBlockPlacements?.__colors;
-  const colorsRow = showProductColors(product, colors.length) && (
+  const showColors = colorGroup
+    ? !product.hideColors && colors.length > 0
+    : showProductColors(product, colors.length);
+  const colorsRow = showColors && (
     <ProductDetailBlock
       product={product}
       detailKey="__colors"
@@ -2485,7 +2490,7 @@ function StandardProductCard({
           key={color.id || color.name}
           className="brochure-color-dot"
           title={color.name}
-          data-variant-code={product.brochureColorSwatches
+          data-variant-code={colorGroup || product.brochureColorSwatches
             ? color.variantCode
             : product.brochureVariants?.find((variant) => variant.color?.name === color.name)?.code}
           {...rotate(`color:${color.id || color.name}`, color.name, { backgroundColor: color.hex })}
@@ -3041,7 +3046,7 @@ function StandardProductCard({
         >
           {!colorsAboveDetails && !colorsWithReseller && colorsRow}
           {appleResellerWithCopy && appleReseller}
-          {isBundleOffer(product) && <BundleVariantColors product={product} />}
+          {!colorGroup && isBundleOffer(product) && <BundleVariantColors product={product} />}
           {!appleBranding && (!brandHeaderAtTop ||
             !isAppleProduct(product) ||
             product.hideBrandLogo === false ||

@@ -4,6 +4,8 @@ import {
   displayVariantName,
   productImportColor,
 } from "./importedColorVariants";
+import { productColors } from "./colors";
+import { showProductColors, worksheetFinish } from "./worksheetDisplay";
 import { worksheetSavings } from "./excelProducts";
 import { parseBrochurePosition } from "./brochurePosition";
 import { normalize, parsePrice } from "./utils";
@@ -55,10 +57,58 @@ function sourcePrice(product: Product, field: "regular" | "sale") {
   return parsePrice(cell?.[1]);
 }
 
+/** Some worksheets saved one model as a set of finishes, occasionally
+ * with several SKUs already grouped under the first member. Project only
+ * the printed caption and circles so edits keep the original card and layers. */
+export function worksheetColorGroup(product: Product) {
+  const members = product.bundleProducts;
+  if (!product.brochureSharedBundleDetails || !product.excelSource?.namedFinishes ||
+      !members || members.length < 2) return null;
+  const first = members[0]!;
+  const { brochurePage, brochureOrder } = retainedColorSlot(first);
+  const sale = sourcePrice(first, "sale");
+  const regular = sourcePrice(first, "regular");
+  if (!brochurePage || brochureOrder === undefined || !(sale > 0 && regular > 0)) return null;
+
+  const caption = worksheetFinish(first)?.caption ?? first.name;
+  const finishes = new Set<string>();
+  for (const member of members) {
+    const slot = retainedColorSlot(member);
+    const finish = worksheetFinish(member);
+    if (!member.excelSource?.namedFinishes || member.bundleProducts?.length ||
+        slot.brochurePage !== brochurePage || slot.brochureOrder !== brochureOrder ||
+        sourcePrice(member, "sale") !== sale || sourcePrice(member, "regular") !== regular ||
+        member.brand !== first.brand || member.warranty !== first.warranty ||
+        normalize(finish?.caption ?? member.name) !== normalize(caption)) return null;
+    const names = finish
+      ? [finish.color.name]
+      : member.brochureVariants?.flatMap(v => v.color ? [v.color.name] : []);
+    if (!names?.length) return null;
+    names.forEach(name => finishes.add(name));
+  }
+  if (finishes.size < 2) return null;
+  const generated = members.map(member => member.name).join(" & ");
+  const colors = product.brochureColorSwatches ? productColors(product) : members.flatMap(member => {
+    const choices = productColors(member);
+    if (!showProductColors(member, choices.length)) return [];
+    return choices.map(color => ({
+      ...color,
+      variantCode: color.variantCode ??
+        member.brochureVariants?.find(v => v.color?.name === color.name)?.code ?? member.code,
+    }));
+  });
+  return {
+    caption: product.name === generated ? caption : product.name,
+    colors: [...new Map(colors.map(color => [color.id || color.name, color])).values()],
+  };
+}
+
 /** Old imports sometimes represented interchangeable finishes as simultaneous
  * bundle members. A single-model group is recoverable only when the source
  * page and shared one-item price agree; a true multi-unit bundle stays intact. */
 function legacyColorChoice(product: Product): Product {
+  // New finish matches must not trigger the old price and artwork rewrite.
+  if (worksheetColorGroup(product)) return product;
   // Earlier imports missed the short "Cmim i rregullt" header for non-catalog SKUs.
   const cells = product.excelSource?.cells;
   if (product.catalogMissing && !product.bundleProducts?.length && product.regular == null &&

@@ -102,9 +102,10 @@ const finishes = new Map<string, string>([
   ["indigo", "#414782"], ["turquoise", "#49b5b8"], ["cyan", "#52bacd"],
   ["titanium", "#a39e96"], ["silver shadow", "#b8bdc5"], ["blueblack", "#243247"],
   ["black onyx", "#222427"], ["onyx", "#222427"], ["iceblue", "#b1d1e4"],
+  ["glacier silver", "#c9ced1"], ["glacier", "#d5e7ef"], ["mystic rose", "#e4a8b3"],
   ["midnight blue", "#263751"], ["ocean blue", "#33719e"], ["forest green", "#315a48"],
 ]);
-const shades = "ghost|transparent|light|dark|deep|soft|pastel|matte|metallic|glossy|phantom|mystic|awesome|icy|ice|frost|cloud|ocean|sky|forest|arctic|cosmic|midnight|space|pearl|dusty|sunset|natural|titanium|graphite|navy|onyx|rose";
+const shades = "ghost|transparent|light|dark|deep|soft|pastel|matte|metallic|glossy|phantom|mystic|glacier|awesome|icy|ice|frost|cloud|ocean|sky|forest|arctic|cosmic|midnight|space|pearl|dusty|sunset|natural|titanium|graphite|navy|onyx|rose";
 const finishPattern = new RegExp(
   `(?:^|[^a-z0-9])((?:(?:${shades})[ -]+)?(${[...finishes.keys()].sort((a,b) => b.length - a.length).join("|").replaceAll(" ", "[ -]+")}))(?=$|[^a-z0-9])`, "g",
 );
