@@ -48,6 +48,7 @@ export function ProductPriceEditor({
       | "brochureContentPlacement"
       | "brochureInstallmentCount"
       | "savingsBadge"
+      | "brochureSavings"
     >,
     applyBadgeToAll: boolean,
   ) => void;
@@ -61,6 +62,9 @@ export function ProductPriceEditor({
   const [savingMode, setSavingMode] = useState(
     savingModeFor(campaign, product),
   );
+  const [savingInputs, setSavingInputs] = useState<
+    Partial<Record<"amount" | "percentage", string | null>>
+  >({});
   const [showSaving, setShowSaving] = useState(
     product.brochureContentPlacement?.saving?.hidden !== true,
   );
@@ -102,16 +106,29 @@ export function ProductPriceEditor({
   const higher = valid && hasRegular && saleAmount > regularAmount;
   const saving =
     valid && saleAmount < regularAmount ? regularAmount - saleAmount : 0;
-  const percent = saving
-    ? Number(
-        artworkSaving(
-          regularAmount,
-          saleAmount,
-          "percentage",
-          product.brochureSavings,
-        )?.text.replace("%", ""),
-      )
-    : 0;
+  const savingType = savingMode === "percentage" ? "percentage" : "amount";
+  const savingInput = savingInputs[savingType];
+  const savingMaximum = savingType === "percentage" ? 100 : regularAmount;
+  const savingValue = Number(savingInput);
+  const editingSaving = saving > 0 && savingMode !== "none" && savingInput !== undefined;
+  const invalidSaving = editingSaving && savingInput !== null &&
+    !(Number.isFinite(savingValue) && savingValue >= 0.01 && savingValue <= savingMaximum);
+  let brochureSavings = product.brochureSavings;
+  if (editingSaving) {
+    brochureSavings = undefined;
+    if (savingInput !== null && !invalidSaving) {
+      brochureSavings = {
+        type: savingType,
+        value: savingValue,
+        regular: regularAmount,
+        sale: saleAmount,
+      };
+    }
+  }
+  const amountBadge = artworkSaving(regularAmount, saleAmount, "amount", brochureSavings);
+  const percentBadge = artworkSaving(regularAmount, saleAmount, "percentage", brochureSavings);
+  const activeBadge = savingType === "percentage" ? percentBadge : amountBadge;
+  const savingLabel = savingType === "percentage" ? t("Savings percentage (%)") : t("Savings amount (€)");
   const installments = editableInstallments
     ? parseProductInstallmentCount(installmentsInput)
     : savedInstallments;
@@ -129,6 +146,7 @@ export function ProductPriceEditor({
     ...product,
     regular: regularAmount,
     sale: saleAmount,
+    brochureSavings,
     savingsBadge: {
       ...badgeColors,
       image: badgeImage,
@@ -164,7 +182,10 @@ export function ProductPriceEditor({
               step="0.01"
               inputMode="decimal"
               value={regular}
-              onChange={(event) => setRegular(event.target.value)}
+              onChange={(event) => {
+                setRegular(event.target.value);
+                setSavingInputs({});
+              }}
             />
           </Field>
           <Field label={t("New offer price (€)")}>
@@ -176,6 +197,7 @@ export function ProductPriceEditor({
               value={sale}
               onChange={(event) => {
                 setSale(event.target.value);
+                setSavingInputs({});
                 setConfirmedHigher(false);
               }}
               autoFocus={!focusSavings}
@@ -224,9 +246,9 @@ export function ProductPriceEditor({
               className={savingMode === "amount" ? "chosen" : ""}
               disabled={!saving}
               onClick={() => setSavingMode("amount")}
-              autoFocus={focusSavings && Boolean(saving)}
+              autoFocus={focusSavings && Boolean(saving) && savingMode === "none"}
             >
-              {t("Kurseni")} <b>{saving ? `${money(saving)} €` : "—"}</b>
+              {t("Kurseni")} <b>{amountBadge?.text ?? "—"}</b>
             </button>
             <button
               type="button"
@@ -234,9 +256,38 @@ export function ProductPriceEditor({
               disabled={!saving}
               onClick={() => setSavingMode("percentage")}
             >
-              {t("Zbritje")} <b>{saving ? `${percent}%` : "—"}</b>
+              {t("Zbritje")} <b>{percentBadge?.text ?? "—"}</b>
             </button>
           </div>
+          {saving > 0 && savingMode !== "none" && (
+            <div className="cs-savings-value">
+              <Field label={savingLabel}>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0.01}
+                  max={savingMaximum}
+                  step={0.01}
+                  autoFocus={focusSavings}
+                  aria-invalid={invalidSaving || undefined}
+                  value={savingInput ?? (activeBadge ? String(parseFloat(activeBadge.text)) : "")}
+                  onChange={(event) => {
+                    const { value } = event.currentTarget;
+                    setSavingInputs((previous) => ({ ...previous, [savingType]: value }));
+                  }}
+                />
+              </Field>
+              <button
+                type="button"
+                onClick={() => setSavingInputs(previous => ({ ...previous, [savingType]: null }))}
+              >
+                {t("Calculate from prices")}
+              </button>
+              {invalidSaving && (
+                <small role="alert">{t("Enter a savings value within the allowed range.")}</small>
+              )}
+            </div>
+          )}
           <div className="cs-savings-appearance">
             <div
               className="cs-savings-preview"
@@ -393,7 +444,7 @@ export function ProductPriceEditor({
         <Button onClick={onClose}>{t("Cancel")}</Button>
         <Button
           tone="primary"
-          disabled={uploadingBadge || !valid || installments === undefined || (higher && !confirmedHigher)}
+          disabled={uploadingBadge || !valid || invalidSaving || installments === undefined || (higher && !confirmedHigher)}
           onClick={() => {
             const brochureContentPlacement = {
               ...product.brochureContentPlacement,
@@ -420,6 +471,7 @@ export function ProductPriceEditor({
                   brochureInstallmentCount: installments,
                 }),
                 savingMode,
+                ...(editingSaving && { brochureSavings }),
                 savingsBadge: Object.keys(appearance).length ? appearance : undefined,
                 confirmedAboveRegular: higher && confirmedHigher,
                 ...(standardLayout && hasManualRowLayout && {

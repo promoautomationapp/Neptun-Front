@@ -1880,6 +1880,11 @@ function LargeBundleProductCard(props: ProductCardProps) {
             {props.onEditColors && (
               <button type="button" onClick={props.onEditColors}>{t("Color circles")}</button>
             )}
+            {onEditSavings && (
+              <button type="button" onClick={() => onEditSavings(product)}>
+                {t("Edit savings badge")}
+              </button>
+            )}
             {onMove && (
               <button type="button" onClick={() => onMove(product)}>
                 Move offer
@@ -2930,7 +2935,7 @@ function StandardProductCard({
           onCancel={(event) => endImageGesture(event, true)}
         />
       )}
-      {(onEditImage || onEditDetails || onEditColors || onMove || onRemoveProduct) && (
+      {(onEditImage || onEditDetails || onEditColors || onEditSavings || onMove || onRemoveProduct) && (
         <ActionMenu
           portal
           portalClassName="cs-product-menu-popover"
@@ -2954,6 +2959,11 @@ function StandardProductCard({
           {onEditColors && (
             <button type="button" onClick={onEditColors}>
               <EditorIcon name="palette" /> {t("Color circles")}
+            </button>
+          )}
+          {onEditSavings && (
+            <button type="button" onClick={() => onEditSavings(product)}>
+              <EditorIcon name="edit" /> {t("Edit savings badge")}
             </button>
           )}
           {onEditScreen && hasEditableScreen(product) && (

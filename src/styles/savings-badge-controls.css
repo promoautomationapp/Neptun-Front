@@ -51,3 +51,15 @@
 .cs-savings-scope {
   margin: 12px 0 0;
 }
+.cs-price-editor-saving > .cs-savings-value {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  margin-top: 12px;
+}
+.cs-savings-value .cs-field {
+  margin-bottom: 0;
+}
+.cs-savings-value small {
+  grid-column: 1 / -1;
+  color: #b33b30;
+}

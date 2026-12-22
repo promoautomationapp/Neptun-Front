@@ -219,3 +219,48 @@ it.each(["current", "card"])(
     });
   },
 );
+
+it("edits an imported savings amount without changing the prices and restores the calculated value", () => {
+  setLanguage("en");
+  const item: Product = {
+    ...product,
+    regular: 219,
+    sale: 169,
+    savingMode: "amount",
+    brochureSavings: { value: 400, type: "amount", regular: 219, sale: 169 },
+  };
+  const { view, save } = openEditor(item);
+  const input = view.getByRole("spinbutton", { name: "Savings amount (€)" }) as HTMLInputElement;
+  const preview = view.getByLabelText("Savings badge preview");
+  expect(input.value).toBe("400");
+  fireEvent.change(input, { target: { value: "45.50" } });
+  expect(preview.textContent).toContain("45.50€");
+  fireEvent.click(view.getByRole("button", { name: "Save price" }));
+  expect(save.mock.calls[0]![0]).toMatchObject({
+    regular: 219,
+    sale: 169,
+    brochureSavings: { value: 45.5, type: "amount", regular: 219, sale: 169 },
+  });
+  fireEvent.click(view.getByRole("button", { name: "Calculate from prices" }));
+  expect(input.value).toBe("50");
+  expect(preview.textContent).toContain("50€");
+  fireEvent.click(view.getByRole("button", { name: "Save price" }));
+  expect(save.mock.calls[1]![0]).toHaveProperty("brochureSavings", undefined);
+});
+
+it("validates manual percentage values and calculates savings again after price changes", () => {
+  setLanguage("en");
+  const { view, save } = openEditor({ ...product, savingMode: "percentage" });
+  const input = view.getByRole("spinbutton", { name: "Savings percentage (%)" }) as HTMLInputElement;
+  const button = view.getByRole("button", { name: "Save price" }) as HTMLButtonElement;
+  fireEvent.change(input, { target: { value: "101" } });
+  expect(button.disabled).toBe(true);
+  fireEvent.change(input, { target: { value: "30" } });
+  expect(button.disabled).toBe(false);
+  fireEvent.click(button);
+  expect(save.mock.calls[0]![0].brochureSavings).toEqual({
+    type: "percentage", value: 30, regular: 399, sale: 299,
+  });
+  fireEvent.change(view.getByLabelText("New offer price (€)"), { target: { value: "199" } });
+  expect(input.value).toBe("50");
+});

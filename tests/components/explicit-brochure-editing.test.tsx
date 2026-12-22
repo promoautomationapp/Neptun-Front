@@ -117,3 +117,19 @@ it("uses the cover image management control after selecting the canvas image", (
   fireEvent.click(view.getByRole("button", { name: "Manage image" }));
   expect(manage).toHaveBeenCalledOnce();
 });
+
+it("opens the savings editor from the product pencil menu", async () => {
+  const editSavings = vi.fn();
+  const view = render(
+    <ProductCard
+      campaign={campaign}
+      product={product}
+      priceLogo=""
+      installments={12}
+      onEditSavings={editSavings}
+    />,
+  );
+  fireEvent.click(view.getByLabelText("Edit product: Television"));
+  fireEvent.click(await view.findByRole("button", { name: /^Edit savings badge$/ }));
+  expect(editSavings).toHaveBeenCalledExactlyOnceWith(product);
+});
