@@ -1,5 +1,6 @@
 import { categorySegments, productCategoryPath } from "./categoryHierarchy";
 import type { Campaign, Product } from "../../domain/models";
+import { worksheetSavingsCells, worksheetSavingsType } from "../brochure/excelProducts";
 
 const modes = new Set(["amount", "percentage"]);
 export function keepsAmountSavings(
@@ -20,8 +21,17 @@ export function resolvedSavingsMode(
   product?: Partial<Product> | null,
 ): string {
   if (modes.has(product?.savingMode || "")) return product!.savingMode!;
-  if (product?.excelSource?.preserveWorksheet)
-    return product.brochureSavings?.type || "none";
+  if (product?.excelSource?.preserveWorksheet) {
+    const sourceType = (offer: Partial<Product>) => {
+      const cells = offer.excelSource?.cells;
+      return cells && worksheetSavingsType(
+        worksheetSavingsCells(Object.values(cells), { headers: Object.keys(cells) }),
+      );
+    };
+    const types = [sourceType(product), ...(product.bundleProducts || []).map(sourceType)];
+    return types.includes("amount") ? "amount" :
+      types.find(Boolean) || product.brochureSavings?.type || "none";
+  }
   const parts = categorySegments(productCategoryPath(product || {}));
   const key = parts.join(" > ").toLocaleLowerCase();
   const candidates: Array<{ mode: string; depth: number; priority: number }> =

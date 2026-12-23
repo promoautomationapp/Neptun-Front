@@ -1,3 +1,4 @@
+import { resolvedSavingsMode } from "../../src/features/settings/savingsPolicy";
 import {
   brochureSavingsOverride,
   worksheetSavings,
@@ -127,3 +128,44 @@ it.each([
     ).toEqual(old.brochureSavings);
   },
 );
+
+it("gives a filled Kurseni cell priority even when its value cannot be used", () => {
+  const workbook = ["84001", "TV", "219", "169", "#VALUE!", "12%"];
+  expect(
+    worksheetSavings(
+      workbook,
+      { ...columns, preserveWorksheet: true },
+      219,
+      169,
+    ).brochureSavings,
+  ).toMatchObject({
+    type: "amount",
+    value: 50,
+  });
+  expect(worksheetSavingsWarnings([workbook], columns, 2)).toContainEqual(
+    expect.objectContaining({ type: "amount", value: "#VALUE!", expected: 50 }),
+  );
+  const product = {
+    code: "84001",
+    name: "TV",
+    regular: 219,
+    sale: 169,
+    excelSource: {
+      preserveWorksheet: true as const,
+      row: 2,
+      cells: Object.fromEntries(
+        headers.map((key, index) => [key, workbook[index]!]),
+      ),
+    },
+    brochureSavings: {
+      type: "percentage" as const,
+      value: 12,
+      regular: 219,
+      sale: 169,
+    },
+  };
+  expect(resolvedSavingsMode(null, product)).toBe("amount");
+  expect(
+    resolvedSavingsMode(null, { ...product, savingMode: "percentage" }),
+  ).toBe("percentage");
+});

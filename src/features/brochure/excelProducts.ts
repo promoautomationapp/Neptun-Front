@@ -126,6 +126,11 @@ export function worksheetSavingsCells(row: ImportRow, columns: ExcelProductColum
   };
 }
 
+export function worksheetSavingsType(cells: ReturnType<typeof worksheetSavingsCells>) {
+  if (cells.amount) return "amount";
+  if (cells.percentage) return "percentage";
+}
+
 export function worksheetSavings(
   row: ImportRow,
   columns: ExcelProductColumns,
@@ -135,8 +140,7 @@ export function worksheetSavings(
   if (!columns.preserveWorksheet) return {};
   const cells = worksheetSavingsCells(row, columns);
   // Preserve the worksheet's choice of unit. The offer prices determine the value.
-  const type = parsePrice(cells.amount) > 0 ? "amount" :
-    Math.abs(parsePrice(cells.percentage.replace(/%\s*$/, ""))) > 0 ? "percentage" : undefined;
+  const type = worksheetSavingsType(cells);
   const listPrice = Number(regular);
   const offerPrice = Number(sale);
   const difference = Math.round((listPrice - offerPrice) * 100) / 100;

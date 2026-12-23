@@ -15,7 +15,7 @@ export interface SavingsWarning {
   type: "amount" | "percentage";
   code: string;
   name: string;
-  value: number;
+  value: number | string;
   expected: number;
   row?: number;
   page?: number;
@@ -28,17 +28,13 @@ const round = (value: number, digits = 2) => {
 
 function mismatch(
   type: SavingsWarning["type"],
-  value: number,
+  value: number | string,
   regular: number,
   sale: number,
   offer: Pick<SavingsWarning, "code" | "name" | "row" | "page">,
   percentDigits = 0,
 ): SavingsWarning[] {
-  if (
-    ![value, regular, sale].every(Number.isFinite) ||
-    regular <= 0 ||
-    sale <= 0
-  )
+  if (![regular, sale].every(Number.isFinite) || regular <= 0 || sale <= 0)
     return [];
   const difference = Math.max(0, round(regular - sale));
   const expected =
@@ -46,7 +42,11 @@ function mismatch(
   // Percentages may be deliberately rounded to the nearest whole percent
   // or to the number of decimals actually printed or supplied in Excel.
   const digits = type === "amount" ? 2 : percentDigits;
-  if (round(value, digits) === round(expected, digits)) return [];
+  if (
+    typeof value === "number" &&
+    round(value, digits) === round(expected, digits)
+  )
+    return [];
   return [{ ...offer, type, value, expected: round(expected, digits) }];
 }
 
@@ -66,18 +66,30 @@ export function worksheetSavingsWarnings(
     const offer = { code, name, row: rowOffset + index };
     const regular = parsePrice(row[columns.regularCol]);
     const sale = parsePrice(row[columns.priceCol]);
-    const amount = parsePrice(row[columns.savingsEuroCol ?? -1]);
-    const percent = String(row[columns.discountCol ?? -1] ?? "");
+    const amount = String(row[columns.savingsEuroCol ?? -1] ?? "").trim();
+    const percent = String(row[columns.discountCol ?? -1] ?? "").trim();
+    const parsedAmount = parsePrice(amount);
+    const parsedPercent = Math.abs(parsePrice(percent.replace(/%\s*$/, "")));
     return [
-      ...mismatch("amount", amount, regular, sale, offer),
-      ...mismatch(
-        "percentage",
-        Math.abs(parsePrice(percent.replace(/%\s*$/, ""))),
-        regular,
-        sale,
-        offer,
-        percentPrecision(percent),
-      ),
+      ...(amount
+        ? mismatch(
+            "amount",
+            Number.isFinite(parsedAmount) ? parsedAmount : amount,
+            regular,
+            sale,
+            offer,
+          )
+        : []),
+      ...(percent
+        ? mismatch(
+            "percentage",
+            Number.isFinite(parsedPercent) ? parsedPercent : percent,
+            regular,
+            sale,
+            offer,
+            percentPrecision(percent),
+          )
+        : []),
     ];
   });
 }

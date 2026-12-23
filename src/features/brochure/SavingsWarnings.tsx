@@ -47,8 +47,9 @@ export function SavingsWarnings({
                 {t(warning.type === "amount" ? "Kurseni" : "Zbritje")} ·{" "}
                 {t(source === "excel" ? "Excel" : "On badge")}{" "}
                 <b>
-                  {number.format(warning.value)}
-                  {unit}
+                  {typeof warning.value === "number"
+                    ? number.format(warning.value) + unit
+                    : warning.value}
                 </b>{" "}
                 · {t("Correct from prices")}{" "}
                 <b>
