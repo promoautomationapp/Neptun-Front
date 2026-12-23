@@ -2,13 +2,20 @@ import type { Product } from "../../domain/models";
 import { searchCatalog } from "./products.api";
 
 /** Read the complete index in bounded parallel pages; never replace it with a partial result. */
-export async function loadCatalog(signal?: AbortSignal): Promise<Product[]> {
+export async function loadCatalog(
+  signal?: AbortSignal,
+  priority: RequestPriority = "auto",
+): Promise<Product[]> {
   const abort = new AbortController();
   const cancel = () => abort.abort(signal?.reason);
   if (signal?.aborted) cancel();
   else signal?.addEventListener("abort", cancel, { once: true });
   try {
-    const first = await searchCatalog({ limit: 100, offset: 0 }, abort.signal);
+    const first = await searchCatalog(
+      { limit: 100, offset: 0 },
+      abort.signal,
+      priority,
+    );
     const products = new Map<string, Product>();
     const add = (page: typeof first) => {
       if (page.total !== first.total)
@@ -35,14 +42,17 @@ export async function loadCatalog(signal?: AbortSignal): Promise<Product[]> {
         offsets.push(offset);
       let cursor = 0;
       let failure: unknown;
+      // Leave capacity for the active brochure when the catalog is loading in the background.
+      const workers = Math.min(priority === "low" ? 2 : 4, offsets.length);
       await Promise.all(
-        Array.from({ length: Math.min(4, offsets.length) }, async () => {
+        Array.from({ length: workers }, async () => {
           while (cursor < offsets.length && !failure) {
             const offset = offsets[cursor++]!;
             try {
               const page = await searchCatalog(
                 { limit: first.limit, offset },
                 abort.signal,
+                priority,
               );
               if (
                 page.offset !== offset ||

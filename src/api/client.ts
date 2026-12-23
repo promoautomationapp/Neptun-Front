@@ -50,6 +50,7 @@ export async function request<T>(
     body?: unknown;
     signal?: AbortSignal;
     timeoutMs?: number;
+    priority?: RequestPriority;
   } = {},
 ): Promise<T> {
   const controller = new AbortController();
@@ -81,6 +82,7 @@ export async function request<T>(
     controller.signal.throwIfAborted();
     const response = await fetch(`${API_URL}${path}`, {
       method: options.method ?? "GET",
+      priority: options.priority,
       credentials: "include",
       signal: controller.signal,
       headers:

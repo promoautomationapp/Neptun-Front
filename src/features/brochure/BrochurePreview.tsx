@@ -7,6 +7,7 @@ import { includesBackCover, includesStoresPage } from "./storesSelection";
 import { t } from "./i18n";
 import { resolveBrochureFormat } from "./brochureFormat";
 import { BrochurePagination, revealPageThumbnail } from "./BrochurePagination";
+import { useBrochureThumbnails } from "./useBrochureThumbnails";
 import { BrochureZoomControls } from "./BrochureZoomControls";
 
 export function BrochurePreview({
@@ -27,7 +28,8 @@ export function BrochurePreview({
   onExport: (page: number) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const pages = splitPages(campaign);
   const backIndex = pages.length + 1;
   const navigationPages = [
@@ -49,6 +51,7 @@ export function BrochurePreview({
   const current = currentPage.index;
   const position = navigationPages.indexOf(currentPage);
   const count = navigationPages.length;
+  const thumbnails = useBrochureThumbnails(strip, stage, current, navigationPages.length);
   const renderPage = (index: number) =>
     index === -1 ? (
       <CoverPage campaign={campaign} settings={campaign.brochureWorkflowVersion === 1 ? settings : undefined} />
@@ -173,6 +176,7 @@ export function BrochurePreview({
           {navigationPages.map(({ index, label }, number) => (
             <button
               key={index}
+              data-thumbnail-page={index}
               type="button"
               aria-label={label}
               aria-current={current === index ? "page" : undefined}
@@ -183,7 +187,7 @@ export function BrochurePreview({
                 inert
                 aria-hidden="true"
               >
-                {renderPage(index)}
+                {thumbnails.has(index) && renderPage(index)}
               </span>
               <span>
                 {String(number + 1).padStart(2, "0")} · {label}
@@ -191,7 +195,7 @@ export function BrochurePreview({
             </button>
           ))}
         </nav>
-        <div className="cs-preview-dialog-stage">
+        <div className="cs-preview-dialog-stage" ref={stage}>
           <div className="cs-preview-dialog-paper" key={current}>
             {renderPage(current)}
           </div>

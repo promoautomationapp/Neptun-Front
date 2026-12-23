@@ -20,11 +20,12 @@ export const productPageSchema = z.object({
 export const searchCatalog = (
   filters: ProductFilters = {},
   signal?: AbortSignal,
+  priority?: RequestPriority,
 ) =>
   request(
     `/api/products?${new URLSearchParams(Object.entries(filters).map(([key, value]) => [key, String(value)]))}`,
     productPageSchema,
-    { signal },
+    { signal, priority },
   );
 export const catalogByCodes = async (codes: string[], signal?: AbortSignal) =>
   (

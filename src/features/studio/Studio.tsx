@@ -3398,6 +3398,8 @@ export function BrochureEditor({
         className={`cs-brochure-workspace ${showSettings || commentMode ? "" : "settings-hidden"}`}
       >
         <BrochurePageNavigator
+          canvasRef={backgroundCanvasRef}
+          paused={previewMode}
           campaign={campaign}
           pages={pages}
           selected={selected}
@@ -5152,7 +5154,9 @@ export default function App({
         if (!controller.signal.aborted)
           console.error("Could not load source categories:", error);
       });
-    void loadCatalog(controller.signal)
+    const catalogPriority = routeRef.current.section === "editor" && routeRef.current.editorTab === "brochure"
+      ? "low" : "auto";
+    void loadCatalog(controller.signal, catalogPriority)
       .then((products) => {
         if (controller.signal.aborted) return;
         setCatalog(products);

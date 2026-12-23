@@ -1,11 +1,20 @@
-import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BrochurePageNavigator } from "../../src/features/brochure/BrochurePageNavigator";
 import { setLanguage } from "../../src/features/brochure/i18n";
 import type { Campaign } from "../../src/domain/models";
 
 beforeEach(() => setLanguage("en"));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 const campaign: Campaign = {
   id: "navigation",
   name: "Offers",
@@ -39,18 +48,24 @@ function fixture(selected = -1) {
   );
   return { ...view, select, drop, over };
 }
-it("shows compact page images, a selected page, and an explicit excluded stores page", () => {
+it("shows compact page images, a selected page, and an explicit excluded stores page", async () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 100, 70),
+  );
+  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
   const view = fixture();
   const nav = within(view.getByRole("navigation", { name: "Brochure pages" }));
   expect(
     nav.getByRole("button", { name: "Cover" }).getAttribute("aria-current"),
   ).toBe("page");
-  expect(
-    nav
-      .getByRole("button", { name: "Page 2" })
-      .querySelector("img")
-      ?.getAttribute("src"),
-  ).toContain("/api/assets/phone.png");
+  await waitFor(() =>
+    expect(
+      nav
+        .getByRole("button", { name: "Page 2" })
+        .querySelector("img")
+        ?.getAttribute("src"),
+    ).toContain("/api/assets/phone.png"),
+  );
   expect(
     nav.getByRole("button", { name: "Stores & details · Not included" }),
   ).toBeTruthy();
@@ -81,4 +96,75 @@ it("supports keyboard navigation and product drops while keeping stores out of p
     }),
   );
   expect(view.drop).not.toHaveBeenCalled();
+});
+
+it("serves the canvas first and admits only one visible thumbnail page at a time", async () => {
+  const canvas = document.createElement("div");
+  const photo = document.createElement("img");
+  photo.src = "/api/assets/canvas";
+  canvas.append(photo);
+  const settle = (image: HTMLImageElement, event: "load" | "error") => {
+    Object.defineProperty(image, "complete", {
+      value: true,
+      configurable: true,
+    });
+    fireEvent[event](image);
+  };
+  let firstVisible = 0;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      if (this.dataset.thumbnailPage !== undefined)
+        return new DOMRect(
+          (Number(this.dataset.thumbnailPage) - firstVisible) * 100,
+          0,
+          100,
+          70,
+        );
+      return new DOMRect(0, 0, 200, 70);
+    },
+  );
+  const pageRows = [0, 1, 2].map((index) => ({
+    index,
+    products: [
+      {
+        code: String(index),
+        name: "Offer",
+        image: "/api/assets/photo-" + index,
+      },
+    ],
+  }));
+  const view = render(
+    <BrochurePageNavigator
+      campaign={campaign}
+      pages={pageRows}
+      selected={0}
+      canvasRef={{ current: canvas }}
+      onSelect={vi.fn()}
+      draggingCode={null}
+      overPage={null}
+      onOverPage={vi.fn()}
+      onDropPage={vi.fn()}
+    />,
+  );
+  const images = () => [
+    ...view.container.querySelectorAll<HTMLImageElement>("img"),
+  ];
+  await new Promise(requestAnimationFrame);
+  expect(images()).toHaveLength(0);
+  settle(photo, "load");
+  await waitFor(() =>
+    expect(images().map((image) => image.getAttribute("src"))).toEqual([
+      "/api/assets/photo-0",
+    ]),
+  );
+  settle(images()[0]!, "error");
+  await waitFor(() => expect(images()).toHaveLength(2));
+  expect(images()[1]!.getAttribute("src")).toBe("/api/assets/photo-1");
+  firstVisible = 2;
+  fireEvent.scroll(view.getByRole("navigation"));
+  await waitFor(() =>
+    expect(images().map((image) => image.getAttribute("src"))).toEqual([
+      "/api/assets/photo-2",
+    ]),
+  );
 });

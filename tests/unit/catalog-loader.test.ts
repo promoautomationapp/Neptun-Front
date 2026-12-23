@@ -62,34 +62,37 @@ it("rejects an incomplete or duplicate code index instead of silently losing pro
   await expect(loadCatalog()).rejects.toThrow("saved products are kept");
 });
 
-it("loads remaining pages concurrently with a limit of four and keeps catalog order", async () => {
-  let active = 0,
-    maximum = 0;
-  vi.mocked(searchCatalog).mockImplementation(async (filters) => {
-    active++;
-    maximum = Math.max(maximum, active);
-    await new Promise((resolve) => setTimeout(resolve, 1));
-    active--;
-    const offset = filters?.offset || 0;
-    return {
-      products: [{ code: String(offset), name: `Product ${offset}` }],
-      total: 7,
-      offset,
-      limit: 1,
-      nextOffset: offset < 6 ? offset + 1 : null,
-    };
-  });
-  expect((await loadCatalog()).map((product) => product.code)).toEqual([
-    "0",
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-  ]);
-  expect(maximum).toBe(4);
-});
+it.each([
+  ["auto", 4],
+  ["low", 2],
+] as const)(
+  "loads %s priority catalog pages in order with at most %i parallel requests",
+  async (priority, limit) => {
+    let active = 0,
+      maximum = 0;
+    vi.mocked(searchCatalog).mockImplementation(async (filters) => {
+      active++;
+      maximum = Math.max(maximum, active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      active--;
+      const offset = filters?.offset || 0;
+      return {
+        products: [{ code: String(offset), name: `Product ${offset}` }],
+        total: 7,
+        offset,
+        limit: 1,
+        nextOffset: offset < 6 ? offset + 1 : null,
+      };
+    });
+    expect(
+      (await loadCatalog(undefined, priority)).map((product) => product.code),
+    ).toEqual(["0", "1", "2", "3", "4", "5", "6"]);
+    expect(maximum).toBe(limit);
+    expect(
+      vi.mocked(searchCatalog).mock.calls.every((call) => call[2] === priority),
+    ).toBe(true);
+  },
+);
 it("rejects a changing total so an incomplete index never replaces the saved catalog", async () => {
   vi.mocked(searchCatalog)
     .mockResolvedValueOnce({

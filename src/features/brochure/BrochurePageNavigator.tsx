@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { CSSProperties, DragEvent } from "react";
+import type { CSSProperties, DragEvent, RefObject } from "react";
 import type { Campaign, Product } from "../../domain/models";
 import { resolveAsset } from "../../api/client";
 import { coverProducts } from "./campaignPages";
@@ -7,6 +7,7 @@ import { driloninCoverPhoto } from "./driloninPresets";
 import { includesBackCover, includesStoresPage } from "./storesSelection";
 import { pageBackgroundColor } from "./pageBackground";
 import { t } from "./i18n";
+import { useBrochureThumbnails } from "./useBrochureThumbnails";
 import { revealPageThumbnail } from "./BrochurePagination";
 
 /** Lightweight page thumbnails keep navigation fast even in long brochures. */
@@ -14,6 +15,8 @@ export function BrochurePageNavigator({
   campaign,
   pages,
   selected,
+  canvasRef,
+  paused,
   onSelect,
   draggingCode,
   overPage,
@@ -23,6 +26,8 @@ export function BrochurePageNavigator({
   campaign: Campaign;
   pages: { index: number; products: Product[] }[];
   selected: number;
+  canvasRef?: RefObject<HTMLElement | null>;
+  paused?: boolean;
   onSelect: (page: number) => void;
   draggingCode: string | null;
   overPage: number | null;
@@ -48,6 +53,7 @@ export function BrochurePageNavigator({
     (entry) => hasStores || entry.index !== pages.length,
   );
   const count = included.length;
+  const thumbnails = useBrochureThumbnails(strip, canvasRef, selected, entries.length, paused);
   const previous = included.filter((entry) => entry.index < selected).at(-1);
   const next = included.find((entry) => entry.index > selected);
   const position = included.findIndex((entry) => entry.index === selected);
@@ -163,6 +169,7 @@ export function BrochurePageNavigator({
           return (
             <button
               key={entry.index}
+              data-thumbnail-page={entry.index}
               type="button"
               className={`${selected === entry.index ? "active" : ""} ${overPage === entry.index ? "cs-page-drop-target" : ""} ${excluded ? "cs-page-not-included" : ""}`}
               aria-label={`${entry.label}${excluded ? ` · ${t("Not included")}` : ""}`}
@@ -197,22 +204,22 @@ export function BrochurePageNavigator({
                 {kind === "cover" && (
                   <span className="cs-page-miniature-brand">NEPTUN</span>
                 )}
-                {thumbnail && (
+                {thumbnail && thumbnails.has(entry.index) && (
                   <img
                     className="cs-page-miniature-cover"
                     src={resolveAsset(thumbnail)}
                     alt=""
-                    loading="lazy"
+                    fetchPriority="low"
                   />
                 )}
                 <span className="cs-page-miniature-products">
                   {entry.products.slice(0, 8).map((product) => (
                     <span key={product.code}>
-                      {product.image && (
+                      {product.image && thumbnails.has(entry.index) && (
                         <img
                           src={resolveAsset(product.image)}
                           alt=""
-                          loading="lazy"
+                          fetchPriority="low"
                         />
                       )}
                       <i />

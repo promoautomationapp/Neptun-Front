@@ -352,6 +352,7 @@
     sans-serif;
   margin-top: 6px;
 }
+.cs-preview-thumbnail-art:empty { aspect-ratio: var(--brochure-preview-ratio); }
 .cs-preview-thumbnail-art {
   display: block;
   pointer-events: none;
