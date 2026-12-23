@@ -42,6 +42,8 @@
 .cs-page-preview.edit-view :is(.brochure-product-copy,.brochure-price,.brochure-specs){position:relative}
 .cs-page-preview.edit-view :is(.brochure-product-copy,.brochure-price,.brochure-specs):hover{outline:1px solid #20a1e8;outline-offset:1px}
 .cs-region-handles{position:absolute;z-index:30;inset:0;pointer-events:none}
+/* The editor's handle layer covers the strip but is not a specification tile. */
+.brochure-page .brochure-product > .brochure-specs > .cs-region-handles{border:0;background:transparent;box-shadow:none;padding:0}
 .cs-region-handle{position:absolute;z-index:31;width:2.4cqw;height:2.4cqw;min-width:15px;min-height:15px;display:grid;place-items:center;border:1px solid #fff;border-radius:50%;background:#1688cf;color:#fff;font-size:1.7cqw;box-shadow:0 1px 5px #001d3c70;pointer-events:auto;touch-action:none;opacity:0}
 .cs-region-handle.move{left:-1cqw;top:-1cqw;cursor:grab}
 .cs-region-handle.resize{right:-1cqw;bottom:-1cqw;cursor:nwse-resize}
