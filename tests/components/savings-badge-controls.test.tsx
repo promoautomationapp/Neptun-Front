@@ -175,3 +175,16 @@ it.each([
     expect(typography.fontStyle).toBe("normal");
   }
 });
+
+it("keeps a four-digit savings number large and bold inside the circle", () => {
+  const view = render(<div>
+    <SavingsCircleArtwork product={{ code: "short", name: "Short", regular: 220, sale: 100 }} />
+    <SavingsCircleArtwork product={{ code: "long", name: "Long", regular: 1599, sale: 599 }} />
+  </div>);
+  const short = view.getByText("120€");
+  const long = view.getByText("1000€");
+  expect(getComputedStyle(long).fontWeight).toBe("700");
+  expect(Number(long.getAttribute("font-size"))).toBeGreaterThanOrEqual(Number(short.getAttribute("font-size")) * 0.85);
+  expect(long.getAttribute("stroke-width")).toBeTruthy();
+  expect(long.getAttribute("lengthAdjust")).toBe("spacingAndGlyphs");
+});

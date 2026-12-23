@@ -1,3 +1,4 @@
+import { brochureSavingsOverride } from "./excelProducts";
 import React from "react";
 import type { BannerProduct, Campaign } from "../../domain/models";
 import { Field } from "./Modals";
@@ -49,10 +50,11 @@ export function BannerPriceFields({ offer, campaign, update }: {
   const sale = Number(offer.sale);
   const mode = savingModeFor(campaign, offer);
   const count = offer.brochureInstallmentCount ?? productInstallmentCount(offer, campaign);
-  const saving = artworkSaving(regular, sale, mode, offer.brochureSavings);
+  const saving = artworkSaving(regular, sale, mode, brochureSavingsOverride(offer));
   const savingMode = mode === "percentage" ? "percentage" : "amount";
   const resetPrices: Partial<BannerProduct> = {
     brochureSavings: undefined,
+    brochureSavingsManual: undefined,
     bannerMonthly: undefined,
     savingMode: mode === "none" ? undefined : savingMode,
   };
@@ -67,6 +69,7 @@ export function BannerPriceFields({ offer, campaign, update }: {
           <select value={mode} onChange={event => update({
             savingMode: event.target.value === "percentage" ? "percentage" : "amount",
             brochureSavings: undefined,
+            brochureSavingsManual: undefined,
           })}>
             {mode === "none" && <option value="none" disabled>{t("None")}</option>}
             <option value="percentage">{t("Discount %")}</option>
@@ -76,7 +79,7 @@ export function BannerPriceFields({ offer, campaign, update }: {
         {mode !== "none" && <AmountField key={mode} clearable
           label={mode === "percentage" ? t("Discount %") : t("Save €")}
           value={parseFloat(saving?.text || "")} max={mode === "percentage" ? 100 : regular}
-          onCommit={value => update({ savingMode, brochureSavings: value
+          onCommit={value => update({ savingMode, brochureSavingsManual: value ? true : undefined, brochureSavings: value
             ? { type: savingMode, regular, sale, value } : undefined })} />}
       </>}
       <AmountField label={t("Number of installments")} value={count} whole

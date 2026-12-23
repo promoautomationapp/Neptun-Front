@@ -23,3 +23,12 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.cs-picker-color-choices {
+  margin-block: 8px;
+  padding: 10px;
+  border: 1px solid #d9e3eb;
+  border-radius: 8px;
+}
+.cs-picker-color-choices > summary { cursor: pointer; font-weight: 700; }
+.cs-picker-color-choices > .cs-field { margin-top: 8px; }

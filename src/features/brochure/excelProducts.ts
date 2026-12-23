@@ -99,8 +99,8 @@ export function inferExcelProductColumns(headers: readonly unknown[]) {
     ),
     warrantyCol: find(/garanci|warranty/),
     imageCol: find(/^(?:image|image url|photo|photo url|foto|fotografia)$/),
-    discountCol: find(/^(?:discount(?: \(?(?:percent|percentage|%)\)?)?|zbritj[ae] \(?(?:percent|percentage|perqindje|perqind|%)\)?)$/),
-    savingsEuroCol: find(/^(?:zbritj[ae] \(?(?:euro|eur|€)\)?|kurs(?:e|im|imi|ime|eni)?(?: \(?(?:euro|eur|€)\)?)?|savings \(?(?:euro|eur|€)\)?)$/),
+    discountCol: find(/^(?:discount(?: \(?(?:percent|percentage|%)\)?)?|zbritj[ae](?:\s*\(?(?:percent|percentage|perqindje|perqind|%)\)?)?)$/),
+    savingsEuroCol: find(/^(?:zbritj[ae] \(?(?:euro|eur|€)\)?|kurs(?:e|im|imi|ime|eni)?(?:\s*\(?(?:euro|eur|€|discount)\)?)?|savings \(?(?:euro|eur|€|amount)\)?|discount amount)$/),
     installmentCountCol: find(/^(?:(?:(?:no|nr)\.?|number)\s+(?:of\s+)?installments?|installments?(?: count| months)?|numri i kesteve|nr\.? i kesteve|kestet?)$/),
     headers,
   };
@@ -118,6 +118,14 @@ function worksheetInstallmentCount(row: ImportRow, columns: ExcelProductColumns)
   return parseProductInstallmentCount(cell(row, column));
 }
 
+export function worksheetSavingsCells(row: ImportRow, columns: ExcelProductColumns) {
+  const headings = inferExcelProductColumns(columns.headers || []);
+  return {
+    amount: cell(row, columns.savingsEuroCol ?? headings.savingsEuroCol),
+    percentage: cell(row, columns.discountCol ?? headings.discountCol),
+  };
+}
+
 export function worksheetSavings(
   row: ImportRow,
   columns: ExcelProductColumns,
@@ -125,14 +133,33 @@ export function worksheetSavings(
   sale: Product["sale"] | null,
 ): Partial<Product> {
   if (!columns.preserveWorksheet) return {};
-  const headings = inferExcelProductColumns(columns.headers || []);
-  const euro = parsePrice(cell(row, columns.savingsEuroCol ?? headings.savingsEuroCol));
-  const percent = Math.abs(parsePrice(cell(row, columns.discountCol ?? headings.discountCol).replace(/\s*%$/, "")));
-  const source = euro > 0 ? { value: euro, type: "amount" as const }
-    : percent > 0 && percent <= 100 ? { value: percent, type: "percentage" as const }
-    : undefined;
-  return { brochureSavings: source && Number(regular) > 0 && Number(sale) > 0
-    ? { ...source, regular: Number(regular), sale: Number(sale) } : undefined };
+  const cells = worksheetSavingsCells(row, columns);
+  // Preserve the worksheet's choice of unit. The offer prices determine the value.
+  const type = parsePrice(cells.amount) > 0 ? "amount" :
+    Math.abs(parsePrice(cells.percentage.replace(/%\s*$/, ""))) > 0 ? "percentage" : undefined;
+  const listPrice = Number(regular);
+  const offerPrice = Number(sale);
+  const difference = Math.round((listPrice - offerPrice) * 100) / 100;
+  const value = type === "percentage" ? Math.round((difference / listPrice) * 100) : difference;
+  return {
+    brochureSavings: type && offerPrice > 0 && value > 0 && Number.isFinite(value)
+      ? { type, regular: listPrice, sale: offerPrice, value }
+      : undefined,
+    brochureSavingsManual: undefined,
+  };
+}
+
+/** Earlier imports copied the raw Excel amount onto the badge. Explicit
+ * manual adjustments keep their chosen value, even if it matches the sheet. */
+export function brochureSavingsOverride(product: Pick<Product, "brochureSavings" | "brochureSavingsManual" | "excelSource">) {
+  const source = product.brochureSavings;
+  const cells = product.excelSource?.cells;
+  if (!source || !cells || product.brochureSavingsManual) return source;
+  const raw = worksheetSavingsCells(Object.values(cells), { headers: Object.keys(cells) })[source.type];
+  const value = parsePrice(raw.replace(/%\s*$/, ""));
+  if ((source.type === "percentage" ? Math.abs(value) : value) === source.value)
+    return undefined;
+  return source;
 }
 
 /** Keeps the worksheet's facts without inferring or inventing specifications. */

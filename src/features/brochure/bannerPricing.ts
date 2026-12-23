@@ -32,6 +32,7 @@ export function withBannerPrice<T extends BannerProduct>(
     confirmedAboveRegular: source.confirmedAboveRegular,
     savingMode: source.savingMode,
     brochureSavings: source.brochureSavings,
+    brochureSavingsManual: source.brochureSavingsManual,
     brochureInstallment: source.brochureInstallment,
     brochureInstallmentCount: source.brochureInstallmentCount,
     bannerMonthly: source.bannerMonthly,

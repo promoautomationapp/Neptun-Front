@@ -68,7 +68,7 @@ it("renders future workbook copy verbatim with four details and an explicit warr
   expect(product?.brand).toBe("Samsung");
   expect(product?.brandLogo).toBeUndefined();
   expect(product?.excelSource?.catalogBrand).toBe("LG");
-  expect(product?.brochureSavings).toEqual({ value: 19.2, type: "percentage", regular: 100, sale: 80 });
+  expect(product?.brochureSavings).toEqual({ value: 20, type: "percentage", regular: 100, sale: 80 });
   const root = document.createElement("div");
   const p = product!;
   const campaign: Campaign = { id: "new", name: "New", products: [p], brochureWorkflowVersion: 1, uppercaseFirstFilledDetail: true, theme: "blue", offerStyle: "current" };
@@ -77,7 +77,7 @@ it("renders future workbook copy verbatim with four details and an explicit warr
   const details = Array.from(root.querySelectorAll(".brochure-specs .product-detail-block"));
   expect(details.slice(0, 4).map((detail) => detail.textContent)).toEqual(["Fuqia: 6 W", "bluetooth v6.0", "iOS 27", "Ndryshim në zeri"]);
   expect(details).toHaveLength(5);
-  expect(root.textContent).toContain("19.20%");
+  expect(root.textContent).toContain("20%");
 });
 
 it("leaves future worksheet gaps empty and chooses euro when both discount columns are filled", () => {
@@ -89,11 +89,11 @@ it("leaves future worksheet gaps empty and chooses euro when both discount colum
   const columns = { ...inferBrochureColumns(headers), preserveWorksheet: true, codeCol: 0, priceCol: 7 };
   const products = analyzeBrochureRows(rows, columns, [{ code: "1", name: "Legacy", brand: "Samsung", warranty: "5", specs: { Warranty: "5" } }]).products;
   expect(products[0]).toMatchObject({ brand: "", warranty: "", brochureDetails: [] });
-  expect(products[1]?.brochureSavings).toEqual({ value: 18.75, type: "amount", regular: 100, sale: 80 });
+  expect(products[1]?.brochureSavings).toEqual({ value: 20, type: "amount", regular: 100, sale: 80 });
   const root = document.createElement("div");
   const campaign: Campaign = { id: "new", name: "New", products, brochureWorkflowVersion: 1, theme: "blue", offerStyle: "current" };
   root.innerHTML = renderToStaticMarkup(<ProductPage campaign={campaign} page={brochurePage(products)} />);
   expect(root.querySelector('[data-product-code="1"] .brochure-specs')?.getAttribute("data-empty-details")).toBe("true");
   expect(root.querySelector('[data-product-code="1"] [class*="saving"]')).toBeNull();
-  expect(root.querySelector('[data-product-code="2"]')?.textContent).toContain("18.75€");
+  expect(root.querySelector('[data-product-code="2"]')?.textContent).toContain("20€");
 });

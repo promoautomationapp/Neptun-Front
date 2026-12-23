@@ -1,6 +1,9 @@
 import { needsFinishDecision, type FinishDecision } from "./finishReview";
 import { catalogFinishReview } from "./catalogFinishReview";
 import { FinishChoices } from "./FinishChoices";
+import { PickerColorChoices, usePickerColors } from "./PickerColorChoices";
+import { SavingsWarnings } from "./SavingsWarnings";
+import { worksheetSavingsWarnings } from "./compareSavings";
 import { reuseImportedProductPhotos } from "./savedWorksheetPhotos";
 import { driloninDesign, setDriloninValidity } from "./driloninPresets";
 import { DetailsPlacementChoices } from "./DetailsPlacementChoices";
@@ -824,6 +827,7 @@ export function ImportSales({
   onClose,
 }: ImportSalesProps) {
   const [fileName, setFileName] = useState("");
+  const pickerColors = usePickerColors();
   const [sheets, setSheets] = useState<
     Array<ImportSheet & { startColumn: number }>
   >([]);
@@ -874,6 +878,7 @@ export function ImportSales({
     ]),
   ], [catalog, correctionCampaign?.products]);
   function applyTable(table: ImportTable) {
+    pickerColors.reset();
     setHeaders(table.headers);
     setDecisions({});
     setRows(table.rows);
@@ -1017,9 +1022,16 @@ export function ImportSales({
   const finishReviews = unpositioned?.reviews ?? brochureAnalysis.finishReviews;
   const needsDecision = finishReviews.some(review =>
     needsFinishDecision(review, decisions[review.key]));
-  const ready = isBrochureImport
+  const ready = pickerColors.apply(isBrochureImport
     ? sortBrochureProducts(candidates)
-    : unpositioned?.products ?? candidates;
+    : unpositioned?.products ?? candidates);
+  const excelSavingsWarnings = useMemo(() => worksheetSavingsWarnings(
+    rows,
+    correctionsOnly
+      ? { ...correctionColumns, codeCol, priceCol: correctionPriceCol }
+      : { ...brochureColumns, codeCol, priceCol },
+    rowOffset,
+  ), [rows, correctionsOnly, correctionColumns, brochureColumns, codeCol, correctionPriceCol, priceCol, rowOffset]);
   const correctionSheet = useMemo((): BrochureCorrectionSheet => ({
     rows,
     columns: {
@@ -1062,6 +1074,7 @@ export function ImportSales({
           {busy ? t("Reading spreadsheet…") : t("Choose file")}
         </FileUpload>
       </div>
+      <SavingsWarnings warnings={excelSavingsWarnings} source="excel" expanded />
       {canCorrect && (
         <div className="cs-import-sheet-rules cs-import-corrections-option">
           <label>
@@ -1391,6 +1404,7 @@ export function ImportSales({
             <FinishChoices manual={!isBrochureImport} key={review.key} review={review} decision={decisions[review.key]}
               setDecisions={setDecisions} />
           ))}
+          <PickerColorChoices products={ready} onChange={pickerColors.edit} />
           {isBrochureImport && (
             <BrochureImportNotices
               warnings={brochureAnalysis.warnings}
@@ -1797,8 +1811,10 @@ export function ManualPicker({
     });
   }
   const [decisions, setDecisions] = useState<Record<string, FinishDecision>>({});
-  const { reviews, products: ready } = useMemo(() =>
+  const pickerColors = usePickerColors();
+  const { reviews, products: priced } = useMemo(() =>
     catalogFinishReview(Object.values(selected).filter(validSale), decisions), [selected, decisions]);
+  const ready = pickerColors.apply(priced);
   const needsDecision = reviews.some(review => needsFinishDecision(review, decisions[review.key]));
   return (
     <Modal
@@ -1910,6 +1926,7 @@ export function ManualPicker({
               {t("Choose products from the left to prepare their prices.")}
             </div>
           )}
+          <PickerColorChoices products={ready} onChange={pickerColors.edit} />
           <div className="cs-selected-list">
             {reviews.map(review => (
               <FinishChoices manual key={review.key} review={review} decision={decisions[review.key]}

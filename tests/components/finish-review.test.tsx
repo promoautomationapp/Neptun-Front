@@ -279,3 +279,19 @@ it("never overwrites an editor who chose a set while AI was checking", async () 
   expect(set.checked).toBe(true);
   expect(view.queryByText(/AI suggested/)).toBeNull();
 });
+
+
+it("removes a color in the picker while keeping its original variant SKU", async () => {
+  api.mockResolvedValueOnce(ticket(reply(labels)));
+  const apply = vi.fn();
+  const view = await upload(apply);
+  await view.findByText(/AI suggested/);
+  fireEvent.click(view.getByText("Manage color circles"));
+  fireEvent.click(view.getByRole("button", { name: "Remove color circle 3" }));
+  api.mockResolvedValueOnce({ items: [] });
+  fireEvent.click(view.getByRole("button", { name: /Add 1 product/ }));
+  await waitFor(() => expect(apply).toHaveBeenCalledOnce());
+  const [offer] = apply.mock.calls[0]![0];
+  expect(productColors(offer).map(color => color.variantCode)).toEqual(["101", "102", "104"]);
+  expect(offer.brochureVariants.map((variant: { code: string }) => variant.code)).toEqual(["101", "102", "103", "104"]);
+});

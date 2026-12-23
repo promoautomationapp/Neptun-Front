@@ -54,6 +54,7 @@ export function bannerProductOffer(
     brochureSavings: product.excelSource?.preserveWorksheet
       ? product.brochureSavings
       : undefined,
+    brochureSavingsManual: product.brochureSavingsManual,
     savingMode:
       layered || product.excelSource?.preserveWorksheet
         ? product.savingMode
@@ -407,6 +408,7 @@ export function importProductBanners(
         existing.productBanner.offer = {
           ...offer,
           bannerDisplayName: existing.productBanner.offer?.bannerDisplayName,
+          brochureSavingsManual: existing.productBanner.offer?.brochureSavingsManual ?? offer.brochureSavingsManual,
           brochureColorSwatches: existing.productBanner.offer?.brochureColorSwatches ?? offer.brochureColorSwatches,
           hideColors: existing.productBanner.offer?.hideColors ?? offer.hideColors,
           image: existing.productBanner.offer?.image || offer.image,

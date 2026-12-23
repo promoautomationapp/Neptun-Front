@@ -1,3 +1,4 @@
+import { brochureSavingsOverride } from "./excelProducts";
 import React from "react";
 import type { Product } from "../../domain/models";
 import {
@@ -123,7 +124,7 @@ export function ReferenceSavingArtwork({
     product.regular,
     product.sale,
     savingMode,
-    product.brochureSavings,
+    brochureSavingsOverride(product),
   );
   if (!saving) return null;
   const { parts } = standardFrame ? geometry.iphone : priceCardSource(product);
@@ -206,7 +207,7 @@ export function ReferencePriceCard({
     product.regular,
     product.sale,
     savingMode,
-    product.brochureSavings,
+    brochureSavingsOverride(product),
   );
   const monthly = artworkInstallment(
     product.sale,

@@ -15,6 +15,8 @@ import { confirmDialog } from "../../components/dialogs";
 import { ActionMenu } from "../brochure/ActionMenu";
 import { BrochurePreview } from "../brochure/BrochurePreview";
 import { BrochureImportNotices } from "../brochure/BrochureImportNotices";
+import { SavingsWarnings } from "../brochure/SavingsWarnings";
+import { brochureBadgeSavingsWarnings, savedWorksheetSavingsWarnings } from "../brochure/compareSavings";
 import { BrochurePageNavigator } from "../brochure/BrochurePageNavigator";
 import { BrochurePagination } from "../brochure/BrochurePagination";
 import { BrochureZoomControls } from "../brochure/BrochureZoomControls";
@@ -2373,6 +2375,9 @@ export function BrochureEditor({
     };
   }, [campaign, printCampaign, getPrintCampaign]);
   const pages = useMemo(() => splitPages(campaign), [campaign]);
+  const badgeWarnings = useMemo(() => brochureBadgeSavingsWarnings(campaign, pages,
+    Array.from({ length: pages.length + 1 }, (_, index) => index)), [campaign, pages]);
+  const excelWarnings = useMemo(() => savedWorksheetSavingsWarnings(campaign.products), [campaign.products]);
   const pageFormat = resolveBrochureFormat(campaign);
   const formatGeometry = brochureExportGeometry(printCampaign ?? browserPrintCampaign ?? campaign);
   const televisions = useMemo(() => campaignTelevisionPhotos(campaign), [campaign]);
@@ -3730,6 +3735,12 @@ export function BrochureEditor({
               {toolbarCollapsed && <span>{t("Show toolbar")}</span>}
             </button>
           </div>
+          {!inlinePreview && !readOnly && (
+            <>
+              <SavingsWarnings source="brochure" warnings={badgeWarnings} />
+              <SavingsWarnings source="excel" warnings={excelWarnings} />
+            </>
+          )}
           {positioningProducts && (
             <BrochureProductLayoutTool
               key={`${campaign.id}-${artworkPageKey}`}

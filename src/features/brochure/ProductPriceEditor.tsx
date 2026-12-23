@@ -1,3 +1,4 @@
+import { brochureSavingsOverride } from "./excelProducts";
 import { nextSavingMode } from "./InlinePriceEditor";
 import { ColorField } from "./ColorField";
 import React, { useState } from "react";
@@ -49,6 +50,7 @@ export function ProductPriceEditor({
       | "brochureInstallmentCount"
       | "savingsBadge"
       | "brochureSavings"
+      | "brochureSavingsManual"
     >,
     applyBadgeToAll: boolean,
   ) => void;
@@ -113,7 +115,7 @@ export function ProductPriceEditor({
   const editingSaving = saving > 0 && savingMode !== "none" && savingInput !== undefined;
   const invalidSaving = editingSaving && savingInput !== null &&
     !(Number.isFinite(savingValue) && savingValue >= 0.01 && savingValue <= savingMaximum);
-  let brochureSavings = product.brochureSavings;
+  let brochureSavings = brochureSavingsOverride(product);
   if (editingSaving) {
     brochureSavings = undefined;
     if (savingInput !== null && !invalidSaving) {
@@ -147,6 +149,7 @@ export function ProductPriceEditor({
     regular: regularAmount,
     sale: saleAmount,
     brochureSavings,
+    brochureSavingsManual: editingSaving && brochureSavings ? true as const : product.brochureSavingsManual,
     savingsBadge: {
       ...badgeColors,
       image: badgeImage,
@@ -471,7 +474,10 @@ export function ProductPriceEditor({
                   brochureInstallmentCount: installments,
                 }),
                 savingMode,
-                ...(editingSaving && { brochureSavings }),
+                ...(editingSaving && {
+                  brochureSavings,
+                  brochureSavingsManual: brochureSavings ? true : undefined,
+                }),
                 savingsBadge: Object.keys(appearance).length ? appearance : undefined,
                 confirmedAboveRegular: higher && confirmedHigher,
                 ...(standardLayout && hasManualRowLayout && {

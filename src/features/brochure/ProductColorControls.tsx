@@ -3,10 +3,11 @@ import { Modal } from "../../components/Modal";
 import type { BrochureColorSwatch, Product } from "../../domain/models";
 import { ColorField } from "./ColorField";
 import { EditorIcon } from "./EditorIcon";
-import { bundleMemberByCode, updateBundleMember } from "./bundleMemberUpdates";
+import { updateBundleMember } from "./bundleMemberUpdates";
 import { productColors } from "./colors";
 import { t } from "./i18n";
 import { showProductColors } from "./worksheetDisplay";
+import { worksheetColorGroup } from "./campaignColorVariants";
 import "../../styles/product-color-controls.css";
 
 type ColorChanges = Pick<
@@ -17,11 +18,16 @@ type ColorChanges = Pick<
 export function ProductColorFields({
   product,
   onChange,
+  automaticColors,
 }: {
   product: Product;
   onChange: (changes: ColorChanges) => void;
+  automaticColors?: BrochureColorSwatch[];
 }) {
-  const colors = productColors(product);
+  const colors =
+    product.brochureColorSwatches === undefined && automaticColors
+      ? automaticColors
+      : productColors(product);
   const visible = showProductColors(product, colors.length);
   const automatic =
     product.brochureColorSwatches === undefined &&
@@ -29,11 +35,11 @@ export function ProductColorFields({
   const swatches = colors.map((color) => ({
     ...color,
     id: color.id || color.name,
-    variantCode: product.brochureColorSwatches
-      ? color.variantCode
-      : product.brochureVariants?.find(
-          ({ color: variant }) => variant?.name === color.name,
-        )?.code,
+    variantCode:
+      color.variantCode ??
+      product.brochureVariants?.find(
+        ({ color: variant }) => variant?.name === color.name,
+      )?.code,
   }));
   const save = (next: BrochureColorSwatch[]) =>
     onChange({ brochureColorSwatches: next });
@@ -125,6 +131,64 @@ function leafMembers(product: Product): Product[] {
     : [product];
 }
 
+export function OfferColorFields({
+  product,
+  onChange,
+}: {
+  product: Product;
+  onChange: (changes: Partial<Product>) => void;
+}) {
+  const [selected, setSelected] = useState("");
+  const group = worksheetColorGroup(product);
+  const members =
+    product.bundleProducts?.length && !group ? leafMembers(product) : [];
+  const member = members.find((item) => item.code === selected) ?? members[0];
+  if (!member)
+    return (
+      <ProductColorFields
+        product={product}
+        onChange={onChange}
+        automaticColors={group?.colors}
+      />
+    );
+  return (
+    <>
+      <label className="cs-product-color-toggle">
+        <input
+          type="checkbox"
+          checked={product.hideColors !== true}
+          onChange={(event) =>
+            onChange({ hideColors: !event.currentTarget.checked })
+          }
+        />
+        {t("Show color circles for this offer")}
+      </label>
+      <label className="cs-field">
+        <span>{t("Product")}</span>
+        <select
+          value={member.code}
+          onChange={(event) => setSelected(event.currentTarget.value)}
+        >
+          {members.map((item) => (
+            <option key={item.code} value={item.code}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ProductColorFields
+        key={member.code}
+        product={member}
+        onChange={(changes) =>
+          onChange({
+            bundleProducts: updateBundleMember(product, member.code, changes),
+          })
+        }
+      />
+    </>
+  );
+}
+
 export function ProductColorEditor({
   product,
   onChange,
@@ -134,53 +198,9 @@ export function ProductColorEditor({
   onChange: (changes: Partial<Product>) => void;
   onClose: () => void;
 }) {
-  const [selected, setSelected] = useState("");
-  const members = product.bundleProducts?.length ? leafMembers(product) : [];
-  const member = bundleMemberByCode(product, selected) ?? members[0];
   return (
     <Modal title={t("Color circles")} kicker={product.name} onClose={onClose}>
-      {member ? (
-        <>
-          <label className="cs-product-color-toggle">
-            <input
-              type="checkbox"
-              checked={product.hideColors !== true}
-              onChange={(event) =>
-                onChange({ hideColors: !event.currentTarget.checked })
-              }
-            />
-            {t("Show color circles for this offer")}
-          </label>
-          <label className="cs-field">
-            <span>{t("Product")}</span>
-            <select
-              value={member.code}
-              onChange={(event) => setSelected(event.currentTarget.value)}
-            >
-              {members.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <ProductColorFields
-            key={member.code}
-            product={member}
-            onChange={(changes) =>
-              onChange({
-                bundleProducts: updateBundleMember(
-                  product,
-                  member.code,
-                  changes,
-                ),
-              })
-            }
-          />
-        </>
-      ) : (
-        <ProductColorFields product={product} onChange={onChange} />
-      )}
+      <OfferColorFields product={product} onChange={onChange} />
       <div className="cs-modal-actions">
         <button type="button" className="cs-button primary" onClick={onClose}>
           {t("Done")}

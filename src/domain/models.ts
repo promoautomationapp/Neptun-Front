@@ -443,6 +443,7 @@ export interface Product {
     regular: number;
     sale: number;
   };
+  brochureSavingsManual?: true;
   brochureInstallment?: { amount: number; count: number; sale: number };
   bannerMonthly?: { amount: number; count: number; sale: number };
   brochureInstallmentCount?: number;
@@ -621,6 +622,7 @@ export type BannerProduct = Pick<
   | "image"
   | "excelSource"
   | "brochureSavings"
+  | "brochureSavingsManual"
   | "savingMode"
   | "brand"
   | "brandLogo"

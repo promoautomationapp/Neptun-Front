@@ -1,3 +1,4 @@
+import { brochureSavingsOverride } from "./excelProducts";
 import React from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Product } from "../../domain/models";
@@ -16,6 +17,7 @@ import {
   redPriceRuns,
   redReferenceRunSize,
   redRunInkBounds,
+  redTextWidth,
   redSvgRuns,
 } from "./redPriceModel";
 import type { RedPriceRun } from "./redPriceModel";
@@ -336,7 +338,7 @@ export function SavingsCircleArtwork({
     product.regular,
     product.sale,
     savingMode,
-    product.brochureSavings,
+    brochureSavingsOverride(product),
   );
   if (!saving || product.brochureContentPlacement?.saving?.hidden === true)
     return null;
@@ -349,8 +351,8 @@ export function SavingsCircleArtwork({
   // Text lies above/below the center, where the circular edge is narrower.
   // Reserve a safe chord for both lines and apply the source tracking.
   const textWidth = circle.width * 0.7;
-  const longAmount = savingMode !== "percentage" && /^\d{4,}/.test(saving.text);
-  const amountText = longAmount ? saving.text.replace(/€$/, " €") : saving.text;
+  const amountWidth = circle.width * 0.78;
+  const amountText = saving.text;
   const labelTracking = Number(parts.saving.runs[0]?.tracking || 0) / 1000;
   const amountTracking = Number(parts.saving.runs[2]?.tracking || 0) / 1000;
   const labelSize = fittedRedText(
@@ -363,10 +365,13 @@ export function SavingsCircleArtwork({
   const amountSize = fittedRedText(
     amountText,
     redReferenceRunSize(parts.saving.runs, 2),
-    textWidth,
+    amountWidth / 0.82,
     "bold",
     amountTracking,
   );
+  const naturalAmountWidth = redTextWidth(amountText, amountSize, "bold", amountTracking);
+  const amountColor = colors.textColor || defaultTextColor ||
+    (blackFriday ? "#000000" : "var(--brochure-price-saving, #ef4023)");
   return (
     <svg
       className="savings-circle-artwork"
@@ -386,10 +391,7 @@ export function SavingsCircleArtwork({
         <path d={circle.path} fill={colors.backgroundColor || "#fff"} />
       )}
       <g
-        fill={
-          colors.textColor || defaultTextColor ||
-          (blackFriday ? "#000000" : "var(--brochure-price-saving, #ef4023)")
-        }
+        fill={amountColor}
         textAnchor="middle"
       >
         <text
@@ -409,6 +411,11 @@ export function SavingsCircleArtwork({
           y={amountBaseline[1]}
           fontSize={amountSize}
           style={{ ...typography, fontWeight: 700 }}
+          stroke={amountColor}
+          strokeWidth={amountSize * 0.023}
+          paintOrder="stroke"
+          textLength={naturalAmountWidth > amountWidth ? amountWidth : undefined}
+          lengthAdjust={naturalAmountWidth > amountWidth ? "spacingAndGlyphs" : undefined}
           letterSpacing={amountSize * amountTracking}
           transform={`rotate(-1 ${amountBaseline.join(" ")})`}
         >
@@ -435,7 +442,7 @@ export function RedReferenceSavings({
     product.regular,
     product.sale,
     savingMode,
-    product.brochureSavings,
+    brochureSavingsOverride(product),
   );
   if (!saving || product.brochureContentPlacement?.saving?.hidden === true)
     return null;

@@ -7,6 +7,7 @@ const importFields = [
   "bundleCodes",
   "brochureSharedBundleDetails",
   "brochureVariants",
+  "brochureSavingsManual",
   "setSourceRows",
   "brochureCode",
   "brochureDetails",

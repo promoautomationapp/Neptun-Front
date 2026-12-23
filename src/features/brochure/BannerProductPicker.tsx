@@ -9,6 +9,7 @@ import { createBundleOffer, importCode } from "./productBundles";
 import { commonProductInstallmentCount } from "./productInstallment";
 import { parsePrice } from "./utils";
 import { t } from "./i18n";
+import { PickerColorChoices, usePickerColors } from "./PickerColorChoices";
 
 const pageSize = 40;
 
@@ -61,6 +62,7 @@ export function BannerProductPicker({
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(pageSize);
   const [selected, setSelected] = useState(selectedProducts);
+  const pickerColors = usePickerColors();
   const [collaboration, setCollaboration] = useState(false);
   const [price, setPrice] = useState("");
   const [savingMode, setSavingMode] = useState<"amount" | "percentage">(
@@ -256,6 +258,11 @@ export function BannerProductPicker({
                 </Field>
               </>
             )}
+            <PickerColorChoices
+              banner
+              products={pickerColors.apply(bundle ? [bundle] : selected)}
+              onChange={pickerColors.edit}
+            />
             <Button
               tone="primary"
               disabled={
@@ -263,7 +270,7 @@ export function BannerProductPicker({
                 (selected.length > 1 && collaboration && !validBundle)
               }
               onClick={() =>
-                onChoose(
+                onChoose(pickerColors.apply(
                   bundle
                     ? [
                         {
@@ -275,7 +282,7 @@ export function BannerProductPicker({
                         },
                       ]
                     : selected,
-                )
+                ))
               }
             >
               {t("Use selected products")}

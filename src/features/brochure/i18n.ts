@@ -1,4 +1,13 @@
 const translations: Record<string, string> = {
+  "Excel row": "Rreshti në Excel",
+  "Imported savings are calculated from brochure prices.": "Kursimet e importuara llogariten nga çmimet në broshurë.",
+  "Excel savings errors": "Gabime të kursimit në Excel",
+  "Incorrect savings on brochure badges": "Kursime të pasakta në shenjat e broshurës",
+  "On badge": "Në shenjë",
+  "Correct from prices": "Vlera e saktë nga çmimet",
+  "Save vector PDF anyway": "Ruaj PDF vektorial gjithsesi",
+  "Review the updated savings warnings before downloading.": "Kontrollo paralajmërimet e përditësuara të kursimit para shkarkimit.",
+  "Manage color circles": "Menaxho rrathët e ngjyrave",
   "Checking color variants with AI…": "Duke kontrolluar ngjyrat me AI…",
   "Please confirm whether these are color variants.": "Konfirmo nëse këto janë variante të të njëjtit produkt me ngjyra të ndryshme.",
   "AI suggested these colors. You can adjust them below.": "AI sugjeroi këto ngjyra. Mund t’i ndryshosh më poshtë.",

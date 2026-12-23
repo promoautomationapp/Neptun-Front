@@ -24,6 +24,8 @@ import { coverProducts } from "./campaignPages";
 import { productPdfLinkCoverage, productPdfLinks } from "./pdfProductLinks";
 import { brochureExportSnapshot, logBrochureExport } from "./brochureExportActivity";
 import { brochureIsOffline } from "./brochureDraftImages";
+import { SavingsWarnings } from "./SavingsWarnings";
+import { brochureBadgeSavingsWarnings, savedWorksheetSavingsWarnings } from "./compareSavings";
 
 function neptunExportImage(source: string) {
   if (brochureIsOffline()) return;
@@ -696,17 +698,18 @@ export function BrochureExport({
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [unavailablePhotos, setUnavailablePhotos] = useState<string[]>([]);
+  const [updatedSavings, setUpdatedSavings] = useState<ReturnType<typeof brochureBadgeSavingsWarnings> | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const currentPage = Math.max(0, Math.min(pageCount - 1, pageIndex));
   const selectedIndexes =
     scope === "all"
       ? Array.from({ length: pageCount }, (_, index) => index)
       : [currentPage];
-  const linkCoverage = productPdfLinkCoverage(
-    selectedIndexes.flatMap((index) =>
-      index === 0 ? coverProducts(campaign) : pages[index - 1]?.products || [],
-    ),
+  const selectedProducts = selectedIndexes.flatMap((index) =>
+    index === 0 ? coverProducts(campaign) : pages[index - 1]?.products || [],
   );
+  const linkCoverage = productPdfLinkCoverage(selectedProducts);
+  const excelWarnings = savedWorksheetSavingsWarnings(selectedProducts);
   const knownMissing = selectedIndexes.flatMap((index) =>
     missingExportPhotos(
       index === 0 ? coverProducts(campaign) : pages[index - 1]?.products || [],
@@ -715,18 +718,35 @@ export function BrochureExport({
     ),
   );
   const warnings = unavailablePhotos.length ? unavailablePhotos : knownMissing;
+  const savingsWarnings = updatedSavings ?? brochureBadgeSavingsWarnings(campaign, pages, selectedIndexes);
   function resetPreparedDownload() {
     setUnavailablePhotos([]);
+    setUpdatedSavings(null);
     setError("");
   }
 
-  async function download() {
-    if (busy) return;
+  function currentCampaignForDownload() {
     const latest = getCurrentCampaign ? getCurrentCampaign() : campaign;
     if (!latest) {
       setError(t("This brochure has been deleted."));
       return;
     }
+    const layout = exportLayout(latest);
+    const indexes = scope === "all" ? Array.from({ length: layout.pageCount }, (_, index) => index)
+      : [Math.min(pageIndex, layout.pageCount - 1)];
+    const latestWarnings = brochureBadgeSavingsWarnings(latest, layout.pages, indexes);
+    if (latestWarnings.length && JSON.stringify(latestWarnings) !== JSON.stringify(savingsWarnings)) {
+      setUpdatedSavings(latestWarnings);
+      setError(t("Review the updated savings warnings before downloading."));
+      return;
+    }
+    return latest;
+  }
+
+  async function download() {
+    if (busy) return;
+    const latest = currentCampaignForDownload();
+    if (!latest) return;
     const { pageCount, pages, geometry: fullGeometry, labels } = exportLayout(latest);
     const selectedPage = Math.max(0, Math.min(pageCount - 1, pageIndex));
     const indexes = scope === "all" ? Array.from({ length: pageCount }, (_, index) => index) : [selectedPage];
@@ -744,7 +764,7 @@ export function BrochureExport({
     );
     setBusy(true);
     setError("");
-    resetPreparedDownload();
+    setUnavailablePhotos([]);
     setRenderJob({ campaign: latest, settings });
     try {
       const unavailable = new Set<string>();
@@ -1082,6 +1102,13 @@ export function BrochureExport({
               {error}
             </p>
           )}
+          <SavingsWarnings warnings={savingsWarnings} source="brochure" expanded />
+          {excelWarnings.length > 0 && (
+            <>
+              <SavingsWarnings warnings={excelWarnings} source="excel" />
+              <p className="cs-export-note">{t("Imported savings are calculated from brochure prices.")}</p>
+            </>
+          )}
           {warnings.length > 0 && (
             <div className="cs-export-missing-photos" role="alert">
               <strong>{t("Some photos are missing or unavailable")}</strong>
@@ -1109,8 +1136,10 @@ export function BrochureExport({
             {t("Cancel")}
           </Button>
           {format === "pdf" && onPrintPdf && (
-            <Button disabled={busy} onClick={() => onPrintPdf(scope === "one" ? currentPage : undefined)}>
-              {t("Save vector PDF")}
+            <Button disabled={busy} onClick={() => {
+              if (currentCampaignForDownload()) onPrintPdf(scope === "one" ? currentPage : undefined);
+            }}>
+              {t(savingsWarnings.length ? "Save vector PDF anyway" : "Save vector PDF")}
             </Button>
           )}
           <Button
@@ -1120,7 +1149,7 @@ export function BrochureExport({
           >
             {busy
               ? t("Preparing export…")
-              : `↓ ${t(unavailablePhotos.length ? "Retry" : warnings.length ? "Download anyway" : "Download")} ${format.toUpperCase()}${scope === "all" && format !== "pdf" ? " ZIP" : ""}`}
+              : `↓ ${t(unavailablePhotos.length ? "Retry" : warnings.length || savingsWarnings.length ? "Download anyway" : "Download")} ${format.toUpperCase()}${scope === "all" && format !== "pdf" ? " ZIP" : ""}`}
           </Button>
         </div>
       </Modal>

@@ -174,3 +174,34 @@ it("pauses a prepared download for a broken photo, then saves without rendering 
   expect(close).toHaveBeenCalledOnce();
   expect(toCanvas).toHaveBeenCalledTimes(captures);
 });
+
+it("shows the actual and correct savings for the pages selected to download", async () => {
+  const offer: Product = {
+    code: "84068408", name: "Deepcool CC550", regular: 1799, sale: 1349,
+    brochurePage: 2, brochureSavings: { value: 50, type: "amount", regular: 1799, sale: 1349 },
+  };
+  const view = render(<BrochureExport campaign={{ id: "download", name: "Offers",
+    products: [offer], savingMode: "amount", includeStoresPage: false }}
+    settings={{ stores: [], contact: {} }} onClose={close} />);
+  expect(view.getByText("Incorrect savings on brochure badges (1)")).toBeTruthy();
+  expect(view.getByText(/Kurseni · On badge/).textContent).toMatch(/50 €.*450 €/);
+  expect(view.getByRole("button", { name: /Download anyway PDF/ })).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: "One page" }));
+  expect(view.queryByText(/Incorrect savings on brochure badges/)).toBeNull();
+});
+
+it("checks new savings after the download window is already open", () => {
+  const product: Product = {
+    code: "84068408", name: "Deepcool CC550", regular: 1799, sale: 1349, brochurePage: 2, savingMode: "percentage",
+  };
+  const campaign: Campaign = { id: "export", name: "Offers",
+    products: [product], savingMode: "percentage", includeStoresPage: false };
+  const later = { ...campaign, products: [{ ...product, brochureSavings: {
+    value: 12, type: "percentage" as const, regular: 1799, sale: 1349,
+  } }] };
+  const view = render(<BrochureExport campaign={campaign} getCurrentCampaign={() => later}
+    settings={{ stores: [], contact: {} }} onClose={close} />);
+  fireEvent.click(view.getByRole("button", { name: /Download.*PDF/ }));
+  expect(save).not.toHaveBeenCalled();
+  expect(view.getByText(/Zbritje · On badge/).textContent).toMatch(/12%.*25%/);
+});
