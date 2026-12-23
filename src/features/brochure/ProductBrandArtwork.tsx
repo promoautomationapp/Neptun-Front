@@ -12,9 +12,10 @@ import type { Campaign, Product } from "../../domain/models";
 interface Props {
   campaign: Campaign;
   product: Product;
+  placedLogo?: boolean;
   onChange?: (field: keyof Product, value: Product[keyof Product]) => void;
 }
-export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
+export function ProductBrandArtwork({ campaign, product, placedLogo, onChange }: Props) {
   const upload = React.useRef<HTMLInputElement>(null);
   const chooseImage = useImagePicker();
   const [error, setError] = React.useState("");
@@ -31,6 +32,11 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
     .find((url) => url && !unavailable.includes(url));
   const defaultLogoSize = !product.detailBlockPlacements?.__brand;
   const brand = name.toUpperCase();
+  if (placedLogo) return (
+    <ProductDetailBlock product={product} detailKey="__brand" className="brochure-brand-artwork">
+      <strong className="brochure-brand-mark" aria-hidden="true" />
+    </ProductDetailBlock>
+  );
   // Apple uses a separate page/offer Authorised Reseller mark. A saved source logo
   // is not a request to repeat it on every offer; staff can explicitly restore it.
   if (

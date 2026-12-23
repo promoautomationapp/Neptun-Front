@@ -1,5 +1,35 @@
 import type { Campaign, Product } from "../../domain/models";
-import { normalizeBrandLogoName } from "./brandLogos";
+import { brochureBrandName, normalizeBrandLogoName } from "./brandLogos";
+import { isExtraProductImage } from "./productArtwork";
+
+export function placedBrandLogo(product: Product) {
+  const words = (s: string) => s.toUpperCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const brand = words(brochureBrandName(product));
+  return product.productArtworks?.find(layer => {
+    if (!isExtraProductImage(layer) || layer.hidden || layer.opacity === 0) return false;
+    const label = words(layer.label || "");
+    return /^(?:BRAND |MANUFACTURER )?LOGO$/.test(label) ||
+      (brand && /\bLOGO\b/.test(label) && ` ${label} `.includes(` ${brand} `));
+  });
+}
+
+/** New brochures inherit saved logo assets, never the old card's coordinates. */
+export function inheritUploadedBrandLogos(campaign: Campaign, accessible: readonly Campaign[]) {
+  const chosen = new Set(Object.keys(campaign.brandLogos || {}).map(normalizeBrandLogoName));
+  const recent = accessible.filter(c => !c.disabledAt && c.id !== campaign.id)
+    .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  for (const previous of recent) {
+    for (const p of campaignBrandLogoProducts(previous)) {
+      const brand = normalizeBrandLogoName(brochureBrandName(p));
+      if (!brand || chosen.has(brand)) continue;
+      const source = placedBrandLogo(p)?.image || p.brandLogo;
+      if (source && /^\/api\/assets\/[a-f0-9-]{36}$/i.test(source)) {
+        (campaign.brandLogos ||= {})[brand] = source;
+        chosen.add(brand);
+      }
+    }
+  }
+}
 
 /** Includes set members, which can carry an independent manufacturer logo. */
 export function campaignBrandLogoProducts(

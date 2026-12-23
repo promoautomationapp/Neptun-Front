@@ -225,6 +225,7 @@ import {
 } from "../brochure/imageReview";
 import { BrandLogoManager } from "../brochure/BrandLogoManager";
 import { brochureBrandName, loadPreparedBrandLogos } from "../brochure/brandLogos";
+import { inheritUploadedBrandLogos } from "../brochure/campaignBrandLogos";
 import {
   mergeCampaignSnapshots,
   confirmMissingCampaign,
@@ -6215,6 +6216,7 @@ export default function App({
   }
   function createCampaign(item: Campaign) {
     if (!user || isBrochurePm(user)) return;
+    inheritUploadedBrandLogos(item, latestCampaigns.current);
     if (item.brochureWorkflowVersion !== 1 && usesSharedProductDefaults(item))
       item.products = item.products.map(withImportedCatalogBrand);
     if (item.products.some((product) => Number.isInteger(product.brochurePage))) {
@@ -6462,6 +6464,7 @@ export default function App({
     if (item.disabledAt || !user || isBrochurePm(user)) return;
     const copy = structuredClone(item);
     copy.id = crypto.randomUUID();
+    inheritUploadedBrandLogos(copy, latestCampaigns.current);
     copy.brochureWorkflowVersion = 1;
     delete copy.brochureEditLock;
     delete copy.pmCanEditBrochure;

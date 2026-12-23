@@ -2,6 +2,7 @@ import { bannerPriceSources, withBannerPrice } from "./bannerPricing";
 import { createPortal } from "react-dom";
 import { blackFridayStoresContent, blackFridayStoresPageContent } from "./blackFridayStores";
 import { brandLogoRenderMode } from "./brandLogoAppearance";
+import { placedBrandLogo } from "./campaignBrandLogos";
 import {
   isBlackFridayBrochure,
   isBlackCollectionBrochure,
@@ -1776,7 +1777,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
           />
         )}
         brand={
-          product.hideBrandLogo || appleBranding ? null : (
+          product.hideBrandLogo || appleBranding || (!photoReplaced && placedBrandLogo(product)) ? null : (
             <div
               className="large-bundle-brand-artwork brochure-brand-mark"
               {...rotate("brand", `${t("Brand logo")} · ${product.name}`, regionStyle(contentPlacement.brand))}
@@ -2047,6 +2048,7 @@ function StandardProductCard({
   const explicitSelection = excelSpecs || product.autoSpecsDisabled;
   const renderProductArtwork = !photoReplaced && (sharedBlackFridayArtwork || !blackFriday ||
     (isBlackCollectionBrochure(campaign) && !Array.isArray(product.productArtworks)));
+  const hasPlacedLogo = renderProductArtwork && Boolean(placedBrandLogo(product));
   const eligibleSpecs = renderProductArtwork ? defaultInverterRows(product, campaign, allSpecs) : allSpecs;
   const printableSpecs = eligibleSpecs.filter(
     ([key, value]) => !isWarrantyDetail(key, value) && (selectedSpecs
@@ -2474,7 +2476,7 @@ function StandardProductCard({
   };
   const colorsWithBrand =
     Boolean(driloninDesign(campaign)) && !product.detailBlockPlacements?.__colors;
-  const colorsWithReseller = colorsWithBrand && appleBranding === "offer";
+  const colorsWithReseller = colorsWithBrand && appleBranding === "offer" && !hasPlacedLogo;
   const colorsAboveDetails =
     blueReference && !colorsWithBrand && !product.detailBlockPlacements?.__colors;
   const showColors = colorGroup
@@ -2522,7 +2524,7 @@ function StandardProductCard({
         <DetailText>{`${warranty.count} ${warranty.unit} GARANCION`}</DetailText>
       </ProductDetailBlock>
     ) : null;
-  const appleReseller = appleBranding === "offer" && (
+  const appleReseller = appleBranding === "offer" && !hasPlacedLogo && (
     <AppleOfferBranding
       campaign={campaign}
       product={product}
@@ -3066,6 +3068,7 @@ function StandardProductCard({
             <ProductBrandArtwork
               campaign={campaign}
               product={product}
+              placedLogo={hasPlacedLogo}
               onChange={changeProduct}
             />
           )}
