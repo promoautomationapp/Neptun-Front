@@ -26,9 +26,11 @@ import {
 export function ProductArtworkControls({
   product,
   onChange,
+  initialEditingId,
   campaign = {},
 }: {
   product: Product;
+  initialEditingId?: string;
   campaign?: Partial<Campaign>;
   onChange: (
     field: keyof Product | ProductArtworkPatch,
@@ -43,7 +45,7 @@ export function ProductArtworkControls({
     : saved;
   const latest = useRef(artworks);
   latest.current = artworks;
-  const [editingId, setEditingId] = useState<string>();
+  const [editingId, setEditingId] = useState(initialEditingId);
   const editing = artworks.find(item => item.id === editingId);
   const member = editing?.memberCode != null ? bundleMemberByCode(product, editing.memberCode) : null;
   const [uploading, setUploading] = useState(false);

@@ -442,7 +442,7 @@ interface BrochureEditorProps extends StoreControlsProps {
   onExport: (page: number) => void;
   onAddProducts: () => void;
   onImportProducts: () => void;
-  onEditImage: (product: Product) => void;
+  onEditImage: (product: Product, artworkId?: string) => void;
   onEditScreen: (product: Product) => void;
   onEditDetails: (product: Product) => void;
   onEditPrice: (product: Product) => void;
@@ -456,6 +456,7 @@ interface SocialSeed {
 interface DetailSelection {
   product: Product;
   focusDetailKey?: string;
+  artworkId?: string;
   editable: boolean;
 }
 type BrochureCssStyle = React.CSSProperties & {
@@ -5378,9 +5379,9 @@ export default function App({
   const imageEditProduct = campaign?.products.find(
     (product) => product.code === imageEditCode,
   );
-  function openProductPhotoEditor(product: Product) {
-    if (campaign?.brochureWorkflowVersion === 1 && product.bundleProducts && product.bundleProducts.length > 1) {
-      setDetail({ product, editable: true, focusDetailKey: "__artwork" });
+  function openProductPhotoEditor(product: Product, artworkId?: string) {
+    if ((artworkId || campaign?.brochureWorkflowVersion === 1) && product.bundleProducts && product.bundleProducts.length > 1) {
+      setDetail({ product, editable: true, focusDetailKey: "__artwork", artworkId });
       return;
     }
     setDetail(null);
@@ -7526,6 +7527,7 @@ export default function App({
       {detail && (
         <Details
           focusDetailKey={detail.focusDetailKey}
+          artworkId={detail.artworkId}
           canLoadCatalogPhotos={catalogPathAllowed(
             productCategoryPath(detail.product),
             access,

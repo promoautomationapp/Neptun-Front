@@ -1495,7 +1495,7 @@ function BannerOfferPhoto({ source, name, cutout, onPointerDown, refine }: {
 }
 
 export interface ProductEditingProps {
-  onEditImage?: (product: Product) => void;
+  onEditImage?: (product: Product, artworkId?: string) => void;
   onEditDetails?: (product: Product, detailKey?: string) => void;
   onEditPrice?: (product: Product) => void;
   onEditSavings?: (product: Product) => void;
@@ -1769,6 +1769,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
             campaign={campaign}
             product={product}
             allowPhotoOverflow
+            onEditPhoto={onEditImage ? artwork => onEditImage(product, artwork.id) : undefined}
             photoAreaRef={photoAreaRef}
             onChange={changeProduct}
             editable={Boolean(changeProduct)}
@@ -2174,7 +2175,7 @@ function StandardProductCard({
     fitAvailableFrame: sharedDefaults && !placement && !sourceFrame?.photo &&
       productDesign.photo.mode === "automatic",
     maximize: allowAnchorDrag && !placement && !sideDetails && !sourceFrame?.photo &&
-      !hasApplePhotos(product) && productDesign.photo.mode === "automatic"
+      (!hasApplePhotos(product) || phonePhoto) && productDesign.photo.mode === "automatic"
       ? phonePhoto ? "phone" : isTelevision(product) ? "tv" : largePhoto || /rroba(?:larese|tharese)/i.test(normalize(product.name)) ? "appliance" : "standard"
       : undefined,
     sizeRatio: photoSizeRatio,
@@ -2648,7 +2649,7 @@ function StandardProductCard({
         className={`brochure-product-image-wrap ${product.showImage === false ? "brochure-photo-hidden" : ""}`}
         data-external-inches={allowAnchorDrag && otherInches ? true : undefined}
         data-auto-photo={allowAnchorDrag && !placement && !sideDetails && !sourceFrame?.photo &&
-          !hasApplePhotos(product) && productDesign.photo.mode === "automatic" ? "true" : undefined}
+          (!hasApplePhotos(product) || phonePhoto) && productDesign.photo.mode === "automatic" ? "true" : undefined}
         ref={wrapRef}
         onPointerMove={onPlaceImage ? moveImageGesture : undefined}
         onPointerUp={onPlaceImage ? endImageGesture : undefined}
@@ -3404,6 +3405,7 @@ function StandardProductCard({
           campaign={campaign}
           product={product}
           allowPhotoOverflow
+          onEditPhoto={onEditImage ? artwork => onEditImage(product, artwork.id) : undefined}
           imageRef={imageRef}
           photoAreaRef={wrapRef}
           onChange={changeProduct}

@@ -28,6 +28,7 @@ import {
 } from "./screenAnnotationGeometry";
 import { bundleMemberByCode, updateBundleMember } from "./bundleMemberUpdates";
 import { t } from "./i18n";
+import { EditorIcon } from "./EditorIcon";
 import { isGroomingPhoto, productPhotoWithoutPlainBackdrop } from "./productPhotoBackdrop";
 import { hasApplePhotos, isDishwasher, isApplePhotoArtwork, isAppleProduct } from "./productTypes";
 import { useProductImageFit } from "./useProductImageFit";
@@ -456,6 +457,7 @@ interface ProductArtworkLayerProps {
   campaign?: Partial<Campaign>;
   photoRelativeOnly?: boolean;
   allowPhotoOverflow?: boolean;
+  onEditPhoto?: (artwork: Artwork) => void;
 }
 interface ArtworkGesture {
   artwork: Artwork;
@@ -482,6 +484,7 @@ export function ProductArtworkLayer({
   campaign = {},
   photoRelativeOnly = false,
   allowPhotoOverflow = false,
+  onEditPhoto,
 }: ProductArtworkLayerProps) {
   const rotate = useBrochureRotation("product", product.code);
   const layerRef = useRef<HTMLDivElement | null>(null);
@@ -597,16 +600,10 @@ export function ProductArtworkLayer({
     return { ...box, x: clamp(box.x, 0, 100 - box.width), y: Math.max(0, above) };
   }
 
-  function start(
-    event: React.PointerEvent<HTMLElement>,
-    artwork: Artwork,
-    index: number,
-    kind: ArtworkGesture["kind"],
-  ) {
-    if (!canEdit || event.button !== 0) return;
+  function editableFrame(artwork: Artwork, target: HTMLElement) {
+    const itemNode = target.closest<HTMLElement>(".product-artwork-item");
     const placed = placedArtwork(artwork);
     const parent = layerRef.current?.getBoundingClientRect();
-    const itemNode = event.currentTarget.closest<HTMLElement>(".product-artwork-item");
     const item = measureWithoutRotation(itemNode, () => itemNode?.getBoundingClientRect());
     if (!placed || !parent?.width || !parent.height || !item?.width || !item.height) return;
     const freePhoto = allowPhotoOverflow &&
@@ -621,6 +618,18 @@ export function ProductArtworkLayer({
       width: item.width / parent.width * 100,
       ...(placed.height === undefined ? {} : { height: item.height / parent.height * 100 }),
     } : placed;
+    return { parent, original, aspect: item.height / item.width, freePhoto };
+  }
+
+  function start(
+    event: React.PointerEvent<HTMLElement>,
+    artwork: Artwork,
+    index: number,
+    kind: ArtworkGesture["kind"],
+  ) {
+    if (!canEdit || event.button !== 0) return;
+    const frame = editableFrame(artwork, event.currentTarget);
+    if (!frame) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -636,14 +645,14 @@ export function ProductArtworkLayer({
       kind,
       corner: (event.currentTarget.dataset.resizeCorner ||
         "bottom-right") as ResizeCorner,
-      parent,
-      original,
+      parent: frame.parent,
+      original: frame.original,
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
-      aspect: item.height / item.width,
+      aspect: frame.aspect,
       constrainToCard: Boolean(layerRef.current?.closest(".social-canvas")),
-      allowPhotoOverflow: freePhoto,
+      allowPhotoOverflow: frame.freePhoto,
       next: null,
     };
   }
@@ -713,36 +722,45 @@ export function ProductArtworkLayer({
       ?.closest(".cs-page-preview")
       ?.classList.remove("dragging-guides");
     setDraft(null);
-    if (!cancelled && action.next) {
-      const next = action.next;
-      const index = artworkIndex(latest.current, action.artwork, action.index);
-      if (index >= 0)
-        onChange?.(
-          "productArtworks",
-          latest.current.map((item, i) =>
-            i === index
-              ? {
-                  ...item,
-                  x: next.x,
-                  y: next.y,
-                  width: next.width,
-                  ...(optionalProductLabelKind(item) &&
-                  item.type === "text" &&
-                  item.width > 0
-                    ? {
-                        fontSize:
-                          ((item.fontSize || 2) * next.width) / item.width,
-                      }
-                    : {}),
-                  ...(next.height != null ? { height: next.height } : {}),
-                  relativeTo: "product",
-                  manualPlacement: true,
-                  ...(action.allowPhotoOverflow && { allowOverflow: true }),
-                }
-              : item,
-          ),
-        );
-    }
+    if (!cancelled && action.next)
+      savePosition(action.artwork, action.index, action.next, action.allowPhotoOverflow);
+  }
+
+  function savePosition(artwork: Artwork, fallback: number, next: ArtworkPosition, freePhoto: boolean) {
+    const index = artworkIndex(latest.current, artwork, fallback);
+    if (index < 0) return;
+    onChange?.("productArtworks", latest.current.map((item, i) =>
+      i === index ? {
+        ...item,
+        x: next.x,
+        y: next.y,
+        width: next.width,
+        ...(next.height === undefined ? {} : { height: next.height }),
+        ...(optionalProductLabelKind(item) && item.type === "text" && item.width > 0 && {
+          fontSize: ((item.fontSize || 2) * next.width) / item.width,
+        }),
+        relativeTo: "product",
+        manualPlacement: true,
+        ...(freePhoto && { allowOverflow: true }),
+      } : item,
+    ));
+  }
+
+  function resizePhoto(event: React.MouseEvent<HTMLButtonElement>, artwork: Artwork, index: number, factor: number) {
+    const frame = editableFrame(artwork, event.currentTarget);
+    if (!frame?.freePhoto) return;
+    const current = frame.original;
+    const width = Math.max(1, current.width * factor);
+    const height = current.height === undefined ? undefined : current.height * width / current.width;
+    setSelected(artwork.id ?? index);
+    savePosition(artwork, index, {
+      x: current.x + (current.width - width) / 2,
+      y: current.y + (height === undefined
+        ? (current.width - width) * frame.parent.width * frame.aspect / frame.parent.height
+        : current.height! - height) / 2,
+      width,
+      ...(height === undefined ? {} : { height }),
+    }, true);
   }
 
   function remove(
@@ -923,6 +941,20 @@ export function ProductArtworkLayer({
             )}
             {canEdit && (
               <div className="product-artwork-chrome" data-export-hide="true">
+                {allowPhotoOverflow && (artwork.type === "bundle-product" || extra) && (
+                  <div className="cs-artwork-photo-buttons" role="group" aria-label={`${t("Photo size")} · ${label}`}>
+                    {member && onEditPhoto && (
+                      <button type="button" aria-label={`${t("Change image")}: ${label}`}
+                        title={t("Change image")} onClick={() => onEditPhoto(artwork)}>
+                        <EditorIcon name="image" />
+                      </button>
+                    )}
+                    <button type="button" aria-label={`${t("Smaller photo")} · ${label}`}
+                      title={t("Smaller photo")} onClick={event => resizePhoto(event, artwork, index, 1 / 1.10)}>−</button>
+                    <button type="button" aria-label={`${t("Larger photo")} · ${label}`}
+                      title={t("Larger photo")} onClick={event => resizePhoto(event, artwork, index, 1.10)}>+</button>
+                  </div>
+                )}
                 <CornerHandles
                   label={`${t("Artwork")}: ${label}`}
                   className="product-artwork-resize"

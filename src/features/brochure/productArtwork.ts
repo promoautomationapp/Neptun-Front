@@ -4,7 +4,7 @@ import { defaultProductImageScale, isTelevision } from "./tvSpecs";
 import { productDesignFor } from "../settings/product-design-defaults";
 import { bundleMemberByCode } from "./bundleMemberUpdates";
 import { catalogDetailFacts, savedDetailEntries } from "./detailFacts";
-import { usesSharedProductDefaults } from "./productTypes";
+import { isAppleProduct, isMobilePhone, usesSharedProductDefaults } from "./productTypes";
 export const LG_MAGIC_REMOTE_IMAGE = "/images/lg-magic-remote.png";
 const BADGE_ROOT = "/api/assets/legacy/assets/product-badges";
 const FEATURE_WORDS = {
@@ -269,10 +269,11 @@ export function defaultProductArtworks(
     const photo = productDesignFor(campaign).photo;
     return defaultBundleImages(product).map((artwork) => {
       const member = bundleMemberByCode(product, artwork.memberCode || "");
-      const scale =
-        member && photo.mode === "automatic" && photo.automaticTvSizing
-          ? defaultProductImageScale(member)
-          : 1;
+      const applePhone = campaign.brochureWorkflowVersion === 1 && member &&
+        isAppleProduct(member) && isMobilePhone(member) && !member.brochureImageManual;
+      const scale = member && photo.mode === "automatic"
+        ? applePhone ? 1.12 : photo.automaticTvSizing ? defaultProductImageScale(member) : 1
+        : 1;
       if (scale === 1) return campaign.brochureWorkflowVersion === 1 && member && !member.brochureImageManual
         ? { ...artwork, fitVisiblePhoto: true, image: member.aiCutoutValidated && member.image ? member.image : artwork.image }
         : artwork;
@@ -281,6 +282,7 @@ export function defaultProductArtworks(
       return {
         ...artwork,
         fitVisiblePhoto: true,
+        ...(applePhone && member.aiCutoutValidated && member.image ? { image: member.image } : {}),
         x: (artwork.x || 0) + (width * (1 - scale)) / 2,
         y: (artwork.y || 0) + (height * (1 - scale)) / 2,
         width: width * scale,

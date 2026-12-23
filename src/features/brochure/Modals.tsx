@@ -2028,8 +2028,10 @@ export function Details({
   onRemoveProduct,
   onClose,
   focusDetailKey,
+  artworkId,
 }: {
   focusDetailKey?: string;
+  artworkId?: string;
   canLoadCatalogPhotos?: boolean;
   product: Product;
   campaign?: Campaign;
@@ -2054,7 +2056,7 @@ export function Details({
   const invalidProductUrl =
     Boolean(productUrlDraft.trim()) && !neptunProductUrl(productUrlDraft);
   useEffect(() => {
-    if (!focusDetailKey) return;
+    if (!focusDetailKey || artworkId) return;
     const frame = requestAnimationFrame(() => {
       if (focusDetailKey === "__artwork") {
         const section = document.querySelector<HTMLDetailsElement>(
@@ -2105,7 +2107,7 @@ export function Details({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [focusDetailKey, originalProduct.code]);
+  }, [artworkId, focusDetailKey, originalProduct.code]);
   const catalogPhotos = useCatalogPhotos(
     originalProduct.catalogMissing || !canLoadCatalogPhotos
       ? undefined
@@ -2433,6 +2435,8 @@ export function Details({
               >
                 <summary>{t("Product images and feature badges")}</summary>
                 <ProductArtworkControls
+                  key={artworkId}
+                  initialEditingId={artworkId}
                   campaign={campaign}
                   product={product}
                   onChange={onProductChange}
