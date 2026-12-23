@@ -9,7 +9,11 @@
 .cs-image-scale-handle,.cs-card-resize-handle,.cs-store-move-handle{z-index:12;border:1px solid #fff;background:#1768a5;color:#fff;box-shadow:0 2px 7px #001b3d70;cursor:nwse-resize;touch-action:none;display:grid;place-items:center;font-weight:900}
 .cs-image-scale-handle{position:absolute;right:6px;bottom:6px;width:23px;height:23px;border-radius:6px;font-size:13px}
 .cs-card-resize-handle{position:absolute;right:-2px;bottom:-2px;width:25px;height:25px;border-radius:8px 0 0 0;font-size:14px}
-.cs-page-preview.edit-view .brochure-product{position:relative;outline:1px dashed #1c83c475;outline-offset:-2px}
+.cs-page-preview.edit-view .brochure-product{position:relative}
+@media screen {
+  .cs-page-preview.edit-view.show-guides .brochure-product{outline:1px dashed #1c83c475;outline-offset:-2px}
+}
+:is(.cs-page-preview.view-only,.cs-preview-dialog-body,.cs-export-stage,.print-stack) .brochure-product{outline:none!important}
 .cs-page-preview.edit-view .brochure-product:hover{outline:2px solid #0d8ad3;outline-offset:-2px}
 .brochure-interior.custom-card-layout .brochure-products{grid-auto-flow:row dense;grid-template-rows:repeat(3,minmax(0,1fr));grid-template-columns:repeat(3,minmax(0,1fr))}
 .brochure-interior.custom-card-layout.layout-grid6 .brochure-products{grid-template-rows:repeat(2,minmax(0,1fr))}

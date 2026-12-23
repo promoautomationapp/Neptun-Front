@@ -27,7 +27,7 @@ const rect = (
   toJSON: () => ({}),
 });
 
-function fixture(native: boolean, manual: boolean, contents = false) {
+function fixture(native: boolean, manual: boolean, contents = false, firstLine = false) {
   let movement = 0;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
@@ -43,6 +43,8 @@ function fixture(native: boolean, manual: boolean, contents = false) {
         return rect(350, 120 + movement, 150, 30);
       if (this.classList.contains("brochure-price-month"))
         return rect(390, 151 + movement, 110, 40);
+      if (this.classList.contains("brochure-brand-mark"))
+        return rect(550, 140 + movement, 75, 20);
       if (this.classList.contains("product-name")) {
         const translate = (this.parentElement?.style.translate ?? "").match(
           / (-?[\d.]+)px$/,
@@ -71,7 +73,7 @@ function fixture(native: boolean, manual: boolean, contents = false) {
               style={{ transform: manual ? "translate(2cqw,3cqw)" : undefined }}
             >
               <span className="brochure-colors">Color dots</span>
-              <strong>beko</strong>
+              <strong className="brochure-brand-mark">beko</strong>
               <span className="product-name" data-product-name="true">
                 RROBALARËSE B3WFU49215WPBB
               </span>
@@ -88,7 +90,7 @@ function fixture(native: boolean, manual: boolean, contents = false) {
                 </>
               )}
             </div>
-            <ProductNameDivider rowRef={rowRef} alignName={!manual} />
+            <ProductNameDivider rowRef={rowRef} alignName={!manual} firstLine={firstLine} />
           </div>
         </article>
       </div>
@@ -173,4 +175,14 @@ it("materializes default alignment for a live name drag and restores it after ca
   delete copy.dataset.nameDividerManual;
   view.move(10);
   await waitFor(() => expect(copy.style.translate).toBe("0 10.5px"));
+});
+
+it("joins the installment seam after a manual price move even with a separately positioned logo outside the card", async () => {
+  const view = fixture(true, true, false, true);
+  view.move(12);
+  const line = view.container.querySelector<HTMLElement>(".brochure-product-name-divider")!;
+  await waitFor(() => expect(line.style.top).toBe("62px"));
+  expect(line.style.left).toBe("232px");
+  expect(line.style.width).toBe("268px");
+  expect(view.container.querySelector<HTMLElement>(".brochure-product-copy")!.style.translate).toBe("");
 });

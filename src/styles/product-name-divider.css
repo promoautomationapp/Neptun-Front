@@ -1,5 +1,5 @@
 .brochure-product-bottom:has(
-  .brochure-product-name-divider[data-active="true"]
+  .brochure-product-name-divider[data-measured="true"]
 ) {
   position: relative;
   border-bottom-color: transparent !important;

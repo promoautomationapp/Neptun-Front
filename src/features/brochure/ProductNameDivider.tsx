@@ -189,7 +189,7 @@ export function ProductNameDivider({
           : saleBox && monthBox
             ? (saleBox.bottom + monthBox.top) / 2
             : 0;
-        let boundaryRight =
+        const boundaryRight =
           rotatedPrice && price
             ? price.getBoundingClientRect().left - gap
             : (boundary?.right ?? saleBox?.right ?? rowBox.right);
@@ -205,7 +205,7 @@ export function ProductNameDivider({
         const moveName = alignName && copy.dataset.nameDividerManual !== "true" &&
           !hasManualBrochureOffset(copy) && !hasManualBrochureOffset(name);
         let ruleY = boundaryY;
-        if (moveName || firstLine) {
+        if (moveName) {
           const style = getComputedStyle(name);
           const canvas = document.createElement("canvas").getContext("2d");
           let descent = 0;
@@ -220,7 +220,7 @@ export function ProductNameDivider({
             );
           }
           const baseline = before.bottom - descent * scale;
-          const automaticPrice = firstLine && moveName &&
+          const automaticPrice = firstLine &&
             price?.dataset.pricePositionDefault === "true" && !hasManualBrochureOffset(price) &&
             price.dataset.nameDividerManual !== "true";
           const priceOffset = automaticPrice
@@ -228,33 +228,27 @@ export function ProductNameDivider({
             : 0;
           const naturalBoundaryY = boundaryY - priceOffset * scale;
           let alignedBaseline = baseline;
-          if (moveName) {
-            const specsTop = specs?.getBoundingClientRect().top;
-            const copyBottom = firstLine
-              ? Math.max(...printedRects().map((rect) => rect.bottom))
-              : copy.getBoundingClientRect().bottom;
-            const contentBottom = Math.min(
-              specsTop !== undefined && specsTop >= rowBox.top ? specsTop : Infinity,
-              keepCopyInFrame ? rowBox.bottom : Infinity,
-            );
-            const clearance = contentBottom - gap - copyBottom;
-            const shift = Math.min(naturalBoundaryY - baseline, clearance);
-            const correction = Math.round((shift / scale + nameCorrection) * 10000) / 10000;
-            const translate = `0 ${correction}px`;
-            if (copy.style.translate !== translate)
-              copy.style.translate = translate;
-            alignedBaseline += (correction - nameCorrection) * scale;
-            nameCorrection = correction;
-          }
-          if (firstLine) {
+          const specsTop = specs?.getBoundingClientRect().top;
+          const copyBottom = firstLine
+            ? Math.max(...printedRects().map((rect) => rect.bottom))
+            : copy.getBoundingClientRect().bottom;
+          const contentBottom = Math.min(
+            specsTop !== undefined && specsTop >= rowBox.top ? specsTop : Infinity,
+            keepCopyInFrame ? rowBox.bottom : Infinity,
+          );
+          const clearance = contentBottom - gap - copyBottom;
+          const shift = Math.min(naturalBoundaryY - baseline, clearance);
+          const correction = Math.round((shift / scale + nameCorrection) * 10000) / 10000;
+          const translate = `0 ${correction}px`;
+          if (copy.style.translate !== translate)
+            copy.style.translate = translate;
+          alignedBaseline += (correction - nameCorrection) * scale;
+          nameCorrection = correction;
+          if (automaticPrice && price) {
             ruleY = alignedBaseline;
-            if (automaticPrice && price) {
-              const offset = Math.round(((ruleY - naturalBoundaryY) / scale) * 10000) / 10000;
-              const translate = offset ? `0 ${offset}px` : originalPriceTranslate;
-              if (price.style.translate !== translate) price.style.translate = translate;
-            } else if (price && Math.abs(ruleY - boundaryY) > 1) {
-              boundaryRight = price.getBoundingClientRect().left;
-            }
+            const offset = Math.round(((ruleY - naturalBoundaryY) / scale) * 10000) / 10000;
+            const translate = offset ? `0 ${offset}px` : originalPriceTranslate;
+            if (price.style.translate !== translate) price.style.translate = translate;
           }
         }
         const height =
@@ -266,8 +260,10 @@ export function ProductNameDivider({
           Math.max(rect.top - ruleY, ruleY - rect.bottom, 0);
         const closest = Math.min(...lines.map(distance));
         const beside = lines.filter((line) => distance(line) <= closest + 0.1);
+        const right = Math.min(rowBox.right, boundaryRight);
         const protectedRects = printedRects().filter(
           (rect) =>
+            rect.left < right && rect.right > rowBox.left &&
             rect.top - gap <= ruleY + height / 2 &&
             rect.bottom + gap >= ruleY - height / 2,
         );
@@ -275,7 +271,6 @@ export function ProductNameDivider({
           rowBox.left,
           ...[...beside, ...protectedRects].map((rect) => rect.right + gap),
         );
-        const right = Math.min(rowBox.right, boundaryRight);
         const next = {
           left: (left - rowBox.left) / scale,
           top: (ruleY - height / 2 - rowBox.top) / scale,
@@ -336,6 +331,7 @@ export function ProductNameDivider({
     <span
       ref={marker}
       className="brochure-product-name-divider"
+      data-measured={defaults?.visible !== false && placement ? "true" : undefined}
       data-active={
         defaults?.visible !== false && placement && placement.width > 0
           ? "true"
