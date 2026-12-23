@@ -201,3 +201,55 @@ for (const type of ["page", "cover", "stores"] as const) {
     expect(change).toHaveBeenCalledTimes(1);
   });
 }
+
+it("moves an Apple bundle photo from its displayed frame and saves the new position without refitting", () => {
+  const change = vi.fn();
+  const view = render(
+    <article className="brochure-product">
+      <ProductArtworkLayer
+        allowPhotoOverflow
+        onChange={change}
+        product={{
+          code: "offer",
+          name: "Phone offer",
+          bundleProducts: [{ code: "phone", name: "iPhone", brand: "Apple" }],
+          productArtworks: [{
+            id: "bundle-image-phone",
+            type: "bundle-product",
+            memberCode: "phone",
+            image: "/phone.png",
+            relativeTo: "product",
+            manualPlacement: true,
+            ...position,
+          }],
+        }}
+      />
+    </article>,
+  );
+  const frame = view.container.querySelector<HTMLElement>(".bundle-product-image")!;
+  // A legacy saved position can still have an automatic screen correction.
+  expect(frame.dataset.applePhotoClearance).toBe("true");
+  frame.style.translate = "108px 0px";
+  frame.style.scale = "0.5";
+  Object.defineProperty(frame, "getBoundingClientRect", {
+    value: () => new DOMRect(216, 270, 162, 101.25),
+  });
+  const image = frame.querySelector("img")!;
+  fireEvent.pointerDown(image, { clientX: 250, clientY: 300, button: 0 });
+  fireEvent.pointerMove(frame, { clientX: 358, clientY: 300 });
+  expect(frame.style.left).toBe("30%");
+  expect(frame.style.width).toBe("15%");
+  expect(frame.dataset.applePhotoClearance).toBeUndefined();
+  fireEvent.pointerUp(frame, { clientX: 358, clientY: 300 });
+  expect(change).toHaveBeenCalledExactlyOnceWith("productArtworks", [
+    expect.objectContaining({
+      id: "bundle-image-phone",
+      allowOverflow: true,
+      manualPlacement: true,
+      x: 30,
+      y: 20,
+      width: 15,
+      height: 7.5,
+    }),
+  ]);
+});

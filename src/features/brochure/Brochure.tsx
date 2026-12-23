@@ -1768,6 +1768,7 @@ function LargeBundleProductCard(props: ProductCardProps) {
           <ProductArtworkLayer
             campaign={campaign}
             product={product}
+            allowPhotoOverflow
             photoAreaRef={photoAreaRef}
             onChange={changeProduct}
             editable={Boolean(changeProduct)}
@@ -3056,7 +3057,7 @@ function StandardProductCard({
         >
           {!colorsAboveDetails && !colorsWithReseller && colorsRow}
           {appleResellerWithCopy && appleReseller}
-          {!colorGroup && isBundleOffer(product) && <BundleVariantColors product={product} />}
+          {!colorGroup && isBundleOffer(product) && <BundleVariantColors product={product} showNames={false} />}
           {!appleBranding && (!brandHeaderAtTop ||
             !isAppleProduct(product) ||
             product.hideBrandLogo === false ||
@@ -3402,6 +3403,7 @@ function StandardProductCard({
         <ProductArtworkLayer
           campaign={campaign}
           product={product}
+          allowPhotoOverflow
           imageRef={imageRef}
           photoAreaRef={wrapRef}
           onChange={changeProduct}

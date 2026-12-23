@@ -33,7 +33,7 @@ import { hasApplePhotos, isDishwasher, isApplePhotoArtwork, isAppleProduct } fro
 import { useProductImageFit } from "./useProductImageFit";
 import { screenGeometryImageUrl } from "./tvWallpaperFit";
 import { screenArtworkFit } from "./screenArtworkFit";
-import { measureWithoutRotation, useBrochureRotation } from "./brochureRotation";
+import { hasManualBrochureOffset, measureWithoutRotation, useBrochureRotation } from "./brochureRotation";
 import "../../styles/product-artwork-layer.css";
 import "../../styles/tv-wallpaper-fit.css";
 
@@ -455,6 +455,7 @@ interface ProductArtworkLayerProps {
   editable?: boolean;
   campaign?: Partial<Campaign>;
   photoRelativeOnly?: boolean;
+  allowPhotoOverflow?: boolean;
 }
 interface ArtworkGesture {
   artwork: Artwork;
@@ -469,6 +470,7 @@ interface ArtworkGesture {
   y: number;
   aspect: number;
   constrainToCard: boolean;
+  allowPhotoOverflow: boolean;
   next: Artwork | null;
 }
 export function ProductArtworkLayer({
@@ -479,6 +481,7 @@ export function ProductArtworkLayer({
   editable = true,
   campaign = {},
   photoRelativeOnly = false,
+  allowPhotoOverflow = false,
 }: ProductArtworkLayerProps) {
   const rotate = useBrochureRotation("product", product.code);
   const layerRef = useRef<HTMLDivElement | null>(null);
@@ -601,11 +604,23 @@ export function ProductArtworkLayer({
     kind: ArtworkGesture["kind"],
   ) {
     if (!canEdit || event.button !== 0) return;
-    const original = placedArtwork(artwork);
+    const placed = placedArtwork(artwork);
     const parent = layerRef.current?.getBoundingClientRect();
     const itemNode = event.currentTarget.closest<HTMLElement>(".product-artwork-item");
     const item = measureWithoutRotation(itemNode, () => itemNode?.getBoundingClientRect());
-    if (!original || !parent?.width || !parent.height || !item?.width) return;
+    if (!placed || !parent?.width || !parent.height || !item?.width || !item.height) return;
+    const freePhoto = allowPhotoOverflow &&
+      (artwork.type === "bundle-product" || isExtraProductImage(artwork));
+    // Start from the displayed frame when Apple clearance has fitted it.
+    // Otherwise the photo jumps as soon as the gesture takes over.
+    const fitted = freePhoto && itemNode?.dataset.applePhotoClearance === "true" &&
+      !hasManualBrochureOffset(itemNode) && (itemNode.style.scale || itemNode.style.translate);
+    const original = fitted ? {
+      x: (item.left - parent.left) / parent.width * 100,
+      y: (item.top - parent.top) / parent.height * 100,
+      width: item.width / parent.width * 100,
+      ...(placed.height === undefined ? {} : { height: item.height / parent.height * 100 }),
+    } : placed;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -628,6 +643,7 @@ export function ProductArtworkLayer({
       y: event.clientY,
       aspect: item.height / item.width,
       constrainToCard: Boolean(layerRef.current?.closest(".social-canvas")),
+      allowPhotoOverflow: freePhoto,
       next: null,
     };
   }
@@ -666,7 +682,9 @@ export function ProductArtworkLayer({
         (dx / parent.width) * 100,
         (dy / parent.height) * 100,
         action.corner,
-        { lockAspect: true, minWidth: 1, maxWidth: 100, maxHeight: 100 },
+        action.allowPhotoOverflow
+          ? { lockAspect: true, minWidth: 1 }
+          : { lockAspect: true, minWidth: 1, maxWidth: 100, maxHeight: 100 },
       );
       next = {
         ...original,
@@ -676,7 +694,13 @@ export function ProductArtworkLayer({
         ...(original.height != null ? { height: resized.height } : {}),
       };
     }
-    action.next = { ...action.artwork, ...next, relativeTo: "product" };
+    action.next = {
+      ...action.artwork,
+      ...next,
+      relativeTo: "product",
+      manualPlacement: true,
+      ...(action.allowPhotoOverflow && { allowOverflow: true }),
+    };
     setDraft({ key: action.key, value: action.next });
   }
 
@@ -713,6 +737,7 @@ export function ProductArtworkLayer({
                   ...(next.height != null ? { height: next.height } : {}),
                   relativeTo: "product",
                   manualPlacement: true,
+                  ...(action.allowPhotoOverflow && { allowOverflow: true }),
                 }
               : item,
           ),
@@ -746,13 +771,16 @@ export function ProductArtworkLayer({
       {artworks.map((artwork, index) => {
         if (photoRelativeOnly && !usesProductArtworkLayer(artwork)) return null;
         const key = artwork.id ?? index;
-        const position = placedArtwork(draft?.key === key ? draft.value : artwork);
+        const displayedArtwork = draft?.key === key ? draft.value : artwork;
+        const position = placedArtwork(displayedArtwork);
         const optionalLabel = optionalProductLabelKind(artwork);
         if ((!artwork.image && !optionalLabel) || !position || artwork.hidden)
           return null;
         const label = artwork.label || t("Additional image");
         const member = bundleArtworkMember(product, artwork);
         const extra = isExtraProductImage(artwork);
+        const applePhoto = isApplePhotoArtwork(product, artwork.type, member);
+        const freePhoto = allowPhotoOverflow && displayedArtwork.allowOverflow === true;
         return (
           <div
             key={key}
@@ -776,12 +804,12 @@ export function ProductArtworkLayer({
                 : undefined
             }
             data-apple-photo-clearance={
-              isApplePhotoArtwork(product, artwork.type, member)
+              applePhoto && !freePhoto
                 ? "true"
                 : undefined
             }
             data-apple-photo-manual={
-              isApplePhotoArtwork(product, artwork.type, member) &&
+              applePhoto && !freePhoto &&
               (artwork.manualPlacement ||
                 (artwork.type === "image" && artwork.relativeTo === "product"))
                 ? "true"

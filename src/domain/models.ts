@@ -706,8 +706,10 @@ export interface Artwork {
   textVerticalAlign?: "top" | "center" | "bottom";
   padding?: number;
   fitVisiblePhoto?: boolean;
-  /** A deliberate photo move/resize may overlap surrounding Apple content. */
+  /** The photo uses a saved placement instead of a generated frame. */
   manualPlacement?: boolean;
+  /** Preserve photo geometry outside its automatic card fit. */
+  allowOverflow?: boolean;
   imageFit?: "cover" | "contain";
   id: string;
   name?: string;
