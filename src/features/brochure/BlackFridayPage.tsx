@@ -1,4 +1,5 @@
 import { brandLogoRenderMode } from "./brandLogoAppearance";
+import { templatePageIndex } from "./brochureLayout";
 import React from "react";
 import type { Box, Campaign, Product } from "../../domain/models";
 import type { BrochurePage } from "./campaignPages";
@@ -224,7 +225,7 @@ export function BlackFridayPage({
   };
   return (
     <section
-      className={`brochure-page brochure-black-friday ${page ? "bf-interior" : ""} ${isBlackCollectionBrochure(campaign) ? "bf-clean-collection" : `bf-source-page-${number}`} cover-editable-elements has-background-readability ${readability.light ? "light" : "blue"} count-${products.length}`}
+      className={`brochure-page brochure-black-friday ${page ? "bf-interior" : ""} ${isBlackCollectionBrochure(campaign) ? "bf-clean-collection" : `bf-source-page-${page ? templatePageIndex(campaign, page.index) + 2 : number}`} cover-editable-elements has-background-readability ${readability.light ? "light" : "blue"} count-${products.length}`}
       data-brand-logo-mode={brandLogoRenderMode(campaign)}
       data-smart-appearance={
         hasPageAppearance(campaign, kind, page) ? "true" : undefined

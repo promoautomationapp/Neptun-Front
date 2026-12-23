@@ -27,6 +27,7 @@ export interface BrochurePresetDefinition {
   design: Partial<Campaign>;
 }
 export interface PageLayout extends PageDecorationDefaults {
+  templatePageIndex?: number;
   headerText?: string;
   footerNumber?: string;
   showFooter?: boolean;

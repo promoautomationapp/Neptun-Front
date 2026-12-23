@@ -119,6 +119,22 @@
   color: var(--chrome-muted);
   font-size: 11px;
 }
+.cs-swap-pages {
+  margin-inline-start: auto;
+  padding: 5px 10px;
+  border: 1px solid var(--chrome-border);
+  border-radius: 6px;
+  background: var(--chrome-surface);
+  color: var(--chrome-text);
+  font: inherit;
+}
+.cs-swap-pages[aria-pressed="true"],
+.cs-page-navigator .cs-pages-sidebar > button[aria-pressed="true"] {
+  outline: 2px solid var(--chrome-accent);
+  outline-offset: -2px;
+}
+.cs-page-navigator .cs-pages-sidebar > button[draggable="true"] { cursor: grab; }
+.cs-page-swap-hint { font-size: 12px; margin: 4px 0 8px; }
 .cs-page-navigator-heading > span {
   display: inline-flex;
   align-items: center;

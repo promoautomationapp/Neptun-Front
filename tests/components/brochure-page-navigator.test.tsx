@@ -168,3 +168,25 @@ it("serves the canvas first and admits only one visible thumbnail page at a time
     ]),
   );
 });
+
+it("swaps product pages by two selections or drag and drop without triggering a product move", () => {
+  const swap = vi.fn(), select = vi.fn(), drop = vi.fn();
+  const pageRows = Array.from({length: 14}, (_, index) => ({index, products: []}));
+  const view = render(<BrochurePageNavigator campaign={campaign} pages={pageRows} selected={6}
+    draggingCode={null} overPage={null} onOverPage={vi.fn()} onDropPage={drop} onSelect={select} onSwapPages={swap}/>);
+  const button = (name: string) => view.getByRole("button", {name});
+  fireEvent.click(button("Swap pages"));
+  expect(button("Cover")).toHaveProperty("disabled", true);
+  fireEvent.click(button("Page 15"));
+  fireEvent.click(button("Page 8"));
+  expect(swap).toHaveBeenLastCalledWith(13, 6);
+  fireEvent.click(button("Swap pages"));
+  const dataTransfer = {effectAllowed: "", setData: vi.fn()};
+  fireEvent.dragStart(button("Page 8"), {dataTransfer});
+  fireEvent.dragOver(button("Page 15"), {dataTransfer});
+  fireEvent.drop(button("Page 15"), {dataTransfer});
+  expect(swap).toHaveBeenLastCalledWith(6, 13);
+  expect(select).not.toHaveBeenCalled();
+  expect(drop).not.toHaveBeenCalled();
+  expect(button("Swap pages").getAttribute("aria-pressed")).toBe("false");
+});

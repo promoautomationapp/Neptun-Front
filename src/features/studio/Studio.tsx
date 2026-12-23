@@ -252,6 +252,7 @@ import { moveStore, orderedStoreIndexes } from "../brochure/brochureLayout";
 import {
   applyProductPageLayout,
   deleteProductPage,
+  swapProductPages,
   materializeProductPages,
   packMonthlyTvPage,
   reviewCommentsForLayout,
@@ -3400,6 +3401,10 @@ export function BrochureEditor({
         <BrochurePageNavigator
           canvasRef={backgroundCanvasRef}
           paused={previewMode}
+          onSwapPages={canEditCanvas ? (from, to) => {
+            onUpdate(draft => { swapProductPages(draft, from, to); });
+            setSelected(page => page === from ? to : page === to ? from : page);
+          } : undefined}
           campaign={campaign}
           pages={pages}
           selected={selected}

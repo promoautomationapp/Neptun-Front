@@ -4,7 +4,7 @@ import type { SourceDetail } from "./BlackFridayDetails";
 import { airConditionerFeatures } from "./productArtwork";
 import { getLanguage, t } from "./i18n";
 import { DEFAULT_BROCHURE_FORMAT } from "./brochureFormat";
-import { cardSize, layoutGrid, PRODUCT_PAGE_SIDE_INSET } from "./brochureLayout";
+import { cardSize, layoutGrid, PRODUCT_PAGE_SIDE_INSET, templatePageIndex } from "./brochureLayout";
 
 export const BLACK_FRIDAY_ID = "neptun-black-friday";
 export const BLACK_COLLECTION_ID = "neptun-black-collection";
@@ -481,7 +481,7 @@ export function blackFridayFrames(
   campaign: Partial<Campaign> = {},
   layout?: string,
 ): BlackFridayFrame[] {
-  const page = blackFridayPage(number);
+  const page = blackFridayPage(number > 1 ? templatePageIndex(campaign, number - 2) + 2 : number);
   // The cover's products form one bottom row. Its upper area is available for
   // campaign artwork; explicit saved product frames still win in the renderer.
   if (number === 1 && products.length) {

@@ -9,6 +9,12 @@ import { categorySegments } from "../settings/categoryHierarchy";
 import { driloninDesign } from "./driloninPresets";
 import { largeBundleRows } from "./largeBundleLayout";
 
+/** A page keeps its original preset geometry when it moves to another slot. */
+export function templatePageIndex(campaign: Partial<Campaign>, index: number) {
+  const original = campaign.pages?.[index]?.templatePageIndex;
+  return typeof original === "number" && Number.isInteger(original) && original >= 0 ? original : index;
+}
+
 export const PRODUCT_PAGE_SIDE_INSET = 2.25;
 
 export const BROCHURE_LAYOUTS = [
@@ -174,7 +180,7 @@ export function productPageLayout(
   const manual = campaign.pages?.[pageIndex]?.layout;
   if (manual) return manual;
   const reference = driloninDesign(campaign);
-  const sourceLayout = reference?.pages[pageIndex]?.layout;
+  const sourceLayout = reference?.pages[templatePageIndex(campaign, pageIndex)]?.layout;
   const monthlyTvSlot =
     campaign.brochureReferenceDesign === "drilonin-shtator" &&
     sourceLayout === "tv8" &&
@@ -313,7 +319,7 @@ export function productPageChunk(
       selected.length === 2 &&
       !campaign.pages?.[pageIndex]?.layout &&
       !(
-        driloninDesign(campaign)?.pages[pageIndex] &&
+        driloninDesign(campaign)?.pages[templatePageIndex(campaign, pageIndex)] &&
         campaign.autoProductLayout !== false
       )
         ? "pair2"

@@ -4,7 +4,9 @@ import {
   layoutCapacity,
   productPageChunk,
   productPageLayout,
+  templatePageIndex,
 } from "./brochureLayout";
+import { isBlackFridayBrochure } from "./blackFridayDesign";
 import { driloninDesign } from "./driloninPresets";
 import { remapBrochurePageElements } from "./brochureRotation";
 import { isTelevision } from "./tvSpecs";
@@ -128,7 +130,7 @@ function buildPages(campaign: Campaign) {
   ) => {
     const index = pages.length;
     const config = campaign.pages?.[sourceIndex] || {};
-    const referencePage = reference?.pages[sourceIndex];
+    const referencePage = reference?.pages[templatePageIndex(campaign, sourceIndex)];
     const useSourceBackground =
       !config.backgroundColor &&
       !config.backgroundGradient &&
@@ -463,6 +465,65 @@ export function applyProductPageLayout(
       product.brochureOrder = order + 1;
     }),
   );
+  return true;
+}
+
+/** Exchange two displayed interior pages as one editor command. */
+export function swapProductPages(campaign: Campaign, from: number, to: number) {
+  const { pages, sourceIndexes } = buildPages(campaign);
+  if (from === to || !pages[from] || !pages[to]) return false;
+
+  const destination = (index: number) => index === from ? to : index === to ? from : index;
+  const swapKey = (key: string) => key.replace(/^product-(\d+)(?=-|$)/, (_, value: string) =>
+    `product-${destination(Number(value))}`);
+  const swapKeys = <T>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).map(([key, value]) => [swapKey(key), value]));
+
+  materializeCampaignColorVariants(campaign);
+  const covers = coverProducts(campaign);
+  const byCode = new Map(campaign.products.map(product => [product.code, product]));
+  const coverSet = new Set(covers.map(product => product.code));
+  const prior = campaign.pages ?? {};
+  const configs = { ...prior };
+  const hasTemplate = Boolean(driloninDesign(campaign)) || isBlackFridayBrochure(campaign);
+  let coverIndex = 0;
+  // Older brochures may have only implicit page membership and a custom cover order.
+  for (const product of covers) byCode.get(product.code)!.brochurePage = 1;
+  campaign.products = campaign.products.map(product => coverSet.has(product.code)
+    ? byCode.get(covers[coverIndex++]!.code)! : product);
+  for (const page of pages) {
+    const index = destination(page.index);
+    const source = sourceIndexes[page.index]!;
+    const config = { ...prior[source] };
+    const template = templatePageIndex(campaign, source);
+    if (hasTemplate && template !== index) config.templatePageIndex = template;
+    else delete config.templatePageIndex;
+    if (!page.products.length && index !== page.index) config.keepEmpty = true;
+    if (Object.keys(config).length) configs[index] = config;
+    else delete configs[index];
+    page.products.forEach((offer, order) => {
+      const product = byCode.get(offer.code)!;
+      if (product.brochurePage !== page.index + 2) product.brochureOrder = order + 1;
+      product.brochurePage = index + 2;
+    });
+  }
+  for (const entry of campaign.brochureRecovery ?? []) {
+    if (entry.kind === "product" && !entry.restoredAt && entry.pageNumber !== undefined)
+      entry.pageNumber = destination(entry.pageNumber - 2) + 2;
+  }
+  if (campaign.pages || Object.keys(configs).length) campaign.pages = configs;
+  if (campaign.pageArtworks) campaign.pageArtworks = swapKeys(campaign.pageArtworks);
+  if (campaign.pageAppearances) campaign.pageAppearances = swapKeys(campaign.pageAppearances);
+  if (campaign.campaignAssets) campaign.campaignAssets = swapKeys(campaign.campaignAssets);
+  if (campaign.brochureElementRotations)
+    campaign.brochureElementRotations = remapBrochurePageElements(campaign.brochureElementRotations, swapKey);
+  if (campaign.brochureElementOffsets)
+    campaign.brochureElementOffsets = remapBrochurePageElements(campaign.brochureElementOffsets, swapKey);
+  for (const comment of reviewCommentsForLayout(campaign)) {
+    if (!comment.id || typeof comment.pageIndex !== "number") continue;
+    const index = destination(comment.pageIndex - 1) + 1;
+    if (index !== comment.pageIndex) (campaign.reviewPagePlacements ??= {})[comment.id] = index;
+  }
   return true;
 }
 

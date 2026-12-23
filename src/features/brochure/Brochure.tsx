@@ -156,6 +156,7 @@ import {
   PRODUCT_PAGE_SIDE_INSET,
   layoutGrid,
   BROCHURE_LAYOUTS,
+  templatePageIndex,
 } from "./brochureLayout";
 import { ReferencePriceCard } from "./ReferencePriceCard";
 import { productCardLayoutStyle } from "./productGroupLayout";
@@ -4418,7 +4419,7 @@ function ProductPageContent({
   const priceLogo = priceLogoSource(campaign);
   const pageConfig = campaign.pages?.[page.index];
   const reference = driloninDesign(campaign);
-  const referencePage = reference?.pages[page.index];
+  const referencePage = reference?.pages[templatePageIndex(campaign, page.index)];
   const pageKey = `product-${page.index}`;
   const appleOnly = page.products.length > 1 && allAppleProducts(page.products);
   const showApplePageMark = Boolean(reference) && appleOnly;
