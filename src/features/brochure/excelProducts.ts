@@ -270,7 +270,10 @@ export function excelRowProduct(
     const installmentCount = worksheetInstallmentCount(row, columns);
     if (installmentCount === undefined) delete product.brochureInstallmentCount;
     else product.brochureInstallmentCount = installmentCount;
-    if (!sheetBrand || normalize(sheetBrand) !== normalize(catalogBrand || "")) {
+    if (!sheetBrand && catalogBrand) {
+      product.brandLogo = catalogProduct?.brandLogo;
+      product.brandImageUrl = catalogProduct?.brandImageUrl;
+    } else if (!sheetBrand || normalize(sheetBrand) !== normalize(catalogBrand || "")) {
       delete product.brandLogo;
       delete product.brandImageUrl;
     }

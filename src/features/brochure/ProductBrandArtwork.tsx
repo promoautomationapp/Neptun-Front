@@ -6,6 +6,7 @@ import { t } from "./i18n";
 import { useImagePicker } from "./ImagePickerProvider";
 import { isAppleProduct } from "./productTypes";
 import { isBlackFridayBrochure } from "./blackFridayDesign";
+import { BundleBrandArtwork } from "./BundleBrandArtwork";
 
 import type { Campaign, Product } from "../../domain/models";
 interface Props {
@@ -25,6 +26,7 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
     brandLogoFor(campaign, name),
     brandLogoFor(null, name),
     key === "PHILIPS" ? "/brochure-presets/brands/philips.png" : BUILTIN_BRAND_LOGOS[key],
+    name && product.brandImageUrl,
   ].map((url) => brochureBrandLogoSource(url || ""))
     .find((url) => url && !unavailable.includes(url));
   const defaultLogoSize = !product.detailBlockPlacements?.__brand;
@@ -103,15 +105,16 @@ export function ProductBrandArtwork({ campaign, product, onChange }: Props) {
           defaultLogoSize && brand === "SONY" ? "true" : undefined
         }
       >
-        {source && (
+        {source ? (
           <img
             src={source}
+            data-catalog-brand-image={source === product.brandImageUrl && source !== product.brandLogo || undefined}
             alt={name || "NEPTUN"}
             loading="eager"
             draggable={false}
             onError={() => setUnavailable((failed) => [...failed, source])}
           />
-        )}
+        ) : product.bundleProducts?.length ? <BundleBrandArtwork campaign={campaign} product={product} /> : null}
       </strong>
       {onChange && (
         <input

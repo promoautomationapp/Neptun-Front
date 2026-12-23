@@ -25,6 +25,18 @@ export const BUILTIN_BRAND_LOGOS: Readonly<Record<string, string>> =
   Object.fromEntries(
     Object.entries({
       ARIETE: arieteLogo,
+      AEG: "/brochure-presets/brands/aeg.png",
+      FUJIFILM: "/brochure-presets/brands/fujifilm.png",
+      GRUNDIG: "/brochure-presets/brands/grundig.png",
+      ITD: "/brochure-presets/brands/itd.png",
+      KARCHER: "/brochure-presets/brands/karcher.png",
+      "KÄRCHER": "/brochure-presets/brands/karcher.png",
+      NINTENDO: "/brochure-presets/brands/nintendo.png",
+      NUTRIBULLET: "/brochure-presets/brands/nutribullet.png",
+      "ORAL-B": "/brochure-presets/brands/oral-b.png",
+      RAZER: "/brochure-presets/brands/razer.png",
+      WHIRLPOOL: "/brochure-presets/brands/whirlpool.png",
+      WHIRPOOL: "/brochure-presets/brands/whirlpool.png",
       BRAUN: braunLogo,
       DELL: dellLogo,
       SPAWN: spawnLogo,
@@ -59,11 +71,20 @@ export const BUILTIN_BRAND_LOGOS: Readonly<Record<string, string>> =
 let sharedLogos: Record<string, string> = {};
 let loading: Promise<Record<string, string>> | undefined;
 
-export function brochureBrandName(product: Pick<Product, "brand" | "brochureBrandManual" | "excelSource">): string {
+const brandWords = (value: string) => value.toUpperCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const knownBrandNames = Object.keys(BUILTIN_BRAND_LOGOS).map(name => ({ name, words: brandWords(name) }));
+
+export function brochureBrandName(product: Pick<Product, "brand" | "brochureBrandManual" | "excelSource"> & { name?: string }): string {
   const brand = product.brand?.trim() || "";
   if (brand || product.brochureBrandManual || product.excelSource?.sheetBrand?.trim())
     return brand;
-  return product.excelSource?.catalogBrand?.trim() || "";
+  const catalogBrand = product.excelSource?.catalogBrand?.trim();
+  if (catalogBrand || !product.excelSource?.preserveWorksheet) return catalogBrand || "";
+  // Accessory compatibility describes another product's brand.
+  const [description] = (product.name || "").split(/\b(?:for|p[eë]r|compatible with)\b/iu);
+  const title = ` ${brandWords(description || "")} `;
+  const matches = knownBrandNames.filter(({ words }) => title.includes(` ${words} `));
+  return matches.length === 1 ? matches[0]!.name : "";
 }
 
 export function normalizeBrandLogoName(brand: unknown): string {

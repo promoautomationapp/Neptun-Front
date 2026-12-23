@@ -234,3 +234,10 @@
   .brochure-brand-mark {
   color: var(--brand-logo-mode-ink);
 }
+
+/* Catalog originals can have an opaque background. Tinting the entire image
+   would turn the logo and its background into a single solid rectangle. */
+.brochure-page.has-background-readability[data-brand-logo-mode] .brochure-brand-mark img[data-catalog-brand-image="true"],
+.brochure-page .brochure-product .brochure-brand-mark img[data-catalog-brand-image="true"] {
+  filter: none !important;
+}

@@ -69,6 +69,7 @@ export function bannerProductOffer(
     brand: product.brand,
     brochureBrandManual: product.brochureBrandManual,
     brandLogo: product.brandLogo,
+    brandImageUrl: product.brandImageUrl,
     hideBrandLogo: product.hideBrandLogo,
     regular: product.regular,
     sale: product.sale,

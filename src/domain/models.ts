@@ -626,6 +626,7 @@ export type BannerProduct = Pick<
   | "savingMode"
   | "brand"
   | "brandLogo"
+  | "brandImageUrl"
   | "brochureBrandManual"
   | "regular"
   | "sale"

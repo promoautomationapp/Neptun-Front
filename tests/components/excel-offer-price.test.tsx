@@ -5,6 +5,32 @@ import { expect, it } from "vitest";
 import type { Campaign, Product } from "../../src/domain/models";
 import { ProductPage, validOffer } from "../../src/features/brochure/Brochure";
 import { analyzeBrochureRows, inferBrochureColumns } from "../../src/features/brochure/brochureImport";
+import { excelRowProduct } from "../../src/features/brochure/excelProducts";
+import { ProductBrandArtwork } from "../../src/features/brochure/ProductBrandArtwork";
+import { brochureBrandName } from "../../src/features/brochure/brandLogos";
+
+it("recognizes a single manufacturer named on an unmatched Excel row", () => {
+  const excelSource = { row: 2, cells: {}, preserveWorksheet: true as const };
+  expect(brochureBrandName({ excelSource, name: "TV LG OLED" })).toBe("LG");
+  expect(brochureBrandName({ excelSource, name: "Case for Nintendo Switch" })).toBe("");
+  expect(brochureBrandName({ excelSource, name: "Samsung + LG" })).toBe("");
+  expect(brochureBrandName({ excelSource, name: "TV LG OLED", brochureBrandManual: true })).toBe("");
+});
+
+it("uses the matching SKU's catalog logo when the Excel brand is blank and respects an explicit different brand", () => {
+  const catalog = { code: "42", name: "Monitor", brand: "Example", brandImageUrl: "/api/assets/catalog-logo" };
+  const columns = { preserveWorksheet: true, brandCol: 1, headers: ["Code", "Brand"] };
+  const campaign = { id: "logos", name: "Logos", products: [] };
+  const renderLogo = (brand: string) => {
+    const product = excelRowProduct(["42", brand], "42", catalog, columns, 2)!;
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(<ProductBrandArtwork campaign={campaign} product={product} />);
+    return root.querySelector("img");
+  };
+  expect(renderLogo("")?.getAttribute("src")).toBe(catalog.brandImageUrl);
+  expect(renderLogo("")?.alt).toBe("Example");
+  expect(renderLogo("Nintendo")?.getAttribute("src")).toBe("/brochure-presets/brands/nintendo.png");
+});
 
 it("renders the actual Excel offer and installment without inventing a regular price or savings", () => {
   const product: Product = {
