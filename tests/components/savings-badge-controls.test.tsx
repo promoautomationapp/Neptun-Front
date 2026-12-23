@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Campaign, Placement, Product } from "../../src/domain/models";
 import { ProductPage } from "../../src/features/brochure/Brochure";
+import { SavingsCircleArtwork } from "../../src/features/brochure/RedReferencePrice";
 import {
   applyBrochurePreset,
   availableBrochurePresets,
@@ -149,3 +150,28 @@ it.each([0, 1, 2, 3, 4])(
     });
   },
 );
+
+
+it.each([
+  ["default", "amount", "KURSENI", "50€"],
+  ["black-friday", "percentage", "ZBRITJE", "50%"],
+] as const)("keeps the label regular and value bold in the %s %s circle", (variant, savingMode, label, amount) => {
+  const view = render(
+    <div style={{ fontFamily: "serif", fontStyle: "italic", fontWeight: 900 }}>
+      <SavingsCircleArtwork
+        product={{ code: "a", name: "Offer", regular: 100, sale: 50 }}
+        savingMode={savingMode}
+        variant={variant}
+      />
+    </div>,
+  );
+  const labelElement = view.getByText(label);
+  const amountElement = view.getByText(amount);
+  expect(getComputedStyle(labelElement).fontWeight).toBe("400");
+  expect(getComputedStyle(amountElement).fontWeight).toBe("700");
+  for (const line of [labelElement, amountElement]) {
+    const typography = getComputedStyle(line);
+    expect(typography.fontFamily).toMatch(/^TSTAR/);
+    expect(typography.fontStyle).toBe("normal");
+  }
+});

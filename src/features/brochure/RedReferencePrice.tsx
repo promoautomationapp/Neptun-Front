@@ -341,6 +341,7 @@ export function SavingsCircleArtwork({
   if (!saving || product.brochureContentPlacement?.saving?.hidden === true)
     return null;
   const { parts, circle, width: frameWidth, height, left, top } = savingsCircleFrame(variant, legacyFrame);
+  const typography = { fontFamily: "TSTAR, Arial, sans-serif", fontStyle: "normal" };
   const colors = savingsBadgeColors(product);
   const image = savingsBadgeImage(product);
   const labelBaseline = savingBaseline(parts, 0);
@@ -389,14 +390,14 @@ export function SavingsCircleArtwork({
           colors.textColor || defaultTextColor ||
           (blackFriday ? "#000000" : "var(--brochure-price-saving, #ef4023)")
         }
-        fontFamily="TSTAR"
         textAnchor="middle"
       >
         <text
+          data-saving-label="true"
           x={labelBaseline[0]}
           y={labelBaseline[1]}
           fontSize={labelSize}
-          fontWeight={400}
+          style={{ ...typography, fontWeight: 400 }}
           letterSpacing={labelSize * labelTracking}
           transform={`rotate(-1 ${labelBaseline.join(" ")})`}
         >
@@ -407,7 +408,7 @@ export function SavingsCircleArtwork({
           x={amountBaseline[0]}
           y={amountBaseline[1]}
           fontSize={amountSize}
-          fontWeight={700}
+          style={{ ...typography, fontWeight: 700 }}
           letterSpacing={amountSize * amountTracking}
           transform={`rotate(-1 ${amountBaseline.join(" ")})`}
         >
